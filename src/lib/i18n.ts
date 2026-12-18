@@ -387,6 +387,13 @@ export function statusLabel(lang: Lang, s: Status): string {
   return t(lang, `status.${s}` as keyof Strings);
 }
 
+/**
+ * Map any language tag to a supported UI language by its primary
+ * subtag, so BCP 47 tags from browsers, embed attributes or project
+ * settings ("es-ES", "es_MX", "ES") resolve to Spanish instead of
+ * silently falling back to English. Unknown tags default to English.
+ */
 export function normalizeLang(v: string | null | undefined): Lang {
-  return v === "es" ? "es" : "en";
+  const primary = v?.trim().toLowerCase().split(/[-_]/)[0];
+  return primary === "es" ? "es" : "en";
 }
