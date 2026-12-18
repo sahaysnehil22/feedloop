@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb, toISO } from "@/lib/firebase-admin";
 import type { Project } from "@/lib/types";
+import { rateLimitBucket, type RateBuckets } from "@/lib/public-api-helpers";
+
+export { cleanStr, looksSpam } from "@/lib/public-api-helpers";
 
 export function json(data: unknown, status = 200) {
   return NextResponse.json(data, { status });
@@ -11,22 +14,14 @@ export function bad(message: string, status = 400) {
 }
 
 /* ---------- simple in-memory rate limiting (per server instance) ---------- */
-const buckets = new Map<string, { count: number; reset: number }>();
+const buckets: RateBuckets = new Map();
 
 export function rateLimit(req: NextRequest, name: string, max: number, windowMs: number): boolean {
   const ip =
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     (req as unknown as { ip?: string }).ip ||
     "unknown";
-  const k = `${name}:${ip}`;
-  const now = Date.now();
-  const b = buckets.get(k);
-  if (!b || now > b.reset) {
-    buckets.set(k, { count: 1, reset: now + windowMs });
-    return true;
-  }
-  b.count += 1;
-  return b.count <= max;
+  return rateLimitBucket(buckets, `${name}:${ip}`, max, windowMs);
 }
 
 /* ---------- project lookup by public key ---------- */
@@ -55,20 +50,4 @@ export async function getProject(key: unknown): Promise<Project | null> {
     hide_badge: !!d.hide_badge,
     created_at: toISO(d.created_at),
   };
-}
-
-const BANNED = [
-  "viagra", "cialis", "casino", "porn", "xxx", "crypto giveaway",
-  "free money", "make money fast",
-];
-
-export function looksSpam(text: string): boolean {
-  const t = text.toLowerCase();
-  if (/(.)\1{9,}/.test(t)) return true; // aaaaaaaaaa
-  if (/https?:\/\//.test(t) && t.length < 60) return true; // bare link drops
-  return BANNED.some((w) => t.includes(w));
-}
-
-export function cleanStr(v: unknown, max: number): string {
-  return typeof v === "string" ? v.trim().slice(0, max) : "";
 }
