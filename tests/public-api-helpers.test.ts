@@ -84,3 +84,16 @@ test("cleanStr counts grapheme clusters, not code units", () => {
   assert.equal(cleanStr("\u{1F468}\u200D\u{1F469}\u200D\u{1F467} family", 1), "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}");
   assert.equal(cleanStr("hello", 0), "");
 });
+
+test("looksSpam does not flag banned substrings inside real words", () => {
+  assert.equal(looksSpam("Add XXXL size option please"), false);
+  assert.equal(looksSpam("Loading.......... takes forever"), false);
+  assert.equal(looksSpam("Error code 0000000000 on export"), false);
+});
+
+test("looksSpam still flags whole-word banned terms and plurals", () => {
+  assert.equal(looksSpam("best casino bonuses"), true);
+  assert.equal(looksSpam("casinos near you"), true);
+  assert.equal(looksSpam("free   money now"), true);
+  assert.equal(looksSpam("xxx videos"), true);
+});

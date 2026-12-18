@@ -72,11 +72,23 @@ const BANNED = [
   "free money", "make money fast",
 ];
 
+// Match banned terms as whole words (optional plural "s"), not as
+// substrings: "Add XXXL size" or a word merely containing a banned
+// string is a legitimate suggestion, not spam.
+const BANNED_RES = BANNED.map(
+  (w) =>
+    new RegExp(
+      `(?<![a-z0-9])${w.replace(/ /g, "\\s+")}(?:s)?(?![a-z0-9])`
+    )
+);
+
 export function looksSpam(text: string): boolean {
   const t = text.toLowerCase();
-  if (/(.)\1{9,}/.test(t)) return true; // aaaaaaaaaa
+  // Repeated letters (aaaaaaaaaa) read as junk; repeated punctuation
+  // or digits ("Loading..........", "error 0000000000") often do not.
+  if (/([a-z])\1{9,}/.test(t)) return true;
   if (/https?:\/\//.test(t) && t.length < 60) return true; // bare link drops
-  return BANNED.some((w) => t.includes(w));
+  return BANNED_RES.some((re) => re.test(t));
 }
 
 /**
