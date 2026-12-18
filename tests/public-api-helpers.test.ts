@@ -4,6 +4,8 @@ import {
   cleanStr,
   looksSpam,
   rateLimitBucket,
+  RATE_BUCKET_MAX,
+  RATE_BUCKET_SWEEP_AT,
   type RateBuckets,
 } from "../src/lib/public-api-helpers.ts";
 
@@ -44,4 +46,28 @@ test("cleanStr trims, caps length and rejects non-strings", () => {
   assert.equal(cleanStr(undefined, 140), "");
   assert.equal(cleanStr(42, 140), "");
   assert.equal(cleanStr(null, 140), "");
+});
+
+test("rateLimitBucket sweeps expired buckets instead of leaking them", () => {
+  const buckets: RateBuckets = new Map();
+  const t0 = 1_000_000;
+  for (let i = 0; i < RATE_BUCKET_SWEEP_AT + 10; i++) {
+    rateLimitBucket(buckets, `ip-${i}`, 5, 60_000, t0);
+  }
+  assert.equal(buckets.size, RATE_BUCKET_SWEEP_AT + 10);
+  // Long after every window expired, one new request triggers the sweep.
+  rateLimitBucket(buckets, "fresh", 5, 60_000, t0 + 3_600_000);
+  assert.equal(buckets.size, 1);
+  assert.equal(buckets.has("fresh"), true);
+});
+
+test("rateLimitBucket caps total buckets under distinct-IP churn", () => {
+  const buckets: RateBuckets = new Map();
+  const t0 = 1_000_000;
+  for (let i = 0; i < RATE_BUCKET_MAX + 500; i++) {
+    rateLimitBucket(buckets, `ip-${i}`, 5, 60_000, t0);
+  }
+  assert.ok(buckets.size <= RATE_BUCKET_MAX, `size ${buckets.size} exceeds cap`);
+  // The most recent keys survive eviction.
+  assert.equal(buckets.has(`ip-${RATE_BUCKET_MAX + 499}`), true);
 });
