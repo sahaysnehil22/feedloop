@@ -2,6 +2,8 @@ import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
 import { getFirestore, type Firestore } from "firebase/firestore";
 
+export { toISO } from "./time";
+
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "placeholder",
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "placeholder.firebaseapp.com",
@@ -30,17 +32,6 @@ export function firebaseDb(): Firestore {
 
 export function appUrl(): string {
   return process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-}
-
-/** Firestore Timestamp (or Date / ISO string) -> ISO string for the UI. */
-export function toISO(v: unknown): string {
-  if (v == null) return "";
-  if (typeof v === "string") return v;
-  if (v instanceof Date) return v.toISOString();
-  const t = v as { toDate?: () => Date; seconds?: number };
-  if (typeof t.toDate === "function") return t.toDate().toISOString();
-  if (typeof t.seconds === "number") return new Date(t.seconds * 1000).toISOString();
-  return "";
 }
 
 /** Generate a public key like the old Supabase default: pk_ + 24 hex chars. */
