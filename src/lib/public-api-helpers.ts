@@ -79,6 +79,22 @@ export function looksSpam(text: string): boolean {
   return BANNED.some((w) => t.includes(w));
 }
 
+/**
+ * Trim and cap a user-supplied string at `max` characters.
+ *
+ * Counts grapheme clusters (what a reader sees as one character), not
+ * UTF-16 code units: String.slice can cut an emoji in half and leave
+ * a lone surrogate, which then breaks JSON encoding and Firestore
+ * writes downstream. Falls back to code points where Intl.Segmenter
+ * is unavailable.
+ */
 export function cleanStr(v: unknown, max: number): string {
-  return typeof v === "string" ? v.trim().slice(0, max) : "";
+  if (typeof v !== "string" || max <= 0) return "";
+  const trimmed = v.trim();
+  if (trimmed.length <= max) return trimmed;
+  const Segmenter = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter;
+  const chars = Segmenter
+    ? Array.from(new Segmenter(undefined, { granularity: "grapheme" }).segment(trimmed), (s) => s.segment)
+    : Array.from(trimmed);
+  return chars.slice(0, max).join("");
 }

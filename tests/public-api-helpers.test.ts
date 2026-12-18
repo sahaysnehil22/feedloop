@@ -71,3 +71,16 @@ test("rateLimitBucket caps total buckets under distinct-IP churn", () => {
   // The most recent keys survive eviction.
   assert.equal(buckets.has(`ip-${RATE_BUCKET_MAX + 499}`), true);
 });
+
+test("cleanStr never splits an emoji into a lone surrogate", () => {
+  // 139 ascii chars + emoji: a UTF-16 slice(0, 140) cuts the emoji in half.
+  const out = cleanStr("a".repeat(139) + "\u{1F600}b", 140);
+  assert.equal(out, "a".repeat(139) + "\u{1F600}");
+  assert.doesNotMatch(out, /[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+});
+
+test("cleanStr counts grapheme clusters, not code units", () => {
+  // Family emoji is one grapheme made of several code points.
+  assert.equal(cleanStr("\u{1F468}\u200D\u{1F469}\u200D\u{1F467} family", 1), "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}");
+  assert.equal(cleanStr("hello", 0), "");
+});
