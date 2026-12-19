@@ -3,7 +3,7 @@ import { adminDb, toISO } from "@/lib/firebase-admin";
 import type { Project } from "@/lib/types";
 import { rateLimitBucket, type RateBuckets } from "@/lib/public-api-helpers";
 
-export { cleanStr, isRecord, isValidDocId, isValidVoterId, looksSpam } from "@/lib/public-api-helpers";
+export { cleanStr, isRecord, isValidDocId, isValidVoterId, looksSpam, similarWords, titleMatchesSimilar } from "@/lib/public-api-helpers";
 
 export function json(data: unknown, status = 200) {
   return NextResponse.json(data, { status });

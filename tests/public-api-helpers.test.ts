@@ -126,3 +126,20 @@ test("isValidDocId rejects ids Firestore doc() would throw on", () => {
   assert.equal(isValidDocId("x".repeat(1501)), false);
   assert.equal(isValidDocId(null), false);
 });
+
+import { foldForSearch, similarWords, titleMatchesSimilar } from "../src/lib/public-api-helpers.ts";
+
+test("similarWords keeps three-letter topics and drops stopwords", () => {
+  assert.deepEqual(similarWords("bug fix"), ["bug", "fix"]);
+  assert.deepEqual(similarWords("please add dark mode"), ["dark", "mode"]);
+  assert.deepEqual(similarWords("quiero una cosa para el panel"), ["cosa", "panel"]);
+  assert.deepEqual(similarWords("the and for"), []);
+  assert.deepEqual(similarWords("dark dark DARK mode"), ["dark", "mode"]);
+});
+
+test("similar matching is accent-insensitive both ways", () => {
+  assert.equal(foldForSearch("Configuración"), "configuracion");
+  assert.equal(titleMatchesSimilar("Configuración avanzada", similarWords("configuracion")), true);
+  assert.equal(titleMatchesSimilar("Configuracion avanzada", similarWords("configuración")), true);
+  assert.equal(titleMatchesSimilar("Dark mode", similarWords("export csv")), false);
+});

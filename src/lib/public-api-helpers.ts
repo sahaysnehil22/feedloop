@@ -135,3 +135,41 @@ export function isValidDocId(v: unknown): v is string {
   if (/^__.*__$/.test(v)) return false;
   return new TextEncoder().encode(v).length <= 1500;
 }
+
+/**
+ * Fold text for search matching: lowercase and strip diacritics, so
+ * a Spanish user typing "configuracion" matches a suggestion titled
+ * "Configuración" (and vice versa).
+ */
+export function foldForSearch(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase();
+}
+
+// Words that appear in half of all suggestions; matching on them
+// would surface unrelated ideas in the dedup prompt.
+const SIMILAR_STOPWORDS = new Set([
+  "the", "and", "for", "with", "please", "add", "this", "that",
+  "una", "uno", "para", "con", "por", "los", "las", "del", "que",
+  "anadir", "agregar", "quiero",
+]);
+
+/**
+ * Keywords for the similar-ideas lookup. Three-letter words count
+ * ("bug", "csv", "api" are real topics; the old >3 filter silently
+ * returned no matches for "bug fix"), stopwords and duplicates are
+ * dropped, and at most five words are kept.
+ */
+export function similarWords(query: string): string[] {
+  const words = foldForSearch(query)
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 3 && !SIMILAR_STOPWORDS.has(w));
+  return [...new Set(words)].slice(0, 5);
+}
+
+export function titleMatchesSimilar(title: string, words: string[]): boolean {
+  const folded = foldForSearch(title);
+  return words.some((w) => folded.includes(w));
+}
