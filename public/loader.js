@@ -9,8 +9,13 @@
     console.warn("[feedloop] Missing data-feedloop-key attribute.");
     return;
   }
+  // Snippet pasted twice (or re-run by an SPA) must not stack pills.
+  var existing = document.querySelectorAll("[data-feedloop-pill]");
+  for (var i = 0; i < existing.length; i++) {
+    if (existing[i].getAttribute("data-feedloop-pill") === key) return;
+  }
   var scriptOrigin = new URL(script.src, window.location.href).origin;
-  var api = script.getAttribute("data-feedloop-api") || scriptOrigin;
+  var api = (script.getAttribute("data-feedloop-api") || scriptOrigin).replace(/\/+$/, "");
 
   var ARIA = {
     en: "Open feedback panel",
@@ -25,25 +30,61 @@
     hide_badge: false
   };
 
+  function normalizeLang(v) {
+    if (typeof v !== "string") return null;
+    var primary = v.trim().toLowerCase().split(/[-_]/)[0];
+    return primary === "es" ? "es" : primary === "en" ? "en" : null;
+  }
+
+  // Config comes from localStorage cache or the network; never trust
+  // its shape. In particular accent_color is interpolated into
+  // cssText, so only a plain hex colour may pass.
+  function normalizeCfg(raw) {
+    var cfg = Object.assign({}, defaults);
+    if (!raw || typeof raw !== "object") return cfg;
+    if (typeof raw.accent_color === "string" && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(raw.accent_color)) {
+      cfg.accent_color = raw.accent_color;
+    }
+    if (raw.widget_position === "bottom-left" || raw.widget_position === "bottom-right") {
+      cfg.widget_position = raw.widget_position;
+    }
+    if (raw.theme === "dark" || raw.theme === "light") cfg.theme = raw.theme;
+    var lang = normalizeLang(raw.language);
+    if (lang) cfg.language = lang;
+    cfg.hide_badge = raw.hide_badge === true;
+    return cfg;
+  }
+
   var cacheKey = "feedloop_cfg_" + key;
   function readCache() {
     try {
       var raw = localStorage.getItem(cacheKey);
       if (!raw) return null;
       var parsed = JSON.parse(raw);
-      if (!parsed || Date.now() - parsed.at > 10 * 60 * 1000) return null;
-      return parsed.cfg;
+      if (!parsed || typeof parsed !== "object") return null;
+      // A missing/non-numeric `at` used to make the age NaN, which
+      // never compares greater than the TTL: cache lived forever.
+      var age = Date.now() - parsed.at;
+      if (typeof parsed.at !== "number" || !(age >= 0 && age <= 10 * 60 * 1000)) return null;
+      if (!parsed.cfg || typeof parsed.cfg !== "object") return null;
+      return normalizeCfg(parsed.cfg);
     } catch (e) { return null; }
   }
   function writeCache(cfg) {
     try { localStorage.setItem(cacheKey, JSON.stringify({ cfg: cfg, at: Date.now() })); } catch (e) {}
   }
 
-  var cfg = Object.assign({}, defaults, readCache() || {});
-  var langAttr = script.getAttribute("data-feedloop-lang");
-  if (langAttr === "es" || langAttr === "en") cfg.language = langAttr;
-  if (script.getAttribute("data-feedloop-theme") === "dark") cfg.theme = "dark";
+  // Explicit embed attributes win over cached/fetched project config,
+  // including data-feedloop-theme="light" and BCP 47 lang tags.
+  function withOverrides(cfg) {
+    var lang = normalizeLang(script.getAttribute("data-feedloop-lang"));
+    if (lang) cfg.language = lang;
+    var theme = script.getAttribute("data-feedloop-theme");
+    if (theme === "dark" || theme === "light") cfg.theme = theme;
+    return cfg;
+  }
 
+  var cfg = withOverrides(readCache() || normalizeCfg(null));
   var side = cfg.widget_position === "bottom-left" ? "left" : "right";
 
   // Fetch fresh config in the background; apply when it arrives.
@@ -51,14 +92,15 @@
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (fresh) {
       if (fresh && typeof fresh === "object") {
-        writeCache(fresh);
-        apply(Object.assign({}, defaults, fresh));
+        writeCache(normalizeCfg(fresh));
+        apply(withOverrides(normalizeCfg(fresh)));
       }
     })
     .catch(function () {});
 
   var pill = document.createElement("button");
   pill.type = "button";
+  pill.setAttribute("data-feedloop-pill", key);
   pill.setAttribute("aria-label", ARIA[cfg.language] || ARIA.en);
   pill.style.cssText =
     "position:fixed;bottom:20px;" + side + ":20px;z-index:2147483000;" +
@@ -77,6 +119,7 @@
   pill.addEventListener("mouseleave", function () { pill.style.transform = "none"; });
 
   var frame = null;
+  var frameOpened = false;
   var open = false;
 
   function frameUrl(c) {
@@ -114,7 +157,10 @@
     pill.style.right = side === "right" ? "20px" : "auto";
     pill.setAttribute("aria-label", ARIA[c.language] || ARIA.en);
     if (frame) {
-      frame.src = frameUrl(c);
+      // Never reload a frame the user has already opened: resetting
+      // src would discard a half-typed suggestion. The widget
+      // fetches fresh config itself on load anyway.
+      if (!frameOpened) frame.src = frameUrl(c);
       frame.style.left = side === "left" ? "20px" : "auto";
       frame.style.right = side === "right" ? "20px" : "auto";
     }
@@ -123,6 +169,7 @@
   function toggle() {
     open = !open;
     if (open && !frame) {
+      if (!document.body) return;
       frame = buildFrame(cfg);
       document.body.appendChild(frame);
       // Let it mount before animating in.
@@ -138,10 +185,20 @@
       frame.style.transform = "translateY(12px) scale(.98)";
       frame.style.pointerEvents = "none";
     }
+    if (open) frameOpened = true;
   }
 
   pill.addEventListener("click", toggle);
-  document.body.appendChild(pill);
+
+  // The snippet may be pasted in <head>, before document.body exists.
+  function mount() {
+    if (document.body) document.body.appendChild(pill);
+  }
+  if (document.body) {
+    mount();
+  } else {
+    document.addEventListener("DOMContentLoaded", mount);
+  }
 
   // Close the panel with Escape.
   document.addEventListener("keydown", function (e) {

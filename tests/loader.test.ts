@@ -1,0 +1,123 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const loaderSrc = readFileSync(new URL("../public/loader.js", import.meta.url), "utf8");
+
+interface El {
+  style: Record<string, string>;
+  attrs: Record<string, string>;
+  listeners: Record<string, () => void>;
+  type?: string;
+  title?: string;
+  src?: string;
+  innerHTML?: string;
+  setAttribute(k: string, v: string): void;
+  getAttribute(k: string): string | null;
+  addEventListener(k: string, fn: () => void): void;
+}
+
+function makeEl(): El {
+  const el: El = {
+    style: {},
+    attrs: {},
+    listeners: {},
+    setAttribute(k, v) { el.attrs[k] = v; },
+    getAttribute(k) { return el.attrs[k] ?? null; },
+    addEventListener(k, fn) { el.listeners[k] = fn; },
+  };
+  return el;
+}
+
+function runLoader(opts: {
+  attrs?: Record<string, string>;
+  cache?: string | null;
+  body?: boolean;
+  existingPillKey?: string;
+}) {
+  const appended: El[] = [];
+  const docListeners: Record<string, () => void> = {};
+  const created: El[] = [];
+  const fetches: string[] = [];
+  const script = makeEl();
+  script.attrs = {
+    "data-feedloop-key": "pk_0123456789abcdef",
+    ...(opts.attrs ?? {}),
+  };
+  script.src = "https://feedloop.example/loader.js";
+  const body = opts.body === false ? null : { appendChild: (el: El) => appended.push(el) };
+  const existing = opts.existingPillKey
+    ? [Object.assign(makeEl(), { attrs: { "data-feedloop-pill": opts.existingPillKey } })]
+    : [];
+  const documentStub = {
+    currentScript: script,
+    body,
+    querySelector: () => null,
+    querySelectorAll: () => existing,
+    createElement: () => { const el = makeEl(); created.push(el); return el; },
+    addEventListener: (k: string, fn: () => void) => { docListeners[k] = fn; },
+  };
+  const sandbox = {
+    document: documentStub,
+    window: { location: { href: "https://customer.example/page" } },
+    localStorage: {
+      getItem: () => opts.cache ?? null,
+      setItem: () => {},
+    },
+    fetch: (url: string) => {
+      fetches.push(url);
+      return Promise.resolve({ ok: false, json: () => Promise.resolve(null) });
+    },
+    requestAnimationFrame: (fn: () => void) => fn(),
+    console,
+    URL,
+  };
+  vm.runInNewContext(loaderSrc, sandbox);
+  return { appended, created, docListeners, fetches, documentStub };
+}
+
+test("loader mounts after DOMContentLoaded when pasted in <head>", () => {
+  const { appended, docListeners, documentStub } = runLoader({ body: false });
+  assert.equal(appended.length, 0);
+  (documentStub as { body: unknown }).body = {
+    appendChild: (el: El) => appended.push(el),
+  };
+  docListeners["DOMContentLoaded"]();
+  assert.equal(appended.length, 1);
+});
+
+test("loader does not stack a second pill for the same key", () => {
+  const { appended, fetches } = runLoader({ existingPillKey: "pk_0123456789abcdef" });
+  assert.equal(appended.length, 0);
+  assert.equal(fetches.length, 0);
+});
+
+test("loader rejects corrupt cache and honours BCP 47 / light overrides", () => {
+  const cache = JSON.stringify({
+    // No `at`: previously never expired. Accent is a CSS injection attempt.
+    cfg: { accent_color: "red;position:fixed;inset:0", theme: "dark", language: "en" },
+  });
+  const { appended, fetches } = runLoader({
+    cache,
+    attrs: {
+      "data-feedloop-lang": "es-ES",
+      "data-feedloop-theme": "light",
+      "data-feedloop-api": "https://feedloop.example/",
+    },
+  });
+  assert.equal(appended.length, 1);
+  const pill = appended[0];
+  assert.match(pill.style.cssText, /background:#111111;/);
+  assert.equal(pill.attrs["aria-label"], "Abrir panel de feedback");
+  // Trailing slash on the API base must not produce a double slash.
+  assert.equal(
+    fetches[0],
+    "https://feedloop.example/api/public/config?key=pk_0123456789abcdef"
+  );
+  // Clicking opens the frame with the overridden light theme + Spanish.
+  pill.listeners["click"]();
+  const frame = appended[1];
+  assert.match(frame.src ?? "", /theme=light/);
+  assert.match(frame.src ?? "", /lang=es/);
+});
