@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getStrings, normalizeLang, statusLabel, t } from "@/lib/i18n";
 import { ROADMAP_STATUSES, type ChangelogEntry, type Lang, type Suggestion } from "@/lib/types";
+import { isValidVoterId, makeVoterId } from "@/lib/voter";
+import { countUnread, parseSeenAt, parseVoted } from "@/lib/widget-state";
 
 interface Cfg {
   accent_color: string;
@@ -16,14 +18,15 @@ interface Cfg {
 function voterIdFor(key: string): string {
   const k = `feedloop_voter_${key}`;
   try {
-    let v = localStorage.getItem(k);
-    if (!v) {
-      v = "v_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
-      localStorage.setItem(k, v);
-    }
+    const stored = localStorage.getItem(k);
+    // A stored id the server would reject (corrupted, or minted by
+    // the old short fallback) must be replaced, not reused forever.
+    if (isValidVoterId(stored)) return stored;
+    const v = makeVoterId();
+    localStorage.setItem(k, v);
     return v;
   } catch {
-    return "v_" + Math.random().toString(36).slice(2);
+    return makeVoterId();
   }
 }
 
@@ -75,12 +78,11 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
       const list: ChangelogEntry[] = ne.entries || [];
       setEntries(list);
       try {
-        const seen = Number(localStorage.getItem(`feedloop_seen_${projKey}`) || 0);
-        setUnread(list.filter((e) => new Date(e.published_at).getTime() > seen).length);
+        const seen = parseSeenAt(localStorage.getItem(`feedloop_seen_${projKey}`));
+        setUnread(countUnread(list.map((e) => e.published_at), seen));
       } catch { /* ignore */ }
       try {
-        const v = JSON.parse(localStorage.getItem(`feedloop_voted_${projKey}`) || "{}");
-        setVoted(v);
+        setVoted(parseVoted(localStorage.getItem(`feedloop_voted_${projKey}`)));
       } catch { /* ignore */ }
     } catch {
       setBroken(true);

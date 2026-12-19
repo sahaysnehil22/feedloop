@@ -116,11 +116,7 @@ export function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-const VOTER_RE = /^[A-Za-z0-9_-]{8,128}$/;
-
-export function isValidVoterId(v: unknown): v is string {
-  return typeof v === "string" && VOTER_RE.test(v);
-}
+export { isValidVoterId } from "./voter.ts";
 
 /**
  * Firestore document ids must be non-empty, contain no "/", not be
