@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
-import { bad, getProject, isRecord, isValidDocId, isValidVoterId, json, rateLimit } from "@/lib/public-api";
+import { bad, getProject, isRecord, isValidDocId, isValidVoterId, json, parseVoteAction, rateLimit } from "@/lib/public-api";
 
 export async function POST(req: NextRequest) {
   if (!rateLimit(req, "vote", 60, 60_000)) return bad("rate_limited", 429);
@@ -18,7 +18,8 @@ export async function POST(req: NextRequest) {
 
   const suggestionId = typeof body.suggestion_id === "string" ? body.suggestion_id : "";
   const voterId = typeof body.voter_id === "string" ? body.voter_id : "";
-  const action = body.action === "down" ? "down" : "up";
+  const action = parseVoteAction(body.action);
+  if (!action) return bad("bad_action");
   if (!isValidDocId(suggestionId)) return bad("bad_suggestion");
   if (!isValidVoterId(voterId)) return bad("bad_voter");
 

@@ -165,3 +165,23 @@ test("isValidEmail rejects malformed addresses the old regex accepted", () => {
   assert.equal(isValidEmail(42), false);
   assert.equal(isValidEmail(""), false);
 });
+
+import { parseVoteAction } from "../src/lib/public-api-helpers.ts";
+
+test("parseVoteAction accepts up/down and defaults an omitted action to up", () => {
+  assert.equal(parseVoteAction("up"), "up");
+  assert.equal(parseVoteAction("down"), "down");
+  // Older embeds may omit the field; that stays an upvote.
+  assert.equal(parseVoteAction(undefined), "up");
+});
+
+test("parseVoteAction rejects a present-but-invalid action instead of upvoting", () => {
+  // Previously anything that was not exactly "down" silently became
+  // an upvote, so a typo'd "dwon" recorded the opposite of intent.
+  assert.equal(parseVoteAction("dwon"), null);
+  assert.equal(parseVoteAction("UP"), null);
+  assert.equal(parseVoteAction(""), null);
+  assert.equal(parseVoteAction(null), null);
+  assert.equal(parseVoteAction(1), null);
+  assert.equal(parseVoteAction(true), null);
+});

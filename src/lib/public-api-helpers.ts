@@ -199,3 +199,16 @@ export function isValidEmail(v: unknown): v is string {
   }
   return /^[A-Za-z]{2,}$/.test(labels[labels.length - 1]);
 }
+
+/**
+ * Vote action from the request body. An omitted action defaults to
+ * "up" (older embeds may not send the field), but a present value
+ * that is neither "up" nor "down" returns null so the route can
+ * reject it: previously `action === "down" ? "down" : "up"` turned
+ * a typo like "dwon" into an upvote, the opposite of the intent.
+ */
+export function parseVoteAction(v: unknown): "up" | "down" | null {
+  if (v === undefined) return "up";
+  if (v === "up" || v === "down") return v;
+  return null;
+}
