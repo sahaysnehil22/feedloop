@@ -185,3 +185,18 @@ test("parseVoteAction rejects a present-but-invalid action instead of upvoting",
   assert.equal(parseVoteAction(1), null);
   assert.equal(parseVoteAction(true), null);
 });
+
+import { graphemeLength } from "../src/lib/public-api-helpers.ts";
+
+test("graphemeLength counts visible characters, not UTF-16 units", () => {
+  assert.equal(graphemeLength("abc"), 3);
+  assert.equal(graphemeLength(""), 0);
+  // Two emoji: .length is 4, so the title minimum of 3 used to pass
+  // a two-character title.
+  assert.equal("\u{1F600}\u{1F600}".length, 4);
+  assert.equal(graphemeLength("\u{1F600}\u{1F600}"), 2);
+  // Family emoji is one grapheme despite 8 UTF-16 units.
+  assert.equal(graphemeLength("\u{1F468}\u200D\u{1F469}\u200D\u{1F467}"), 1);
+  // Combining accent is part of the previous grapheme.
+  assert.equal(graphemeLength("cafe\u0301"), 4);
+});

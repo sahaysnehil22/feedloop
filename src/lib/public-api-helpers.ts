@@ -100,15 +100,28 @@ export function looksSpam(text: string): boolean {
  * writes downstream. Falls back to code points where Intl.Segmenter
  * is unavailable.
  */
+/** Grapheme clusters of a string; code points where Intl.Segmenter is unavailable. */
+function graphemes(text: string): string[] {
+  const Segmenter = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter;
+  return Segmenter
+    ? Array.from(new Segmenter(undefined, { granularity: "grapheme" }).segment(text), (s) => s.segment)
+    : Array.from(text);
+}
+
 export function cleanStr(v: unknown, max: number): string {
   if (typeof v !== "string" || max <= 0) return "";
   const trimmed = v.trim();
   if (trimmed.length <= max) return trimmed;
-  const Segmenter = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter;
-  const chars = Segmenter
-    ? Array.from(new Segmenter(undefined, { granularity: "grapheme" }).segment(trimmed), (s) => s.segment)
-    : Array.from(trimmed);
-  return chars.slice(0, max).join("");
+  return graphemes(trimmed).slice(0, max).join("");
+}
+
+/**
+ * Visible character count, consistent with cleanStr's cap. The
+ * suggestion title minimum used String.length (UTF-16 units), so a
+ * two-emoji title measured 4 and passed the minimum of 3.
+ */
+export function graphemeLength(text: string): number {
+  return graphemes(text).length;
 }
 
 /** True for a plain JSON object body (not null, an array, or a scalar). */
