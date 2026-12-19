@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getStrings, normalizeLang, statusLabel, t } from "@/lib/i18n";
 import { ROADMAP_STATUSES, type ChangelogEntry, type Lang, type Suggestion } from "@/lib/types";
 import { isValidVoterId, makeVoterId } from "@/lib/voter";
-import { countUnread, parseSeenAt, parseVoted } from "@/lib/widget-state";
+import { applyVoteDelta, confirmedVoteCount, countUnread, parseSeenAt, parseVoted } from "@/lib/widget-state";
 
 interface Cfg {
   accent_color: string;
@@ -56,6 +56,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
   const [loading, setLoading] = useState(true);
   const voter = useMemo(() => voterIdFor(projKey), [projKey]);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const voteInFlight = useRef<Set<string>>(new Set());
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -113,14 +114,20 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
   }
 
   async function toggleVote(sugg: Suggestion) {
+    // Ignore rapid repeat clicks while a vote is in flight; without
+    // this a double-click sends up+down and the two optimistic
+    // updates race each other.
+    if (voteInFlight.current.has(sugg.id)) return;
+    voteInFlight.current.add(sugg.id);
     const isVoted = !!voted[sugg.id];
+    const delta = isVoted ? -1 : 1;
     // Optimistic update.
     setSuggestions((prev) =>
-      prev.map((x) => (x.id === sugg.id ? { ...x, votes: x.votes + (isVoted ? -1 : 1) } : x))
+      prev.map((x) => (x.id === sugg.id ? { ...x, votes: applyVoteDelta(x.votes, delta) } : x))
     );
     persistVoted({ ...voted, [sugg.id]: !isVoted });
     try {
-      const r = await fetch("/api/public/vote", {
+      const res = await fetch("/api/public/vote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -129,16 +136,23 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
           voter_id: voter,
           action: isVoted ? "down" : "up",
         }),
-      }).then((r) => r.json());
-      if (typeof r.votes === "number") {
-        setSuggestions((prev) => prev.map((x) => (x.id === sugg.id ? { ...x, votes: r.votes } : x)));
-      }
+      });
+      const payload: unknown = await res.json().catch(() => null);
+      const confirmed = res.ok ? confirmedVoteCount(payload) : null;
+      if (confirmed === null) throw new Error("vote_failed");
+      setSuggestions((prev) => prev.map((x) => (x.id === sugg.id ? { ...x, votes: confirmed } : x)));
     } catch {
-      // Revert on failure.
+      // Revert on network failure AND on API error responses (429,
+      // bad_voter, ...), which fetch() resolves normally. Previously
+      // the optimistic vote and persisted voted flag stayed, so the
+      // UI claimed a vote the server never recorded.
       setSuggestions((prev) =>
-        prev.map((x) => (x.id === sugg.id ? { ...x, votes: x.votes + (isVoted ? 1 : -1) } : x))
+        prev.map((x) => (x.id === sugg.id ? { ...x, votes: applyVoteDelta(x.votes, -delta) } : x))
       );
       persistVoted({ ...voted, [sugg.id]: isVoted });
+      setToast({ msg: s["widget.error"], err: true });
+    } finally {
+      voteInFlight.current.delete(sugg.id);
     }
   }
 

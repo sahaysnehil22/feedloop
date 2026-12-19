@@ -35,3 +35,20 @@ test("countUnread ignores entries with invalid dates", () => {
   assert.equal(countUnread(entries, 0), 1);
   assert.equal(countUnread(entries, Date.parse("2026-12-02T00:00:00.000Z")), 0);
 });
+
+import { applyVoteDelta, confirmedVoteCount } from "../src/lib/widget-state.ts";
+
+test("applyVoteDelta clamps at zero", () => {
+  assert.equal(applyVoteDelta(0, -1), 0);
+  assert.equal(applyVoteDelta(3, 1), 4);
+  assert.equal(applyVoteDelta(3, -1), 2);
+});
+
+test("confirmedVoteCount rejects API error payloads", () => {
+  assert.equal(confirmedVoteCount({ ok: true, votes: 5, voted: true }), 5);
+  assert.equal(confirmedVoteCount({ error: "rate_limited" }), null);
+  assert.equal(confirmedVoteCount({ error: "bad_voter" }), null);
+  assert.equal(confirmedVoteCount(null), null);
+  assert.equal(confirmedVoteCount({ votes: "5" }), null);
+  assert.equal(confirmedVoteCount({ votes: NaN }), null);
+});

@@ -37,3 +37,23 @@ export function countUnread(publishedAts: string[], seenAt: number): number {
     return Number.isFinite(t) && t > seenAt;
   }).length;
 }
+
+/** Optimistic vote count, never below zero. */
+export function applyVoteDelta(votes: number, delta: number): number {
+  return Math.max(0, votes + delta);
+}
+
+/**
+ * The server-confirmed vote count from a vote API payload, or null
+ * when the payload is an error / malformed. fetch() only rejects on
+ * network failure, so an HTTP 429/404 JSON error body must be
+ * detected here or the optimistic vote is never reverted.
+ */
+export function confirmedVoteCount(payload: unknown): number | null {
+  if (typeof payload !== "object" || payload === null) return null;
+  const p = payload as Record<string, unknown>;
+  if (p.error) return null;
+  return typeof p.votes === "number" && Number.isFinite(p.votes)
+    ? Math.max(0, Math.floor(p.votes))
+    : null;
+}
