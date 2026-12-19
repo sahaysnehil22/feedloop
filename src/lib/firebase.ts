@@ -3,6 +3,7 @@ import { getAuth, type Auth } from "firebase/auth";
 import { getFirestore, type Firestore } from "firebase/firestore";
 
 export { toISO } from "./time";
+import { normalizeAppUrl } from "./app-url";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "placeholder",
@@ -31,7 +32,7 @@ export function firebaseDb(): Firestore {
 }
 
 export function appUrl(): string {
-  return process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  return normalizeAppUrl(process.env.NEXT_PUBLIC_APP_URL);
 }
 
 /** Generate a public key like the old Supabase default: pk_ + 24 hex chars. */
