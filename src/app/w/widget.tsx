@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getStrings, normalizeLang, statusLabel, t } from "@/lib/i18n";
 import { ROADMAP_STATUSES, type ChangelogEntry, type Lang, type Suggestion } from "@/lib/types";
 import { isValidVoterId, makeVoterId } from "@/lib/voter";
-import { applyVoteDelta, confirmedVoteCount, countUnread, parseSeenAt, parseVoted } from "@/lib/widget-state";
+import { applyVoteDelta, confirmedVoteCount, countUnread, parseSeenAt, parseVoted, sectionJson } from "@/lib/widget-state";
 
 interface Cfg {
   accent_color: string;
@@ -61,10 +61,18 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
   const load = useCallback(async () => {
     setLoading(true);
     try {
+      // Only config is essential: a suggestions/changelog failure
+      // (e.g. a non-JSON 500, where .json() rejects) degrades that
+      // section to empty via sectionJson instead of rejecting the
+      // whole load and marking the widget broken.
       const [c, sg, ne] = await Promise.all([
-        fetch(`/api/public/config?key=${encodeURIComponent(projKey)}`).then((r) => (r.ok ? r.json() : null)),
-        fetch(`/api/public/suggestions?key=${encodeURIComponent(projKey)}`).then((r) => r.json()),
-        fetch(`/api/public/changelog?key=${encodeURIComponent(projKey)}`).then((r) => r.json()),
+        sectionJson<Cfg>(fetch(`/api/public/config?key=${encodeURIComponent(projKey)}`)),
+        sectionJson<{ suggestions?: Suggestion[] }>(
+          fetch(`/api/public/suggestions?key=${encodeURIComponent(projKey)}`)
+        ),
+        sectionJson<{ entries?: ChangelogEntry[] }>(
+          fetch(`/api/public/changelog?key=${encodeURIComponent(projKey)}`)
+        ),
       ]);
       if (!c) { setBroken(true); return; }
       setCfg({
@@ -75,8 +83,8 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
         hide_badge: !!c.hide_badge,
         name: c.name || "Feedback",
       });
-      setSuggestions(sg.suggestions || []);
-      const list: ChangelogEntry[] = ne.entries || [];
+      setSuggestions(Array.isArray(sg?.suggestions) ? sg.suggestions : []);
+      const list: ChangelogEntry[] = Array.isArray(ne?.entries) ? ne.entries : [];
       setEntries(list);
       try {
         const seen = parseSeenAt(localStorage.getItem(`feedloop_seen_${projKey}`));

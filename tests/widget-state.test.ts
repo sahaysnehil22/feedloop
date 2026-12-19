@@ -52,3 +52,31 @@ test("confirmedVoteCount rejects API error payloads", () => {
   assert.equal(confirmedVoteCount({ votes: "5" }), null);
   assert.equal(confirmedVoteCount({ votes: NaN }), null);
 });
+
+import { sectionJson } from "../src/lib/widget-state.ts";
+
+test("sectionJson degrades a failed section to null instead of throwing", async () => {
+  const ok = (body: unknown) => Promise.resolve({ ok: true, json: async () => body });
+  assert.deepEqual(await sectionJson(ok({ suggestions: [1] })), { suggestions: [1] });
+  // Non-JSON 500 (proxy error page): r.json() rejects. In load() this
+  // used to reject the whole Promise.all and mark the widget broken
+  // even when config had loaded fine.
+  const html500 = Promise.resolve({
+    ok: false,
+    json: async () => { throw new SyntaxError("Unexpected token <"); },
+  });
+  assert.equal(await sectionJson(html500), null);
+  // JSON error body on a non-2xx is not section data either.
+  const json500 = Promise.resolve({ ok: false, json: async () => ({ error: "db_error" }) });
+  assert.equal(await sectionJson(json500), null);
+  // Network failure for one section.
+  assert.equal(await sectionJson(Promise.reject(new Error("offline"))), null);
+  // 2xx but non-JSON / non-object body.
+  const badBody = Promise.resolve({
+    ok: true,
+    json: async () => { throw new SyntaxError("not json"); },
+  });
+  assert.equal(await sectionJson(badBody), null);
+  assert.equal(await sectionJson(ok([1, 2])), null);
+  assert.equal(await sectionJson(ok(null)), null);
+});

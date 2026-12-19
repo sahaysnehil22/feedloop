@@ -57,3 +57,28 @@ export function confirmedVoteCount(payload: unknown): number | null {
     ? Math.max(0, Math.floor(p.votes))
     : null;
 }
+
+/**
+ * JSON object body of one widget section request, or null when that
+ * section failed: network error, non-2xx (whose body may be a proxy's
+ * HTML error page, so .json() itself rejects), or a non-object body.
+ * load() fetches config/suggestions/changelog together; only config
+ * is essential, so a suggestions or changelog failure must degrade
+ * that section to empty instead of rejecting the whole load and
+ * marking the widget broken. The caller asserts the shape via T.
+ */
+export async function sectionJson<T = Record<string, unknown>>(
+  req: Promise<{ ok: boolean; json: () => Promise<unknown> }>
+): Promise<T | null> {
+  try {
+    const r = await req;
+    if (!r.ok) return null;
+    const body: unknown = await r.json().catch(() => null);
+    if (typeof body !== "object" || body === null || Array.isArray(body)) {
+      return null;
+    }
+    return body as T;
+  } catch {
+    return null;
+  }
+}
