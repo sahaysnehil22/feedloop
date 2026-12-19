@@ -1,0 +1,95 @@
+/**
+ * Coerce raw Firestore documents into the public API row shapes.
+ *
+ * Documents can be hand-edited in the Firebase console or predate a
+ * field, so nothing here trusts the stored types: a missing
+ * description used to reach the widget as `undefined` and crash its
+ * search filter (`x.description.toLowerCase()`), and a non-numeric
+ * votes value made the sort comparator return NaN, which leaves
+ * ordering undefined. Pure and Firebase-free so it is unit-testable.
+ */
+import { toISO } from "./time.ts";
+import { STATUSES, type Status } from "./types.ts";
+
+export interface PublicSuggestion {
+  id: string;
+  title: string;
+  description: string;
+  status: Status;
+  votes: number;
+  created_at: string;
+}
+
+export interface PublicChangelogEntry {
+  id: string;
+  title: string;
+  body: string;
+  published_at: string;
+}
+
+function text(v: unknown): string {
+  return typeof v === "string" ? v : "";
+}
+
+export function normalizeVotes(v: unknown): number {
+  const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v;
+  if (typeof n !== "number" || !Number.isFinite(n)) return 0;
+  return Math.max(0, Math.floor(n));
+}
+
+export function normalizeStatus(v: unknown): Status {
+  return STATUSES.includes(v as Status) ? (v as Status) : "open";
+}
+
+export function isDiscarded(data: Record<string, unknown>): boolean {
+  return data.status === "discarded";
+}
+
+export function publicSuggestion(
+  id: string,
+  data: Record<string, unknown>
+): PublicSuggestion {
+  return {
+    id,
+    title: text(data.title),
+    description: text(data.description),
+    status: normalizeStatus(data.status),
+    votes: normalizeVotes(data.votes),
+    created_at: toISO(data.created_at),
+  };
+}
+
+export function publicChangelogEntry(
+  id: string,
+  data: Record<string, unknown>
+): PublicChangelogEntry {
+  return {
+    id,
+    title: text(data.title),
+    body: text(data.body),
+    published_at: toISO(data.published_at),
+  };
+}
+
+/** Newest first, with missing/invalid dates ("") always last. */
+function compareISODesc(a: string, b: string): number {
+  if (a === b) return 0;
+  if (a === "") return 1;
+  if (b === "") return -1;
+  return b.localeCompare(a);
+}
+
+export function compareSuggestions(
+  a: PublicSuggestion,
+  b: PublicSuggestion
+): number {
+  if (b.votes !== a.votes) return b.votes - a.votes;
+  return compareISODesc(a.created_at, b.created_at);
+}
+
+export function compareChangelog(
+  a: PublicChangelogEntry,
+  b: PublicChangelogEntry
+): number {
+  return compareISODesc(a.published_at, b.published_at);
+}

@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { bad, cleanStr, getProject, json, rateLimit } from "@/lib/public-api";
+import { isDiscarded, publicSuggestion } from "@/lib/public-rows";
 
 /** Lightweight "similar ideas" lookup for the dedup prompt while typing. */
 export async function GET(req: NextRequest) {
@@ -21,16 +22,15 @@ export async function GET(req: NextRequest) {
     .where("project_id", "==", project.id)
     .limit(200)
     .get();
-  type Row = { id: string; title?: unknown; status?: string; votes?: number };
-  const rows: Row[] = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Record<string, unknown>) }));
-  const similar = rows
-    .filter((s) => s.status !== "discarded")
+  const similar = snap.docs
+    .filter((d) => !isDiscarded(d.data()))
+    .map((d) => publicSuggestion(d.id, d.data()))
     .filter((s) => {
-      const title = String(s.title || "").toLowerCase();
+      const title = s.title.toLowerCase();
       return words.some((w) => title.includes(w));
     })
-    .sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0))
+    .sort((a, b) => b.votes - a.votes)
     .slice(0, 3)
-    .map((s) => ({ id: s.id, title: s.title, votes: s.votes ?? 0 }));
+    .map((s) => ({ id: s.id, title: s.title, votes: s.votes }));
   return json({ similar });
 }

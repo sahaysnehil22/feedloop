@@ -1,0 +1,71 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  compareChangelog,
+  compareSuggestions,
+  isDiscarded,
+  normalizeVotes,
+  publicChangelogEntry,
+  publicSuggestion,
+} from "../src/lib/public-rows.ts";
+
+test("publicSuggestion fills defaults for missing or mistyped fields", () => {
+  assert.deepEqual(publicSuggestion("s1", {}), {
+    id: "s1",
+    title: "",
+    description: "",
+    status: "open",
+    votes: 0,
+    created_at: "",
+  });
+  const row = publicSuggestion("s2", {
+    title: "Dark mode",
+    description: 42,
+    status: "bogus",
+    votes: "7",
+    created_at: { seconds: 0 },
+  });
+  assert.equal(row.description, "");
+  assert.equal(row.status, "open");
+  assert.equal(row.votes, 7);
+  assert.equal(row.created_at, "1970-01-01T00:00:00.000Z");
+});
+
+test("normalizeVotes never yields NaN, negatives or fractions", () => {
+  assert.equal(normalizeVotes(undefined), 0);
+  assert.equal(normalizeVotes(NaN), 0);
+  assert.equal(normalizeVotes("many"), 0);
+  assert.equal(normalizeVotes(true), 0);
+  assert.equal(normalizeVotes(-3), 0);
+  assert.equal(normalizeVotes(2.9), 2);
+});
+
+test("discarded check reads the raw status before normalisation", () => {
+  assert.equal(isDiscarded({ status: "discarded" }), true);
+  assert.equal(isDiscarded({ status: "open" }), false);
+  assert.equal(isDiscarded({}), false);
+});
+
+test("compareSuggestions sorts by votes, then newest, dateless last", () => {
+  const rows = [
+    publicSuggestion("old-popular", { votes: 5, created_at: "2026-01-01T00:00:00.000Z" }),
+    publicSuggestion("new-popular", { votes: 5, created_at: "2026-06-01T00:00:00.000Z" }),
+    publicSuggestion("dateless-popular", { votes: 5 }),
+    publicSuggestion("quiet", { votes: 1, created_at: "2026-12-01T00:00:00.000Z" }),
+  ].sort(compareSuggestions);
+  assert.deepEqual(
+    rows.map((r) => r.id),
+    ["new-popular", "old-popular", "dateless-popular", "quiet"]
+  );
+});
+
+test("compareChangelog puts entries with bad dates last, not first", () => {
+  const rows = [
+    publicChangelogEntry("bad-date", { title: "x", published_at: "not-a-date-object" }),
+    publicChangelogEntry("dated", { title: "y", published_at: { seconds: 0 } }),
+  ];
+  // A raw string passes toISO through; only missing/invalid values are "".
+  rows[0].published_at = "";
+  assert.deepEqual(rows.sort(compareChangelog).map((r) => r.id), ["dated", "bad-date"]);
+  assert.equal(publicChangelogEntry("e", {}).body, "");
+});

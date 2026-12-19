@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
-import { adminDb, toISO } from "@/lib/firebase-admin";
+import { adminDb } from "@/lib/firebase-admin";
+import { compareSuggestions, isDiscarded, publicSuggestion } from "@/lib/public-rows";
 import { bad, cleanStr, getProject, isRecord, json, looksSpam, rateLimit } from "@/lib/public-api";
 
 export async function GET(req: NextRequest) {
@@ -15,24 +16,10 @@ export async function GET(req: NextRequest) {
     .where("project_id", "==", project.id)
     .limit(200)
     .get();
-  type Row = { id: string; title?: unknown; description?: unknown; status?: string; votes?: number; created_at?: unknown };
-  const rows: Row[] = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Record<string, unknown>) }));
-  const list = rows
-    .filter((s) => s.status !== "discarded")
-    .sort((a, b) => {
-      const av = a.votes ?? 0;
-      const bv = b.votes ?? 0;
-      if (bv !== av) return bv - av;
-      return toISO(b.created_at).localeCompare(toISO(a.created_at));
-    })
-    .map((s) => ({
-      id: s.id,
-      title: s.title,
-      description: s.description,
-      status: s.status,
-      votes: s.votes ?? 0,
-      created_at: toISO(s.created_at),
-    }));
+  const list = snap.docs
+    .filter((d) => !isDiscarded(d.data()))
+    .map((d) => publicSuggestion(d.id, d.data()))
+    .sort(compareSuggestions);
   return json({ suggestions: list });
 }
 
