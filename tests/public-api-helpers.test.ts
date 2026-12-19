@@ -97,3 +97,32 @@ test("looksSpam still flags whole-word banned terms and plurals", () => {
   assert.equal(looksSpam("free   money now"), true);
   assert.equal(looksSpam("xxx videos"), true);
 });
+
+import { isRecord, isValidDocId, isValidVoterId } from "../src/lib/public-api-helpers.ts";
+
+test("isRecord accepts only plain JSON objects as request bodies", () => {
+  assert.equal(isRecord({ key: "pk_x" }), true);
+  assert.equal(isRecord(null), false);
+  assert.equal(isRecord([]), false);
+  assert.equal(isRecord("body"), false);
+  assert.equal(isRecord(42), false);
+  assert.equal(isRecord(undefined), false);
+});
+
+test("isValidVoterId enforces the widget voter id shape", () => {
+  assert.equal(isValidVoterId("v_abc12345"), true);
+  assert.equal(isValidVoterId("v_i"), false);
+  assert.equal(isValidVoterId("has space in it"), false);
+  assert.equal(isValidVoterId(12345678), false);
+});
+
+test("isValidDocId rejects ids Firestore doc() would throw on", () => {
+  assert.equal(isValidDocId("AbC123xYz"), true);
+  assert.equal(isValidDocId(""), false);
+  assert.equal(isValidDocId("a/b"), false);
+  assert.equal(isValidDocId("."), false);
+  assert.equal(isValidDocId(".."), false);
+  assert.equal(isValidDocId("__reserved__"), false);
+  assert.equal(isValidDocId("x".repeat(1501)), false);
+  assert.equal(isValidDocId(null), false);
+});

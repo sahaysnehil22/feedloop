@@ -110,3 +110,28 @@ export function cleanStr(v: unknown, max: number): string {
     : Array.from(trimmed);
   return chars.slice(0, max).join("");
 }
+
+/** True for a plain JSON object body (not null, an array, or a scalar). */
+export function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+const VOTER_RE = /^[A-Za-z0-9_-]{8,128}$/;
+
+export function isValidVoterId(v: unknown): v is string {
+  return typeof v === "string" && VOTER_RE.test(v);
+}
+
+/**
+ * Firestore document ids must be non-empty, contain no "/", not be
+ * "." / ".." or match the reserved __.*__ pattern, and fit in 1500
+ * bytes. Passing an empty or slashed id to collection().doc() throws
+ * synchronously, outside the vote route's transaction try/catch, so
+ * validate before touching Firestore.
+ */
+export function isValidDocId(v: unknown): v is string {
+  if (typeof v !== "string" || v.length === 0) return false;
+  if (v.includes("/") || v === "." || v === "..") return false;
+  if (/^__.*__$/.test(v)) return false;
+  return new TextEncoder().encode(v).length <= 1500;
+}

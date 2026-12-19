@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { adminDb, toISO } from "@/lib/firebase-admin";
-import { bad, cleanStr, getProject, json, looksSpam, rateLimit } from "@/lib/public-api";
+import { bad, cleanStr, getProject, isRecord, json, looksSpam, rateLimit } from "@/lib/public-api";
 
 export async function GET(req: NextRequest) {
   if (!rateLimit(req, "sugg_read", 120, 60_000)) return bad("rate_limited", 429);
@@ -38,15 +38,19 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   if (!rateLimit(req, "sugg_write", 10, 60_000)) return bad("rate_limited", 429);
-  let body: Record<string, unknown>;
+  let parsed: unknown;
   try {
-    body = await req.json();
+    parsed = await req.json();
   } catch {
     return bad("bad_json");
   }
+  // Valid JSON is not necessarily an object: `null`, `[]` or `"x"`
+  // would throw on the first property access below.
+  if (!isRecord(parsed)) return bad("bad_json");
+  const body = parsed;
 
   // Honeypot: bots fill it, humans never see it.
-  if (typeof body.company_website === "string" && body.company_website.length > 0) {
+  if (body.company_website) {
     return json({ ok: true, trapped: true });
   }
 

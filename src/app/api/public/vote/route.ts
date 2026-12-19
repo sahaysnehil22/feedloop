@@ -1,17 +1,17 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
-import { bad, getProject, json, rateLimit } from "@/lib/public-api";
-
-const VOTER_RE = /^[A-Za-z0-9_-]{8,128}$/;
+import { bad, getProject, isRecord, isValidDocId, isValidVoterId, json, rateLimit } from "@/lib/public-api";
 
 export async function POST(req: NextRequest) {
   if (!rateLimit(req, "vote", 60, 60_000)) return bad("rate_limited", 429);
-  let body: Record<string, unknown>;
+  let parsed: unknown;
   try {
-    body = await req.json();
+    parsed = await req.json();
   } catch {
     return bad("bad_json");
   }
+  if (!isRecord(parsed)) return bad("bad_json");
+  const body = parsed;
 
   const project = await getProject(body.key);
   if (!project) return bad("unknown_project", 404);
@@ -19,7 +19,8 @@ export async function POST(req: NextRequest) {
   const suggestionId = typeof body.suggestion_id === "string" ? body.suggestion_id : "";
   const voterId = typeof body.voter_id === "string" ? body.voter_id : "";
   const action = body.action === "down" ? "down" : "up";
-  if (!VOTER_RE.test(voterId)) return bad("bad_voter");
+  if (!isValidDocId(suggestionId)) return bad("bad_suggestion");
+  if (!isValidVoterId(voterId)) return bad("bad_voter");
 
   const db = adminDb();
   if (!db) return bad("db_error", 500);
