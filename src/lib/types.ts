@@ -43,3 +43,14 @@ export interface InternalNote {
 export const STATUSES: Status[] = ["open", "planned", "in_progress", "launched", "discarded"];
 
 export const ROADMAP_STATUSES: Status[] = ["planned", "in_progress", "launched"];
+
+/**
+ * Map any language tag to a supported UI language by its primary
+ * subtag, so BCP 47 tags from browsers, embed attributes or project
+ * settings ("es-ES", "es_MX", "ES") resolve to Spanish instead of
+ * silently falling back to English. Unknown tags default to English.
+ */
+export function normalizeLang(v: string | null | undefined): Lang {
+  const primary = v?.trim().toLowerCase().split(/[-_]/)[0];
+  return primary === "es" ? "es" : "en";
+}

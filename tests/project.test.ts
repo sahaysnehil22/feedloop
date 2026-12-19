@@ -1,0 +1,40 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { normalizeAccent, normalizeProject } from "../src/lib/project.ts";
+
+test("normalizeProject validates enums, accent and badge flag", () => {
+  const p = normalizeProject("p1", {
+    name: "Demo",
+    public_key: "pk_abc",
+    accent_color: "red;position:fixed",
+    widget_position: "top-left",
+    theme: "solarized",
+    language: "es-ES",
+    hide_badge: "false",
+    created_at: { seconds: 0 },
+  });
+  assert.equal(p.accent_color, "#111111");
+  assert.equal(p.widget_position, "bottom-right");
+  assert.equal(p.theme, "light");
+  assert.equal(p.language, "es");
+  assert.equal(p.hide_badge, false);
+  assert.equal(p.created_at, "1970-01-01T00:00:00.000Z");
+});
+
+test("normalizeProject keeps valid values and defaults missing ones", () => {
+  const p = normalizeProject("p2", {
+    accent_color: "#0af",
+    widget_position: "bottom-left",
+    theme: "dark",
+    language: "en",
+    hide_badge: true,
+  });
+  assert.equal(p.accent_color, "#0af");
+  assert.equal(p.widget_position, "bottom-left");
+  assert.equal(p.theme, "dark");
+  assert.equal(p.hide_badge, true);
+  assert.equal(p.name, "");
+  assert.equal(normalizeAccent("#A1B2C3"), "#A1B2C3");
+  assert.equal(normalizeAccent("blue"), "#111111");
+  assert.equal(normalizeAccent(undefined), "#111111");
+});

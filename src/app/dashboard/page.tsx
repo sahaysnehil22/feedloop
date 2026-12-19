@@ -10,7 +10,8 @@ import {
   query,
   where,
 } from "firebase/firestore";
-import { firebaseAuth, firebaseDb, newPublicKey, toISO } from "@/lib/firebase";
+import { firebaseAuth, firebaseDb, newPublicKey } from "@/lib/firebase";
+import { normalizeProject } from "@/lib/project";
 import type { Project } from "@/lib/types";
 
 export default function DashboardHome() {
@@ -28,20 +29,7 @@ export default function DashboardHome() {
       const snap = await getDocs(
         query(collection(firebaseDb(), "projects"), where("owner_id", "==", u.uid))
       );
-      const list: Project[] = snap.docs.map((d) => {
-        const data = d.data();
-        return {
-          id: d.id,
-          name: data.name as string,
-          public_key: data.public_key as string,
-          accent_color: (data.accent_color as string) || "#111111",
-          widget_position: (data.widget_position as "bottom-right" | "bottom-left") || "bottom-right",
-          theme: (data.theme as "light" | "dark") || "light",
-          language: (data.language as "en" | "es") || "en",
-          hide_badge: !!data.hide_badge,
-          created_at: toISO(data.created_at),
-        };
-      });
+      const list: Project[] = snap.docs.map((d) => normalizeProject(d.id, d.data()));
       list.sort((a, b) => b.created_at.localeCompare(a.created_at));
       setProjects(list);
       setLoading(false);

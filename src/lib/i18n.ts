@@ -1,5 +1,7 @@
 import type { Lang, Status } from "./types";
 
+export { normalizeLang } from "./types.ts";
+
 const en = {
   // Landing
   "landing.badge": "For indie builders",
@@ -387,13 +389,3 @@ export function statusLabel(lang: Lang, s: Status): string {
   return t(lang, `status.${s}` as keyof Strings);
 }
 
-/**
- * Map any language tag to a supported UI language by its primary
- * subtag, so BCP 47 tags from browsers, embed attributes or project
- * settings ("es-ES", "es_MX", "ES") resolve to Spanish instead of
- * silently falling back to English. Unknown tags default to English.
- */
-export function normalizeLang(v: string | null | undefined): Lang {
-  const primary = v?.trim().toLowerCase().split(/[-_]/)[0];
-  return primary === "es" ? "es" : "en";
-}

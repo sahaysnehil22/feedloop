@@ -16,6 +16,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { firebaseAuth, firebaseDb, appUrl, toISO } from "@/lib/firebase";
+import { normalizeProject } from "@/lib/project";
 import { ROADMAP_STATUSES, STATUSES, type ChangelogEntry, type InternalNote, type Project, type Status, type Suggestion } from "@/lib/types";
 
 type Tab = "suggestions" | "roadmap" | "changelog" | "settings";
@@ -51,25 +52,15 @@ export default function ProjectDetail() {
     const db = firebaseDb();
     const projSnap = await getDoc(doc(db, "projects", id));
     if (!projSnap.exists()) { router.push("/dashboard"); return; }
-    const proj = projSnap.data();
-    setProject({
-      id: projSnap.id,
-      name: proj.name as string,
-      public_key: proj.public_key as string,
-      accent_color: (proj.accent_color as string) || "#111111",
-      widget_position: (proj.widget_position as "bottom-right" | "bottom-left") || "bottom-right",
-      theme: (proj.theme as "light" | "dark") || "light",
-      language: (proj.language as "en" | "es") || "en",
-      hide_badge: !!proj.hide_badge,
-      created_at: toISO(proj.created_at),
-    });
+    const proj = normalizeProject(projSnap.id, projSnap.data());
+    setProject(proj);
     setForm({
-      name: proj.name as string,
-      accent_color: (proj.accent_color as string) || "#111111",
-      widget_position: (proj.widget_position as string) || "bottom-right",
-      theme: (proj.theme as string) || "light",
-      language: (proj.language as string) || "en",
-      hide_badge: !!proj.hide_badge,
+      name: proj.name,
+      accent_color: proj.accent_color,
+      widget_position: proj.widget_position,
+      theme: proj.theme,
+      language: proj.language,
+      hide_badge: proj.hide_badge,
     });
     const [sgSnap, neSnap] = await Promise.all([
       getDocs(query(collection(db, "suggestions"), where("project_id", "==", id))),

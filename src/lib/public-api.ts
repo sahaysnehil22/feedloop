@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminDb, toISO } from "@/lib/firebase-admin";
+import { adminDb } from "@/lib/firebase-admin";
+import { normalizeProject } from "@/lib/project";
 import type { Project } from "@/lib/types";
 import { rateLimitBucket, type RateBuckets } from "@/lib/public-api-helpers";
 
@@ -38,16 +39,5 @@ export async function getProject(key: unknown): Promise<Project | null> {
     .get();
   if (snap.empty) return null;
   const doc = snap.docs[0];
-  const d = doc.data();
-  return {
-    id: doc.id,
-    name: d.name as string,
-    public_key: d.public_key as string,
-    accent_color: (d.accent_color as string) || "#111111",
-    widget_position: (d.widget_position as "bottom-right" | "bottom-left") || "bottom-right",
-    theme: (d.theme as "light" | "dark") || "light",
-    language: (d.language as "en" | "es") || "en",
-    hide_badge: !!d.hide_badge,
-    created_at: toISO(d.created_at),
-  };
+  return normalizeProject(doc.id, doc.data());
 }
