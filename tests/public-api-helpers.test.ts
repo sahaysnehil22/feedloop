@@ -143,3 +143,25 @@ test("similar matching is accent-insensitive both ways", () => {
   assert.equal(titleMatchesSimilar("Configuracion avanzada", similarWords("configuración")), true);
   assert.equal(titleMatchesSimilar("Dark mode", similarWords("export csv")), false);
 });
+
+import { isValidEmail } from "../src/lib/public-api-helpers.ts";
+
+test("isValidEmail accepts ordinary, plus-addressed and subdomain mail", () => {
+  assert.equal(isValidEmail("user@example.com"), true);
+  assert.equal(isValidEmail("first.last+tag@mail.example.co.uk"), true);
+  assert.equal(isValidEmail("  user@example.com  "), true);
+});
+
+test("isValidEmail rejects malformed addresses the old regex accepted", () => {
+  assert.equal(isValidEmail("a@b..c"), false);
+  assert.equal(isValidEmail("..@x.com"), false);
+  assert.equal(isValidEmail("a@b.c"), false);
+  assert.equal(isValidEmail("a@-example.com"), false);
+  assert.equal(isValidEmail("a@example-.com"), false);
+  assert.equal(isValidEmail("a b@example.com"), false);
+  assert.equal(isValidEmail("a@@example.com"), false);
+  assert.equal(isValidEmail("a@localhost"), false);
+  assert.equal(isValidEmail(`${"a".repeat(65)}@example.com`), false);
+  assert.equal(isValidEmail(42), false);
+  assert.equal(isValidEmail(""), false);
+});

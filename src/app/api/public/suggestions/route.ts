@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { compareSuggestions, isDiscarded, publicSuggestion } from "@/lib/public-rows";
-import { bad, cleanStr, getProject, isRecord, json, looksSpam, rateLimit } from "@/lib/public-api";
+import { bad, cleanStr, getProject, isRecord, isValidEmail, json, looksSpam, rateLimit } from "@/lib/public-api";
 
 export async function GET(req: NextRequest) {
   if (!rateLimit(req, "sugg_read", 120, 60_000)) return bad("rate_limited", 429);
@@ -46,9 +46,11 @@ export async function POST(req: NextRequest) {
 
   const title = cleanStr(body.title, 140);
   const description = cleanStr(body.description, 2000);
-  const email = cleanStr(body.email, 160);
+  // Never truncate an email into a different address: validate the
+  // full value or reject it.
+  const email = typeof body.email === "string" ? body.email.trim() : "";
   if (title.length < 3) return bad("title_too_short");
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad("bad_email");
+  if (email && !isValidEmail(email)) return bad("bad_email");
   if (looksSpam(title + " " + description)) return bad("spam_detected");
 
   const db = adminDb();

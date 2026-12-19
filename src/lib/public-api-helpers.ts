@@ -169,3 +169,33 @@ export function titleMatchesSimilar(title: string, words: string[]): boolean {
   const folded = foldForSearch(title);
   return words.some((w) => folded.includes(w));
 }
+
+/**
+ * Pragmatic email validation for the optional voter email. The old
+ * /^[^\s@]+@[^\s@]+\.[^\s@]+$/ accepted "a@b..c", "..@x.com" and
+ * "a@b.c". This checks the parts that matter for deliverability
+ * (one @, dotted local part without leading/trailing/consecutive
+ * dots, hyphen-safe domain labels, alphabetic TLD of 2+) without
+ * rejecting plus-addressing or subdomains. Callers must reject
+ * over-long input rather than truncating it into a different
+ * address, which cleanStr used to do at 160 characters.
+ */
+export function isValidEmail(v: unknown): v is string {
+  if (typeof v !== "string") return false;
+  const email = v.trim();
+  if (email.length < 3 || email.length > 254) return false;
+  const parts = email.split("@");
+  if (parts.length !== 2) return false;
+  const [local, domain] = parts;
+  if (local.length === 0 || local.length > 64) return false;
+  if (!/^[A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]+$/.test(local)) return false;
+  if (local.startsWith(".") || local.endsWith(".") || local.includes("..")) {
+    return false;
+  }
+  const labels = domain.split(".");
+  if (labels.length < 2) return false;
+  for (const label of labels) {
+    if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(label)) return false;
+  }
+  return /^[A-Za-z]{2,}$/.test(labels[labels.length - 1]);
+}
