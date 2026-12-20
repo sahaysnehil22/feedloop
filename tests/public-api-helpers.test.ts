@@ -27,6 +27,15 @@ test("rateLimitBucket resets after the window and tracks keys separately", () =>
   assert.equal(rateLimitBucket(buckets, "a", 1, 60_000, t0 + 60_001), true);
 });
 
+test("rateLimitBucket opens a new window exactly at the reset instant", () => {
+  const buckets: RateBuckets = new Map();
+  const t0 = 1_000_000;
+  assert.equal(rateLimitBucket(buckets, "a", 1, 60_000, t0), true);
+  assert.equal(rateLimitBucket(buckets, "a", 1, 60_000, t0 + 59_999), false);
+  // The window is [t0, t0 + windowMs): at reset it has expired.
+  assert.equal(rateLimitBucket(buckets, "a", 1, 60_000, t0 + 60_000), true);
+});
+
 test("looksSpam flags banned terms, repeated characters and bare links", () => {
   assert.equal(looksSpam("cheap viagra here"), true);
   assert.equal(looksSpam("aaaaaaaaaa"), true);

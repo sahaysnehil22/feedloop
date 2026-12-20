@@ -48,7 +48,7 @@ export function rateLimitBucket(
   ) {
     lastSweepAt.set(buckets, now);
     for (const [k, v] of buckets) {
-      if (now > v.reset) buckets.delete(k);
+      if (now >= v.reset) buckets.delete(k);
     }
   }
   if (!buckets.has(key) && buckets.size >= RATE_BUCKET_MAX) {
@@ -59,7 +59,7 @@ export function rateLimitBucket(
     }
   }
   const b = buckets.get(key);
-  if (!b || now > b.reset) {
+  if (!b || now >= b.reset) {
     buckets.set(key, { count: 1, reset: now + windowMs });
     return true;
   }
