@@ -172,6 +172,9 @@ test("isValidEmail rejects malformed addresses the old regex accepted", () => {
   assert.equal(isValidEmail("a@@example.com"), false);
   assert.equal(isValidEmail("a@localhost"), false);
   assert.equal(isValidEmail(`${"a".repeat(65)}@example.com`), false);
+  // DNS labels cap at 63 chars; a longer label can never resolve.
+  assert.equal(isValidEmail(`a@${"b".repeat(64)}.com`), false);
+  assert.equal(isValidEmail(`a@${"b".repeat(63)}.com`), true);
   assert.equal(isValidEmail(42), false);
   assert.equal(isValidEmail(""), false);
 });

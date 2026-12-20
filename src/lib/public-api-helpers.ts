@@ -211,6 +211,8 @@ export function isValidEmail(v: unknown): v is string {
   const labels = domain.split(".");
   if (labels.length < 2) return false;
   for (const label of labels) {
+    // DNS labels are at most 63 characters; longer can never resolve.
+    if (label.length > 63) return false;
     if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(label)) return false;
   }
   return /^[A-Za-z]{2,}$/.test(labels[labels.length - 1]);
