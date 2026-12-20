@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { bad, getProject, isRecord, isValidDocId, isValidVoterId, json, parseVoteAction, rateLimit } from "@/lib/public-api";
+import { nextVoteCount } from "@/lib/public-rows";
 
 export async function POST(req: NextRequest) {
   if (!rateLimit(req, "vote", 60, 60_000)) return bad("rate_limited", 429);
@@ -39,22 +40,15 @@ export async function POST(req: NextRequest) {
         throw new Error("unknown_suggestion");
       }
       const voteSnap = await tx.get(voteRef);
-      const current = typeof sugg.votes === "number" ? sugg.votes : 0;
-      if (action === "up") {
-        if (!voteSnap.exists) {
-          tx.set(voteRef, { suggestion_id: suggestionId, voter_id: voterId, created_at: new Date() });
-          tx.update(suggRef, { votes: current + 1 });
-          return current + 1;
-        }
-        return current;
-      }
-      // down
-      if (voteSnap.exists) {
+      const next = nextVoteCount(sugg.votes, action, voteSnap.exists);
+      if (action === "up" && !voteSnap.exists) {
+        tx.set(voteRef, { suggestion_id: suggestionId, voter_id: voterId, created_at: new Date() });
+        tx.update(suggRef, { votes: next });
+      } else if (action === "down" && voteSnap.exists) {
         tx.delete(voteRef);
-        tx.update(suggRef, { votes: Math.max(0, current - 1) });
-        return Math.max(0, current - 1);
+        tx.update(suggRef, { votes: next });
       }
-      return current;
+      return next;
     });
   } catch (e) {
     if (e instanceof Error && e.message === "unknown_suggestion") {

@@ -37,6 +37,22 @@ export function normalizeVotes(v: unknown): number {
   return Math.max(0, Math.floor(n));
 }
 
+/**
+ * Vote count after one up/down action, given the untrusted stored
+ * value and whether this voter already has a vote recorded. The
+ * route previously trusted `typeof votes === "number"`, so a stored
+ * NaN propagated into the write and a string count reset to 1.
+ */
+export function nextVoteCount(
+  stored: unknown,
+  action: "up" | "down",
+  hasVoted: boolean
+): number {
+  const current = normalizeVotes(stored);
+  if (action === "up") return hasVoted ? current : current + 1;
+  return hasVoted ? Math.max(0, current - 1) : current;
+}
+
 export function normalizeStatus(v: unknown): Status {
   return STATUSES.includes(v as Status) ? (v as Status) : "open";
 }

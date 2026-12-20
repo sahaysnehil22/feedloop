@@ -5,6 +5,7 @@ import {
   compareSuggestions,
   isDiscarded,
   normalizeVotes,
+  nextVoteCount,
   publicChangelogEntry,
   publicSuggestion,
 } from "../src/lib/public-rows.ts";
@@ -67,4 +68,16 @@ test("compareChangelog puts entries with bad dates last, not first", () => {
   assert.equal(rows[0].published_at, "");
   assert.deepEqual(rows.sort(compareChangelog).map((r) => r.id), ["dated", "bad-date"]);
   assert.equal(publicChangelogEntry("e", {}).body, "");
+});
+
+test("nextVoteCount survives a malformed stored vote count", () => {
+  // The vote route used `typeof votes === "number" ? votes : 0`, so a
+  // stored NaN was written back as NaN and a string "7" reset to 1.
+  assert.equal(nextVoteCount(NaN, "up", false), 1);
+  assert.equal(nextVoteCount("7", "up", false), 8);
+  assert.equal(nextVoteCount(-3, "up", false), 1);
+  assert.equal(nextVoteCount(2.9, "down", true), 1);
+  assert.equal(nextVoteCount(0, "down", true), 0);
+  assert.equal(nextVoteCount(5, "up", true), 5);
+  assert.equal(nextVoteCount(5, "down", false), 5);
 });
