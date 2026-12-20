@@ -6,6 +6,7 @@
  * (request parsing, JSON responses, project lookup) live in
  * public-api.ts.
  */
+import { foldForSearch } from "./fold.ts";
 
 export interface RateBucket {
   count: number;
@@ -83,7 +84,9 @@ const BANNED_RES = BANNED.map(
 );
 
 export function looksSpam(text: string): boolean {
-  const t = text.toLowerCase();
+  // Fold accents and strip zero-width characters first: "víagra"
+  // and "via\u200bgra" are the same spam with a costume on.
+  const t = foldForSearch(text).replace(/[\u200b-\u200d\ufeff]/g, "");
   // Repeated letters (aaaaaaaaaa) read as junk; repeated punctuation
   // or digits ("Loading..........", "error 0000000000") often do not.
   if (/([a-z])\1{9,}/.test(t)) return true;
@@ -146,7 +149,6 @@ export function isValidDocId(v: unknown): v is string {
 }
 
 export { foldForSearch } from "./fold.ts";
-import { foldForSearch } from "./fold.ts";
 
 // Words that appear in half of all suggestions; matching on them
 // would surface unrelated ideas in the dedup prompt.

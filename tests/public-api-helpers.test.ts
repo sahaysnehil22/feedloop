@@ -36,6 +36,12 @@ test("rateLimitBucket opens a new window exactly at the reset instant", () => {
   assert.equal(rateLimitBucket(buckets, "a", 1, 60_000, t0 + 60_000), true);
 });
 
+test("looksSpam sees through zero-width and accented evasion", () => {
+  assert.equal(looksSpam("cheap via\u200bgra here"), true);
+  assert.equal(looksSpam("cheap víagra here"), true);
+  assert.equal(looksSpam("free\u00a0money now"), true);
+});
+
 test("looksSpam flags banned terms, repeated characters and bare links", () => {
   assert.equal(looksSpam("cheap viagra here"), true);
   assert.equal(looksSpam("aaaaaaaaaa"), true);
