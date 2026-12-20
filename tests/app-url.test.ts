@@ -17,3 +17,15 @@ test("normalizeAppUrl falls back to localhost when unset or blank", () => {
   assert.equal(normalizeAppUrl("   "), "http://localhost:3000");
   assert.equal(normalizeAppUrl("/"), "http://localhost:3000");
 });
+
+test("normalizeAppUrl repairs a schemeless host and rejects non-http schemes", () => {
+  // "feedloop.example.com" in env produced a relative snippet src
+  // that 404s on the customer's own site.
+  assert.equal(normalizeAppUrl("feedloop.example.com"), "https://feedloop.example.com");
+  assert.equal(normalizeAppUrl("localhost:3000"), "http://localhost:3000");
+  assert.equal(normalizeAppUrl("localhost:4000"), "http://localhost:4000");
+  assert.equal(normalizeAppUrl("javascript:alert(1)"), "http://localhost:3000");
+  assert.equal(normalizeAppUrl("ftp://example.com"), "http://localhost:3000");
+  // Query/hash would land before the appended /loader.js and break it.
+  assert.equal(normalizeAppUrl("https://example.com/app?x=1#top"), "https://example.com/app");
+});
