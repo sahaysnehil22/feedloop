@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getStrings, normalizeLang, statusLabel, t } from "@/lib/i18n";
 import { ROADMAP_STATUSES, type ChangelogEntry, type Lang, type Suggestion } from "@/lib/types";
 import { isValidVoterId, makeVoterId } from "@/lib/voter";
-import { applyVoteDelta, confirmedVoteCount, countUnread, matchesSearch, parseSeenAt, parseVoted, sectionJson } from "@/lib/widget-state";
+import { applyVoteDelta, confirmedVoteCount, countUnread, formatEntryDate, matchesSearch, parseSeenAt, parseSimilar, parseVoted, sectionJson } from "@/lib/widget-state";
 
 interface Cfg {
   accent_color: string;
@@ -107,10 +107,10 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
     if (title.trim().length < 3) { setSimilar([]); return; }
     searchTimer.current = setTimeout(async () => {
       try {
-        const r = await fetch(
+        const payload: unknown = await fetch(
           `/api/public/similar?key=${encodeURIComponent(projKey)}&q=${encodeURIComponent(title)}`
-        ).then((r) => r.json());
-        setSimilar((r.similar || []).filter((x: Suggestion) => x.title.toLowerCase() !== title.trim().toLowerCase()));
+        ).then((r) => r.json()).catch(() => null);
+        setSimilar(parseSimilar(payload, title) as Suggestion[]);
       } catch { /* ignore */ }
     }, 350);
     return () => { if (searchTimer.current) clearTimeout(searchTimer.current); };
@@ -357,11 +357,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
             ) : (
               entries.map((e) => (
               <div className="news-item" key={e.id}>
-                <div className="date">
-                  {new Date(e.published_at).toLocaleDateString(cfg.language === "es" ? "es-ES" : "en-US", {
-                    year: "numeric", month: "short", day: "numeric",
-                  })}
-                </div>
+                <div className="date">{formatEntryDate(e.published_at, cfg.language)}</div>
                 <h4>{e.title}</h4>
                 {e.body && <p>{e.body}</p>}
               </div>

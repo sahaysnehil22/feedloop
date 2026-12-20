@@ -97,3 +97,49 @@ export async function sectionJson<T = Record<string, unknown>>(
     return null;
   }
 }
+
+export interface SimilarRow {
+  id: string;
+  title: string;
+  votes: number;
+}
+
+/**
+ * Rows from the similar-ideas endpoint, minus malformed entries and
+ * the exact title already typed. The widget previously trusted the
+ * payload shape, so a row without a title threw inside the debounce
+ * and left the previous suggestions on screen.
+ */
+export function parseSimilar(payload: unknown, typedTitle: string): SimilarRow[] {
+  if (typeof payload !== "object" || payload === null) return [];
+  const rows = (payload as Record<string, unknown>).similar;
+  if (!Array.isArray(rows)) return [];
+  const typed = typedTitle.trim().toLowerCase();
+  const out: SimilarRow[] = [];
+  for (const row of rows) {
+    if (typeof row !== "object" || row === null) continue;
+    const r = row as Record<string, unknown>;
+    if (typeof r.id !== "string" || typeof r.title !== "string") continue;
+    if (r.title.trim().toLowerCase() === typed) continue;
+    out.push({
+      id: r.id,
+      title: r.title,
+      votes:
+        typeof r.votes === "number" && Number.isFinite(r.votes)
+          ? Math.max(0, Math.floor(r.votes))
+          : 0,
+    });
+  }
+  return out;
+}
+
+/** Changelog date label; "" for missing/invalid instead of "Invalid Date". */
+export function formatEntryDate(iso: string, lang: "en" | "es"): string {
+  const d = new Date(iso);
+  if (!iso || Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString(lang === "es" ? "es-ES" : "en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}

@@ -94,3 +94,32 @@ test("matchesSearch is accent-insensitive like the similar lookup", () => {
   assert.equal(matchesSearch(row, "   "), true);
   assert.equal(matchesSearch({ title: "Dark mode" }, "dark"), true);
 });
+
+import { formatEntryDate, parseSimilar } from "../src/lib/widget-state.ts";
+
+test("parseSimilar drops malformed rows instead of crashing the form", () => {
+  // The similar fetch trusted r.similar rows: a row without a title
+  // threw on x.title.toLowerCase() and left stale suggestions shown.
+  const payload = {
+    similar: [
+      { id: "a", title: "Dark mode", votes: 3 },
+      { id: "b", votes: 1 },
+      { title: "No id", votes: 2 },
+      { id: "c", title: "Dark mode toggle", votes: "many" },
+      "junk",
+      null,
+    ],
+  };
+  assert.deepEqual(parseSimilar(payload, "Dark Mode"), [
+    { id: "c", title: "Dark mode toggle", votes: 0 },
+  ]);
+  assert.deepEqual(parseSimilar({ error: "rate_limited" }, "x"), []);
+  assert.deepEqual(parseSimilar(null, "x"), []);
+  assert.deepEqual(parseSimilar({ similar: "nope" }, "x"), []);
+});
+
+test("formatEntryDate never renders Invalid Date", () => {
+  assert.equal(formatEntryDate("", "en"), "");
+  assert.equal(formatEntryDate("garbage", "es"), "");
+  assert.match(formatEntryDate("2026-12-20T00:00:00.000Z", "en"), /2026/);
+});
