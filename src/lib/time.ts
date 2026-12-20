@@ -9,7 +9,14 @@
  */
 export function toISO(v: unknown): string {
   if (v == null) return "";
-  if (typeof v === "string") return v;
+  if (typeof v === "string") {
+    // Stored strings are untrusted too: a garbage value used to pass
+    // through and sort ahead of real dates, and an offset form
+    // ("+05:30") sorts lexicographically, not chronologically.
+    // Canonicalise to UTC ISO, or "" when unparseable.
+    const trimmed = v.trim();
+    return trimmed ? validISO(new Date(trimmed)) : "";
+  }
   if (v instanceof Date) return validISO(v);
   const t = v as {
     toDate?: () => Date;

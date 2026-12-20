@@ -31,3 +31,14 @@ test("toISO returns empty string instead of throwing on malformed values", () =>
   assert.equal(toISO(42), "");
   assert.equal(toISO({}), "");
 });
+
+test("toISO validates and canonicalises stored date strings", () => {
+  // A hand-edited garbage string used to pass through and sort ahead
+  // of every real date ("not-a-date" > "2026-..." lexicographically).
+  assert.equal(toISO("not-a-date"), "");
+  assert.equal(toISO(""), "");
+  assert.equal(toISO("   "), "");
+  // Offset forms canonicalise to UTC so lexicographic sort is chronological.
+  assert.equal(toISO("2026-01-01T05:30:00+05:30"), "2026-01-01T00:00:00.000Z");
+  assert.equal(toISO("2026-01-01"), "2026-01-01T00:00:00.000Z");
+});

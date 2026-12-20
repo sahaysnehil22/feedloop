@@ -64,8 +64,7 @@ test("compareChangelog puts entries with bad dates last, not first", () => {
     publicChangelogEntry("bad-date", { title: "x", published_at: "not-a-date-object" }),
     publicChangelogEntry("dated", { title: "y", published_at: { seconds: 0 } }),
   ];
-  // A raw string passes toISO through; only missing/invalid values are "".
-  rows[0].published_at = "";
+  assert.equal(rows[0].published_at, "");
   assert.deepEqual(rows.sort(compareChangelog).map((r) => r.id), ["dated", "bad-date"]);
   assert.equal(publicChangelogEntry("e", {}).body, "");
 });
