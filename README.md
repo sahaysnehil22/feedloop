@@ -45,13 +45,28 @@ src/lib/i18n.ts             en/es strings (landing, widget, dashboard)
 src/lib/types.ts            shared types
 src/lib/firebase.ts         browser Auth + Firestore client
 src/lib/firebase-admin.ts   server Admin SDK (API routes only)
-src/lib/public-api.ts       key validation, rate limit, spam helpers
+src/lib/public-api.ts       key validation + rate-limit wiring (Next/Firebase)
+src/lib/public-api-helpers.ts pure validation, spam, rate-limit bucket logic
+src/lib/public-rows.ts      Firestore row normalisation + sort comparators
+src/lib/widget-state.ts     defensive widget state parsing (localStorage, API)
+src/lib/project.ts          project document normalisation
+src/lib/fold.ts             accent-insensitive search folding (en/es)
+tests/                      node:test unit suite (npm test)
 src/app/[lang]/page.tsx     landing (en/es)
 src/app/w/                  widget iframe app
 src/app/dashboard/          login, project list, project detail
 src/app/api/public/         config, suggestions, vote, changelog, similar
 src/app/globals.css         all styles (light + dark)
 ```
+
+## Tests
+
+`npm test` runs the unit suite (Node's built-in test runner, no extra
+dependencies). The pure logic — public-API validation, spam and
+rate-limit helpers, Firestore row normalisation, widget state parsing,
+the embed loader — lives in Firebase-free modules under `src/lib/` so
+it can be tested directly. `npm run typecheck` and `npm run build`
+cover the Next.js surface.
 
 ## What's deliberately v1
 
