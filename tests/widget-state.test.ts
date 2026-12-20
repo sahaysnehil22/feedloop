@@ -80,3 +80,17 @@ test("sectionJson degrades a failed section to null instead of throwing", async 
   assert.equal(await sectionJson(ok([1, 2])), null);
   assert.equal(await sectionJson(ok(null)), null);
 });
+
+import { matchesSearch } from "../src/lib/widget-state.ts";
+
+test("matchesSearch is accent-insensitive like the similar lookup", () => {
+  // Board search used plain toLowerCase().includes(), so a Spanish
+  // user typing "configuracion" found nothing titled "Configuración".
+  const row = { title: "Configuración avanzada", description: "Panel de ajustes" };
+  assert.equal(matchesSearch(row, "configuracion"), true);
+  assert.equal(matchesSearch(row, "CONFIGURACIÓN"), true);
+  assert.equal(matchesSearch(row, "ajustes"), true);
+  assert.equal(matchesSearch(row, "export"), false);
+  assert.equal(matchesSearch(row, "   "), true);
+  assert.equal(matchesSearch({ title: "Dark mode" }, "dark"), true);
+});

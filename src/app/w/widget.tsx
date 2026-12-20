@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getStrings, normalizeLang, statusLabel, t } from "@/lib/i18n";
 import { ROADMAP_STATUSES, type ChangelogEntry, type Lang, type Suggestion } from "@/lib/types";
 import { isValidVoterId, makeVoterId } from "@/lib/voter";
-import { applyVoteDelta, confirmedVoteCount, countUnread, parseSeenAt, parseVoted, sectionJson } from "@/lib/widget-state";
+import { applyVoteDelta, confirmedVoteCount, countUnread, matchesSearch, parseSeenAt, parseVoted, sectionJson } from "@/lib/widget-state";
 
 interface Cfg {
   accent_color: string;
@@ -194,12 +194,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
     try { localStorage.setItem(`feedloop_seen_${projKey}`, String(Date.now())); } catch { /* ignore */ }
   }
 
-  const filtered = suggestions.filter(
-    (x) =>
-      !search ||
-      x.title.toLowerCase().includes(search.toLowerCase()) ||
-      x.description.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = suggestions.filter((x) => matchesSearch(x, search));
 
   if (broken) {
     return (

@@ -6,6 +6,21 @@
  * made the unread badge permanently zero (NaN comparisons).
  */
 
+import { foldForSearch } from "./fold.ts";
+
+/** Board search: accent-insensitive title/description match. */
+export function matchesSearch(
+  row: { title: string; description?: string },
+  query: string
+): boolean {
+  const q = foldForSearch(query.trim());
+  if (!q) return true;
+  return (
+    foldForSearch(row.title).includes(q) ||
+    foldForSearch(row.description ?? "").includes(q)
+  );
+}
+
 export function parseVoted(raw: string | null): Record<string, boolean> {
   if (!raw) return {};
   try {

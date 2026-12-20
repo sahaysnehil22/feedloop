@@ -145,17 +145,8 @@ export function isValidDocId(v: unknown): v is string {
   return new TextEncoder().encode(v).length <= 1500;
 }
 
-/**
- * Fold text for search matching: lowercase and strip diacritics, so
- * a Spanish user typing "configuracion" matches a suggestion titled
- * "Configuración" (and vice versa).
- */
-export function foldForSearch(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase();
-}
+export { foldForSearch } from "./fold.ts";
+import { foldForSearch } from "./fold.ts";
 
 // Words that appear in half of all suggestions; matching on them
 // would surface unrelated ideas in the dedup prompt.
