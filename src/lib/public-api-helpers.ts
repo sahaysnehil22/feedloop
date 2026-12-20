@@ -179,8 +179,11 @@ export function similarWords(query: string): string[] {
 }
 
 export function titleMatchesSimilar(title: string, words: string[]): boolean {
-  const folded = foldForSearch(title);
-  return words.some((w) => folded.includes(w));
+  // Word-prefix match, not substring: "api" used to match "capital"
+  // and "rapid", surfacing unrelated ideas in the dedup prompt. A
+  // prefix still matches while the user is mid-word ("dar" -> "dark").
+  const tokens = foldForSearch(title).split(/[^a-z0-9]+/).filter(Boolean);
+  return words.some((w) => tokens.some((tok) => tok.startsWith(w)));
 }
 
 /**

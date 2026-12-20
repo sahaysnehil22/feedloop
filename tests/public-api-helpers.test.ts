@@ -144,6 +144,16 @@ test("similar matching is accent-insensitive both ways", () => {
   assert.equal(titleMatchesSimilar("Dark mode", similarWords("export csv")), false);
 });
 
+test("similar matching needs a word prefix, not any substring", () => {
+  // Substring matching surfaced "Capital gains report" for an "api"
+  // query and "Rapid export" for "api" too: unrelated dedup prompts.
+  assert.equal(titleMatchesSimilar("Capital gains report", similarWords("api access")), false);
+  assert.equal(titleMatchesSimilar("Rapid export", similarWords("api")), false);
+  // A typed prefix still matches while the user is mid-word.
+  assert.equal(titleMatchesSimilar("Dark mode", similarWords("dar")), true);
+  assert.equal(titleMatchesSimilar("API access tokens", similarWords("api")), true);
+});
+
 import { isValidEmail } from "../src/lib/public-api-helpers.ts";
 
 test("isValidEmail accepts ordinary, plus-addressed and subdomain mail", () => {
