@@ -18,6 +18,7 @@ import {
 import { firebaseAuth, firebaseDb, appUrl, toISO } from "@/lib/firebase";
 import { normalizeProject } from "@/lib/project";
 import { chunked, FIRESTORE_BATCH_LIMIT } from "@/lib/batch";
+import { compareChangelog, compareSuggestions, publicChangelogEntry, publicSuggestion } from "@/lib/public-rows";
 import { ROADMAP_STATUSES, STATUSES, type ChangelogEntry, type InternalNote, type Project, type Status, type Suggestion } from "@/lib/types";
 
 type Tab = "suggestions" | "roadmap" | "changelog" | "settings";
@@ -67,32 +68,21 @@ export default function ProjectDetail() {
       getDocs(query(collection(db, "suggestions"), where("project_id", "==", id))),
       getDocs(query(collection(db, "changelog_entries"), where("project_id", "==", id))),
     ]);
-    const sg: Suggestion[] = sgSnap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: d.id,
-        project_id: data.project_id as string,
-        title: data.title as string,
-        description: (data.description as string) || "",
-        status: data.status as Status,
-        votes: (data.votes as number) ?? 0,
-        created_at: toISO(data.created_at),
-      };
-    });
-    sg.sort((a, b) => b.votes - a.votes || b.created_at.localeCompare(a.created_at));
+    // Same normalisation as the public API: hand-edited documents
+    // must not put NaN votes or a non-string title into the dashboard
+    // sort/render (the casts here trusted stored types blindly).
+    const sg: Suggestion[] = sgSnap.docs.map((d) => ({
+      ...publicSuggestion(d.id, d.data()),
+      project_id: id,
+    }));
+    sg.sort(compareSuggestions);
     setSuggestions(sg);
-    const ne: ChangelogEntry[] = neSnap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: d.id,
-        project_id: data.project_id as string,
-        title: data.title as string,
-        body: (data.body as string) || "",
-        suggestion_id: (data.suggestion_id as string) || null,
-        published_at: toISO(data.published_at),
-      };
-    });
-    ne.sort((a, b) => b.published_at.localeCompare(a.published_at));
+    const ne: ChangelogEntry[] = neSnap.docs.map((d) => ({
+      ...publicChangelogEntry(d.id, d.data()),
+      project_id: id,
+      suggestion_id: typeof d.data().suggestion_id === "string" ? d.data().suggestion_id : null,
+    }));
+    ne.sort(compareChangelog);
     setEntries(ne);
     setLoading(false);
   }, [id, router]);
@@ -126,7 +116,7 @@ export default function ProjectDetail() {
       );
       const list: InternalNote[] = snap.docs.map((d) => {
         const data = d.data();
-        return { id: d.id, suggestion_id: data.suggestion_id as string, body: data.body as string, created_at: toISO(data.created_at) };
+        return { id: d.id, suggestion_id: suggId, body: typeof data.body === "string" ? data.body : "", created_at: toISO(data.created_at) };
       });
       list.sort((a, b) => a.created_at.localeCompare(b.created_at));
       setNotes((p) => ({ ...p, [suggId]: list }));
