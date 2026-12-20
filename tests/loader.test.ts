@@ -121,3 +121,21 @@ test("loader rejects corrupt cache and honours BCP 47 / light overrides", () => 
   assert.match(frame.src ?? "", /theme=light/);
   assert.match(frame.src ?? "", /lang=es/);
 });
+
+test("loader ignores a non-http(s) or relative data-feedloop-api", () => {
+  // A schemeless value fetched config from the customer's own origin;
+  // a javascript: value would end up as the iframe src.
+  for (const api of ["feedloop.example.com", "javascript:alert(1)", "//evil.example"]) {
+    const { fetches } = runLoader({ attrs: { "data-feedloop-api": api } });
+    assert.equal(
+      fetches[0],
+      "https://feedloop.example/api/public/config?key=pk_0123456789abcdef",
+      api
+    );
+  }
+  const ok = runLoader({ attrs: { "data-feedloop-api": "https://api.example.com/base/" } });
+  assert.equal(
+    ok.fetches[0],
+    "https://api.example.com/base/api/public/config?key=pk_0123456789abcdef"
+  );
+});

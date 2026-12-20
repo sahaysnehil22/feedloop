@@ -15,7 +15,19 @@
     if (existing[i].getAttribute("data-feedloop-pill") === key) return;
   }
   var scriptOrigin = new URL(script.src, window.location.href).origin;
-  var api = (script.getAttribute("data-feedloop-api") || scriptOrigin).replace(/\/+$/, "");
+  // Only an absolute http(s) API base may override the script origin:
+  // a schemeless value would fetch from the host page's origin, and
+  // a javascript: value would become the iframe src.
+  var api = scriptOrigin;
+  var apiAttr = script.getAttribute("data-feedloop-api");
+  if (apiAttr) {
+    try {
+      var parsed = new URL(apiAttr);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        api = (parsed.origin + parsed.pathname).replace(/\/+$/, "");
+      }
+    } catch (e) { /* keep scriptOrigin */ }
+  }
 
   var ARIA = {
     en: "Open feedback panel",
