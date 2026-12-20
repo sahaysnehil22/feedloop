@@ -115,7 +115,9 @@ export function cleanStr(v: unknown, max: number): string {
   if (typeof v !== "string" || max <= 0) return "";
   const trimmed = v.trim();
   if (trimmed.length <= max) return trimmed;
-  return graphemes(trimmed).slice(0, max).join("");
+  // Re-trim: the cap can land inside a run of spaces ("ab   cdef"
+  // capped at 4), leaving trailing whitespace the first trim removed.
+  return graphemes(trimmed).slice(0, max).join("").trimEnd();
 }
 
 /**

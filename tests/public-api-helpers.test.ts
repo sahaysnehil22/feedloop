@@ -61,6 +61,9 @@ test("cleanStr trims, caps length and rejects non-strings", () => {
   assert.equal(cleanStr(undefined, 140), "");
   assert.equal(cleanStr(42, 140), "");
   assert.equal(cleanStr(null, 140), "");
+  // Capping must not leave trailing whitespace the trim removed.
+  assert.equal(cleanStr("ab   cdef", 4), "ab");
+  assert.equal(cleanStr("hello world", 6), "hello");
 });
 
 test("rateLimitBucket sweeps expired buckets instead of leaking them", () => {
