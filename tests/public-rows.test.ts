@@ -81,3 +81,12 @@ test("nextVoteCount survives a malformed stored vote count", () => {
   assert.equal(nextVoteCount(5, "up", true), 5);
   assert.equal(nextVoteCount(5, "down", false), 5);
 });
+
+test("compareSuggestions breaks exact ties deterministically by id", () => {
+  // Same votes and same timestamp: order used to depend on whatever
+  // order Firestore returned, so the board could reshuffle on reload.
+  const a = publicSuggestion("b-id", { votes: 5, created_at: "2026-01-01T00:00:00.000Z" });
+  const b = publicSuggestion("a-id", { votes: 5, created_at: "2026-01-01T00:00:00.000Z" });
+  assert.deepEqual([a, b].sort(compareSuggestions).map((r) => r.id), ["a-id", "b-id"]);
+  assert.deepEqual([b, a].sort(compareSuggestions).map((r) => r.id), ["a-id", "b-id"]);
+});

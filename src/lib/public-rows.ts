@@ -100,12 +100,16 @@ export function compareSuggestions(
   b: PublicSuggestion
 ): number {
   if (b.votes !== a.votes) return b.votes - a.votes;
-  return compareISODesc(a.created_at, b.created_at);
+  const byDate = compareISODesc(a.created_at, b.created_at);
+  if (byDate !== 0) return byDate;
+  // Exact tie: deterministic id order, not Firestore return order.
+  return a.id.localeCompare(b.id);
 }
 
 export function compareChangelog(
   a: PublicChangelogEntry,
   b: PublicChangelogEntry
 ): number {
-  return compareISODesc(a.published_at, b.published_at);
+  const byDate = compareISODesc(a.published_at, b.published_at);
+  return byDate !== 0 ? byDate : a.id.localeCompare(b.id);
 }
