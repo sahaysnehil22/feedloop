@@ -17,6 +17,7 @@ import {
 } from "firebase/firestore";
 import { firebaseAuth, firebaseDb, appUrl, toISO } from "@/lib/firebase";
 import { normalizeProject } from "@/lib/project";
+import { chunked, FIRESTORE_BATCH_LIMIT } from "@/lib/batch";
 import { ROADMAP_STATUSES, STATUSES, type ChangelogEntry, type InternalNote, type Project, type Status, type Suggestion } from "@/lib/types";
 
 type Tab = "suggestions" | "roadmap" | "changelog" | "settings";
@@ -191,15 +192,20 @@ export default function ProjectDetail() {
   async function deleteProject() {
     if (deleteConfirm !== "DELETE") return;
     const db = firebaseDb();
-    const batch = writeBatch(db);
     const [sgSnap, neSnap] = await Promise.all([
       getDocs(query(collection(db, "suggestions"), where("project_id", "==", id))),
       getDocs(query(collection(db, "changelog_entries"), where("project_id", "==", id))),
     ]);
-    sgSnap.docs.forEach((d) => batch.delete(d.ref));
-    neSnap.docs.forEach((d) => batch.delete(d.ref));
-    batch.delete(doc(db, "projects", id));
-    await batch.commit();
+    // One batch for everything rejected past Firestore's 500-write
+    // cap, deleting nothing. Commit in chunks, project doc last so
+    // a mid-way failure leaves the project visible for a retry.
+    const refs = [...sgSnap.docs, ...neSnap.docs].map((d) => d.ref);
+    for (const chunk of chunked(refs, FIRESTORE_BATCH_LIMIT)) {
+      const batch = writeBatch(db);
+      chunk.forEach((ref) => batch.delete(ref));
+      await batch.commit();
+    }
+    await deleteDoc(doc(db, "projects", id));
     router.push("/dashboard");
   }
 
