@@ -33,6 +33,9 @@
     en: "Open feedback panel",
     es: "Abrir panel de feedback"
   };
+  // The pill label itself, not just its aria-label: a Spanish board
+  // still showed an English "Feedback" pill.
+  var PILL = { en: "Feedback", es: "Comentarios" };
 
   var defaults = {
     accent_color: "#111111",
@@ -122,11 +125,15 @@
     "font-family:ui-sans-serif,system-ui,sans-serif;font-size:12px;font-weight:700;" +
     "letter-spacing:1.4px;text-transform:uppercase;" +
     "box-shadow:0 4px 18px rgba(0,0,0,.22);transition:transform .16s ease;";
-  pill.innerHTML =
-    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-    'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/></svg>' +
-    "<span>Feedback</span>";
+  function pillHtml(lang) {
+    return (
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/></svg>' +
+      "<span>" + (PILL[lang] || PILL.en) + "</span>"
+    );
+  }
+  pill.innerHTML = pillHtml(cfg.language);
   pill.addEventListener("mouseenter", function () { pill.style.transform = "translateY(-2px)"; });
   pill.addEventListener("mouseleave", function () { pill.style.transform = "none"; });
 
@@ -168,6 +175,7 @@
     pill.style.left = side === "left" ? "20px" : "auto";
     pill.style.right = side === "right" ? "20px" : "auto";
     pill.setAttribute("aria-label", ARIA[c.language] || ARIA.en);
+    pill.innerHTML = pillHtml(c.language);
     if (frame) {
       // Never reload a frame the user has already opened: resetting
       // src would discard a half-typed suggestion. The widget

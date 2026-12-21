@@ -139,3 +139,10 @@ test("loader ignores a non-http(s) or relative data-feedloop-api", () => {
     "https://api.example.com/base/api/public/config?key=pk_0123456789abcdef"
   );
 });
+
+test("loader pill label follows the board language", () => {
+  const es = runLoader({ attrs: { "data-feedloop-lang": "es" } });
+  assert.match(es.appended[0].innerHTML ?? "", /<span>Comentarios<\/span>/);
+  const en = runLoader({});
+  assert.match(en.appended[0].innerHTML ?? "", /<span>Feedback<\/span>/);
+});
