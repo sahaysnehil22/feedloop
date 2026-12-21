@@ -131,3 +131,11 @@ test("matchesSearch folds letters that NFD does not decompose", () => {
   assert.equal(matchesSearch({ title: "Æsop mode" }, "aesop"), true);
   assert.equal(matchesSearch({ title: "Øresund bridge" }, "oresund"), true);
 });
+
+test("matchesSearch requires every word, in any order", () => {
+  const row = { title: "Dark mode", description: "for the board" };
+  assert.equal(matchesSearch(row, "mode dark"), true);
+  assert.equal(matchesSearch(row, "dark board"), true);
+  assert.equal(matchesSearch(row, "dark mobile"), false);
+  assert.equal(matchesSearch(row, "   "), true);
+});

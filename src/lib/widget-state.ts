@@ -8,17 +8,20 @@
 
 import { foldForSearch } from "./fold.ts";
 
-/** Board search: accent-insensitive title/description match. */
+/**
+ * Board search: accent-insensitive title/description match. Every
+ * query word must appear (in any order, across title+description):
+ * "mode dark" used to match nothing because the whole query had to
+ * appear as one contiguous substring.
+ */
 export function matchesSearch(
   row: { title: string; description?: string },
   query: string
 ): boolean {
-  const q = foldForSearch(query.trim());
-  if (!q) return true;
-  return (
-    foldForSearch(row.title).includes(q) ||
-    foldForSearch(row.description ?? "").includes(q)
-  );
+  const words = foldForSearch(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+  const haystack = foldForSearch(`${row.title} ${row.description ?? ""}`);
+  return words.every((w) => haystack.includes(w));
 }
 
 export function parseVoted(raw: string | null): Record<string, boolean> {
