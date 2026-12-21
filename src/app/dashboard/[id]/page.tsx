@@ -16,6 +16,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { firebaseAuth, firebaseDb, appUrl, toISO } from "@/lib/firebase";
+import { compareISOAsc, formatDateLabel, formatDateTimeLabel } from "@/lib/time";
 import { normalizeProject } from "@/lib/project";
 import { chunked, FIRESTORE_BATCH_LIMIT } from "@/lib/batch";
 import { compareChangelog, compareSuggestions, publicChangelogEntry, publicSuggestion } from "@/lib/public-rows";
@@ -118,7 +119,8 @@ export default function ProjectDetail() {
         const data = d.data();
         return { id: d.id, suggestion_id: suggId, body: typeof data.body === "string" ? data.body : "", created_at: toISO(data.created_at) };
       });
-      list.sort((a, b) => a.created_at.localeCompare(b.created_at));
+      // Invalid/missing dates last, not first ("" sorts before every ISO string).
+      list.sort((a, b) => compareISOAsc(a.created_at, b.created_at));
       setNotes((p) => ({ ...p, [suggId]: list }));
     }
   }
@@ -261,7 +263,7 @@ export default function ProjectDetail() {
                     {(notes[sg.id] || []).map((n) => (
                       <div className="note" key={n.id}>
                         {n.body}
-                        <div className="d">{new Date(n.created_at).toLocaleString()}</div>
+                        <div className="d">{formatDateTimeLabel(n.created_at)}</div>
                       </div>
                     ))}
                     <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
@@ -327,7 +329,7 @@ export default function ProjectDetail() {
               <div className="body">
                 <h4>{e.title}</h4>
                 <div style={{ fontSize: 12, color: "var(--ink-faint)", marginBottom: 6 }}>
-                  {new Date(e.published_at).toLocaleDateString()}
+                  {formatDateLabel(e.published_at)}
                 </div>
                 {e.body && <p style={{ whiteSpace: "pre-wrap" }}>{e.body}</p>}
                 <div className="actions">

@@ -57,3 +57,14 @@ test("toISO accepts Admin SDK JSON timestamps and clamps nanoseconds", () => {
     "1970-01-01T00:00:01.000Z"
   );
 });
+
+test("date labels never render Invalid Date; invalid sorts last", async () => {
+  const { compareISOAsc, formatDateLabel, formatDateTimeLabel } =
+    await import("../src/lib/time.ts");
+  assert.equal(formatDateLabel(""), "");
+  assert.equal(formatDateLabel("garbage"), "");
+  assert.equal(formatDateTimeLabel(""), "");
+  assert.match(formatDateLabel("2026-12-20T00:00:00.000Z", "en-US"), /2026/);
+  const sorted = ["", "2026-01-02T00:00:00.000Z", "2026-01-01T00:00:00.000Z"].sort(compareISOAsc);
+  assert.deepEqual(sorted, ["2026-01-01T00:00:00.000Z", "2026-01-02T00:00:00.000Z", ""]);
+});

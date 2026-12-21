@@ -51,3 +51,29 @@ export function toISO(v: unknown): string {
 function validISO(d: Date): string {
   return Number.isNaN(d.getTime()) ? "" : d.toISOString();
 }
+
+/** Oldest first, with missing/invalid dates ("") always last. */
+export function compareISOAsc(a: string, b: string): number {
+  if (a === b) return 0;
+  if (a === "") return 1;
+  if (b === "") return -1;
+  return a.localeCompare(b);
+}
+
+/** Date label; "" for missing/invalid instead of "Invalid Date". */
+export function formatDateLabel(iso: string, locale?: string): string {
+  const d = new Date(iso);
+  if (!iso || Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString(locale, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+/** Date-time label; "" for missing/invalid instead of "Invalid Date". */
+export function formatDateTimeLabel(iso: string, locale?: string): string {
+  const d = new Date(iso);
+  if (!iso || Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString(locale);
+}
