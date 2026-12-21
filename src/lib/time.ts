@@ -22,6 +22,9 @@ export function toISO(v: unknown): string {
     toDate?: () => Date;
     seconds?: number;
     nanoseconds?: number;
+    // The Admin SDK's JSON serialisation of a Timestamp.
+    _seconds?: number;
+    _nanoseconds?: number;
   };
   if (typeof t.toDate === "function") {
     try {
@@ -30,12 +33,17 @@ export function toISO(v: unknown): string {
       return "";
     }
   }
-  if (typeof t.seconds === "number" && Number.isFinite(t.seconds)) {
+  const seconds = typeof t.seconds === "number" ? t.seconds : t._seconds;
+  const nanoseconds =
+    typeof t.nanoseconds === "number" ? t.nanoseconds : t._nanoseconds;
+  if (typeof seconds === "number" && Number.isFinite(seconds)) {
+    // Clamp nanoseconds to the valid Firestore range: an out-of-range
+    // hand-edited value silently shifted the instant by seconds.
     const nanos =
-      typeof t.nanoseconds === "number" && Number.isFinite(t.nanoseconds)
-        ? Math.floor(t.nanoseconds / 1e6)
+      typeof nanoseconds === "number" && Number.isFinite(nanoseconds)
+        ? Math.floor(Math.min(999_999_999, Math.max(0, nanoseconds)) / 1e6)
         : 0;
-    return validISO(new Date(t.seconds * 1000 + nanos));
+    return validISO(new Date(seconds * 1000 + nanos));
   }
   return "";
 }

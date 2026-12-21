@@ -42,3 +42,18 @@ test("toISO validates and canonicalises stored date strings", () => {
   assert.equal(toISO("2026-01-01T05:30:00+05:30"), "2026-01-01T00:00:00.000Z");
   assert.equal(toISO("2026-01-01"), "2026-01-01T00:00:00.000Z");
 });
+
+test("toISO accepts Admin SDK JSON timestamps and clamps nanoseconds", () => {
+  assert.equal(
+    toISO({ _seconds: 1, _nanoseconds: 500_000_000 }),
+    "1970-01-01T00:00:01.500Z"
+  );
+  assert.equal(
+    toISO({ seconds: 1, nanoseconds: 2_500_000_000 }),
+    "1970-01-01T00:00:01.999Z"
+  );
+  assert.equal(
+    toISO({ seconds: 1, nanoseconds: -500_000_000 }),
+    "1970-01-01T00:00:01.000Z"
+  );
+});
