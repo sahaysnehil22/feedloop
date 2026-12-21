@@ -57,6 +57,8 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
   const voter = useMemo(() => voterIdFor(projKey), [projKey]);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const voteInFlight = useRef<Set<string>>(new Set());
+  const submitInFlight = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -166,6 +168,11 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    // A double-click / double Enter posted the suggestion twice;
+    // the vote path already guards this, the submit path did not.
+    if (submitInFlight.current) return;
+    submitInFlight.current = true;
+    setSubmitting(true);
     setToast(null);
     try {
       const r = await fetch("/api/public/suggestions", {
@@ -185,6 +192,9 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
       load();
     } catch {
       setToast({ msg: s["widget.error"], err: true });
+    } finally {
+      submitInFlight.current = false;
+      setSubmitting(false);
     }
   }
 
@@ -290,7 +300,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
                 />
                 <input type="text" name="company_website" style={{ display: "none" }} tabIndex={-1} autoComplete="off" />
                 <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-                  <button type="submit" className="btn btn-accent btn-sm" style={{ flex: 1 }}>
+                  <button type="submit" className="btn btn-accent btn-sm" style={{ flex: 1 }} disabled={submitting}>
                     {s["widget.submit"]}
                   </button>
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowForm(false)}>
