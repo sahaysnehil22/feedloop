@@ -28,8 +28,12 @@ export function normalizeProject(
 ): Project {
   return {
     id,
-    name: typeof data.name === "string" ? data.name : "",
-    public_key: typeof data.public_key === "string" ? data.public_key : "",
+    // Trim and cap like the dashboard form does (maxLength 80): a
+    // hand-edited 10k name flowed straight into the widget header,
+    // and a padded public_key broke the install snippet lookup.
+    name: typeof data.name === "string" ? data.name.trim().slice(0, 80) : "",
+    public_key:
+      typeof data.public_key === "string" ? data.public_key.trim() : "",
     accent_color: normalizeAccent(data.accent_color),
     widget_position:
       data.widget_position === "bottom-left" ? "bottom-left" : "bottom-right",

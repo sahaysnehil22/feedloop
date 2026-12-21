@@ -44,3 +44,12 @@ test("normalizeAccent expands short hex for the colour input", () => {
   assert.equal(normalizeAccent("#ABC"), "#AABBCC");
   assert.equal(normalizeAccent("#a1b2c3"), "#a1b2c3");
 });
+
+test("normalizeProject trims and caps name, trims public_key", () => {
+  const p = normalizeProject("p3", {
+    name: `  ${"x".repeat(200)}  `,
+    public_key: "  pk_abc  ",
+  });
+  assert.equal(p.name.length, 80);
+  assert.equal(p.public_key, "pk_abc");
+});
