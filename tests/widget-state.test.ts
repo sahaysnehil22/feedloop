@@ -123,3 +123,11 @@ test("formatEntryDate never renders Invalid Date", () => {
   assert.equal(formatEntryDate("garbage", "es"), "");
   assert.match(formatEntryDate("2026-12-20T00:00:00.000Z", "en"), /2026/);
 });
+
+test("matchesSearch folds letters that NFD does not decompose", () => {
+  // ß/æ/ø have no canonical decomposition, so mark-stripping alone
+  // left "strasse" unable to match "Straße".
+  assert.equal(matchesSearch({ title: "Straße export" }, "strasse"), true);
+  assert.equal(matchesSearch({ title: "Æsop mode" }, "aesop"), true);
+  assert.equal(matchesSearch({ title: "Øresund bridge" }, "oresund"), true);
+});
