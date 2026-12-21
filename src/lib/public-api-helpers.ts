@@ -167,8 +167,10 @@ const SIMILAR_STOPWORDS = new Set([
  * dropped, and at most five words are kept.
  */
 export function similarWords(query: string): string[] {
+  // Unicode letters, not [a-z0-9]: a Cyrillic/Greek/Hindi title
+  // tokenised to nothing, so the dedup prompt never fired for it.
   const words = foldForSearch(query)
-    .split(/[^a-z0-9]+/)
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
     .filter((w) => w.length >= 3 && !SIMILAR_STOPWORDS.has(w));
   return [...new Set(words)].slice(0, 5);
 }
@@ -177,7 +179,9 @@ export function titleMatchesSimilar(title: string, words: string[]): boolean {
   // Word-prefix match, not substring: "api" used to match "capital"
   // and "rapid", surfacing unrelated ideas in the dedup prompt. A
   // prefix still matches while the user is mid-word ("dar" -> "dark").
-  const tokens = foldForSearch(title).split(/[^a-z0-9]+/).filter(Boolean);
+  const tokens = foldForSearch(title)
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
+    .filter(Boolean);
   return words.some((w) => tokens.some((tok) => tok.startsWith(w)));
 }
 

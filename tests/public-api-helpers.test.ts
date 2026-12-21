@@ -231,3 +231,12 @@ test("graphemeLength counts visible characters, not UTF-16 units", () => {
   // Combining accent is part of the previous grapheme.
   assert.equal(graphemeLength("cafe\u0301"), 4);
 });
+
+test("similar lookup tokenises non-Latin scripts", () => {
+  // [^a-z0-9] split Cyrillic titles into nothing, so similar-idea
+  // dedup silently never ran for them.
+  const words = similarWords("тёмная тема");
+  assert.ok(words.length > 0);
+  assert.equal(titleMatchesSimilar("Тёмная тема для доски", words), true);
+  assert.equal(titleMatchesSimilar("Светлая тема", similarWords("тёмная")), false);
+});
