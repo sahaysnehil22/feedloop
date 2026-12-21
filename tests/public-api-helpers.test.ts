@@ -240,3 +240,10 @@ test("similar lookup tokenises non-Latin scripts", () => {
   assert.equal(titleMatchesSimilar("Тёмная тема для доски", words), true);
   assert.equal(titleMatchesSimilar("Светлая тема", similarWords("тёмная")), false);
 });
+
+test("cleanStr strips bidi overrides, zero-width and control chars", () => {
+  assert.equal(cleanStr("hello\u202egnp.exe", 140), "hellognp.exe");
+  assert.equal(cleanStr("a\u0000b\u200bc\ufeffd", 140), "abcd");
+  // Newlines and tabs in descriptions survive.
+  assert.equal(cleanStr("line one\n\tline two", 140), "line one\n\tline two");
+});

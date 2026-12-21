@@ -113,7 +113,14 @@ function graphemes(text: string): string[] {
 
 export function cleanStr(v: unknown, max: number): string {
   if (typeof v !== "string" || max <= 0) return "";
-  const trimmed = v.trim();
+  // Strip C0/C1 controls (keeping \n and \t for descriptions),
+  // zero-width space / bidi marks and overrides (but not ZWNJ/ZWJ,
+  // which real scripts and emoji sequences need): a title carrying
+  // U+202E renders reversed on the board ("hello\u202egnp.exe"),
+  // and stored control bytes break downstream consumers.
+  const trimmed = v
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "")
+    .trim();
   if (trimmed.length <= max) return trimmed;
   // Re-trim: the cap can land inside a run of spaces ("ab   cdef"
   // capped at 4), leaving trailing whitespace the first trim removed.
