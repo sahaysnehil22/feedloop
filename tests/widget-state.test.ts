@@ -139,3 +139,18 @@ test("matchesSearch requires every word, in any order", () => {
   assert.equal(matchesSearch(row, "dark mobile"), false);
   assert.equal(matchesSearch(row, "   "), true);
 });
+
+test("parseSimilar drops blank and duplicated rows", () => {
+  const rows = parseSimilar(
+    {
+      similar: [
+        { id: "1", title: "Dark mode", votes: 2 },
+        { id: "1", title: "Dark mode", votes: 2 },
+        { id: "", title: "No id", votes: 0 },
+        { id: "2", title: "   ", votes: 0 },
+      ],
+    },
+    "dark"
+  );
+  assert.deepEqual(rows, [{ id: "1", title: "Dark mode", votes: 2 }]);
+});

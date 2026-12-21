@@ -119,11 +119,16 @@ export function parseSimilar(payload: unknown, typedTitle: string): SimilarRow[]
   if (!Array.isArray(rows)) return [];
   const typed = typedTitle.trim().toLowerCase();
   const out: SimilarRow[] = [];
+  const seen = new Set<string>();
   for (const row of rows) {
     if (typeof row !== "object" || row === null) continue;
     const r = row as Record<string, unknown>;
     if (typeof r.id !== "string" || typeof r.title !== "string") continue;
+    // Blank rows render as empty clickable cards, and a duplicated
+    // id breaks React keys and double-renders the same idea.
+    if (!r.id.trim() || !r.title.trim() || seen.has(r.id)) continue;
     if (r.title.trim().toLowerCase() === typed) continue;
+    seen.add(r.id);
     out.push({
       id: r.id,
       title: r.title,
