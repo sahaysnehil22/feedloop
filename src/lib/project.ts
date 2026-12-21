@@ -13,7 +13,13 @@ export const DEFAULT_ACCENT = "#111111";
 const ACCENT_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 export function normalizeAccent(v: unknown): string {
-  return typeof v === "string" && ACCENT_RE.test(v) ? v : DEFAULT_ACCENT;
+  if (typeof v !== "string" || !ACCENT_RE.test(v)) return DEFAULT_ACCENT;
+  // Expand #rgb to #rrggbb: the dashboard colour input only accepts
+  // the long form, so a stored #0af rendered as black there and
+  // saving settings silently overwrote the accent with #000000.
+  return v.length === 4
+    ? `#${[...v.slice(1)].map((c) => c + c).join("")}`
+    : v;
 }
 
 export function normalizeProject(

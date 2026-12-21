@@ -29,7 +29,7 @@ test("normalizeProject keeps valid values and defaults missing ones", () => {
     language: "en",
     hide_badge: true,
   });
-  assert.equal(p.accent_color, "#0af");
+  assert.equal(p.accent_color, "#00aaff");
   assert.equal(p.widget_position, "bottom-left");
   assert.equal(p.theme, "dark");
   assert.equal(p.hide_badge, true);
@@ -37,4 +37,10 @@ test("normalizeProject keeps valid values and defaults missing ones", () => {
   assert.equal(normalizeAccent("#A1B2C3"), "#A1B2C3");
   assert.equal(normalizeAccent("blue"), "#111111");
   assert.equal(normalizeAccent(undefined), "#111111");
+});
+
+test("normalizeAccent expands short hex for the colour input", () => {
+  assert.equal(normalizeAccent("#0af"), "#00aaff");
+  assert.equal(normalizeAccent("#ABC"), "#AABBCC");
+  assert.equal(normalizeAccent("#a1b2c3"), "#a1b2c3");
 });
