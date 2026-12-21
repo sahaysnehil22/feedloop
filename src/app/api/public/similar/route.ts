@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { bad, cleanStr, getProject, json, rateLimit, similarWords, titleMatchesSimilar } from "@/lib/public-api";
-import { isDiscarded, publicSuggestion } from "@/lib/public-rows";
+import { compareSuggestions, isDiscarded, publicSuggestion } from "@/lib/public-rows";
 
 /** Lightweight "similar ideas" lookup for the dedup prompt while typing. */
 export async function GET(req: NextRequest) {
@@ -26,7 +26,10 @@ export async function GET(req: NextRequest) {
     .filter((d) => !isDiscarded(d.data()))
     .map((d) => publicSuggestion(d.id, d.data()))
     .filter((s) => titleMatchesSimilar(s.title, words))
-    .sort((a, b) => b.votes - a.votes)
+    // Same deterministic order as the board (votes, then newest,
+    // then id): vote-only sorting left ties in Firestore return
+    // order, so the top-3 dedup prompt changed between calls.
+    .sort(compareSuggestions)
     .slice(0, 3)
     .map((s) => ({ id: s.id, title: s.title, votes: s.votes }));
   return json({ similar });
