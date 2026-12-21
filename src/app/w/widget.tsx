@@ -258,7 +258,13 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
                       <div
                         className="sugg"
                         key={x.id}
-                        onClick={() => { setShowForm(false); setTitle(""); setSimilar([]); toggleVote(x); }}
+                        onClick={() => {
+                          setShowForm(false); setTitle(""); setSimilar([]);
+                          // "Vote instead of duplicating": if this voter
+                          // already voted, toggling would remove their
+                          // vote, the opposite of the prompt's intent.
+                          if (!voted[x.id]) toggleVote(x);
+                        }}
                       >
                         <h4>{x.title}</h4>
                         <span className="status-tag">{x.votes} {s["widget.votes"]}</span>
