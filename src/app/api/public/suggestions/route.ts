@@ -19,6 +19,10 @@ export async function GET(req: NextRequest) {
   const list = snap.docs
     .filter((d) => !isDiscarded(d.data()))
     .map((d) => publicSuggestion(d.id, d.data()))
+    // A hand-edited doc with a missing/blank title rendered as an
+    // empty card on the board; the dashboard still shows it so the
+    // owner can fix or delete it.
+    .filter((s) => s.title.trim() !== "")
     .sort(compareSuggestions);
   return json({ suggestions: list });
 }

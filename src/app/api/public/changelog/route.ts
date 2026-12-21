@@ -18,6 +18,7 @@ export async function GET(req: NextRequest) {
     .get();
   const entries = snap.docs
     .map((d) => publicChangelogEntry(d.id, d.data()))
+    .filter((e) => e.title.trim() !== "")
     .sort(compareChangelog);
   return json({ entries });
 }
