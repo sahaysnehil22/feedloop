@@ -90,7 +90,10 @@ export function looksSpam(text: string): boolean {
   // Repeated letters (aaaaaaaaaa) read as junk; repeated punctuation
   // or digits ("Loading..........", "error 0000000000") often do not.
   if (/([a-z])\1{9,}/.test(t)) return true;
-  if (/https?:\/\//.test(t) && t.length < 60) return true; // bare link drops
+  // Bare link drops, with or without a scheme: "www.cheap.example"
+  // sailed past the https?:// check. A longer suggestion that merely
+  // mentions a link (a docs URL in a real request) still passes.
+  if (/(?:https?:\/\/|(?<![a-z0-9])www\.[a-z0-9-]+\.[a-z]{2,})/.test(t) && t.length < 60) return true;
   return BANNED_RES.some((re) => re.test(t));
 }
 

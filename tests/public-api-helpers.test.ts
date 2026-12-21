@@ -247,3 +247,14 @@ test("cleanStr strips bidi overrides, zero-width and control chars", () => {
   // Newlines and tabs in descriptions survive.
   assert.equal(cleanStr("line one\n\tline two", 140), "line one\n\tline two");
 });
+
+test("looksSpam catches schemeless www. link drops", () => {
+  assert.equal(looksSpam("visit www.cheap-pills.example now"), true);
+  assert.equal(
+    looksSpam(
+      "Please support the export format documented at www.example.com/docs/spec for our whole team"
+    ),
+    false
+  );
+  assert.equal(looksSpam("Add a www. subdomain redirect option please"), false);
+});
