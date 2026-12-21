@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import {
@@ -49,6 +49,8 @@ export default function ProjectDetail() {
   // settings form
   const [form, setForm] = useState({ name: "", accent_color: "#111111", widget_position: "bottom-right", theme: "light", language: "en", hide_badge: false });
   const [saved, setSaved] = useState(false);
+  const publishInFlight = useRef(false);
+  const noteInFlight = useRef<Set<string>>(new Set());
   const [deleteConfirm, setDeleteConfirm] = useState("");
 
   const load = useCallback(async () => {
@@ -127,7 +129,10 @@ export default function ProjectDetail() {
 
   async function addNote(suggId: string) {
     const body = (noteDrafts[suggId] || "").trim();
-    if (!body || !user) return;
+    // Enter + click (or double Enter) posted the note twice.
+    if (!body || !user || noteInFlight.current.has(suggId)) return;
+    noteInFlight.current.add(suggId);
+    try {
     const ref = await addDoc(collection(firebaseDb(), "internal_notes"), {
       suggestion_id: suggId,
       author_id: user.uid,
@@ -139,11 +144,17 @@ export default function ProjectDetail() {
       [suggId]: [...(p[suggId] || []), { id: ref.id, suggestion_id: suggId, body, created_at: new Date().toISOString() }],
     }));
     setNoteDrafts((p) => ({ ...p, [suggId]: "" }));
+    } finally {
+      noteInFlight.current.delete(suggId);
+    }
   }
 
   async function publishNews(e: React.FormEvent) {
     e.preventDefault();
-    if (!newsTitle.trim()) return;
+    // Double-click published the update twice.
+    if (!newsTitle.trim() || publishInFlight.current) return;
+    publishInFlight.current = true;
+    try {
     const now = new Date();
     const ref = await addDoc(collection(firebaseDb(), "changelog_entries"), {
       project_id: id,
@@ -158,6 +169,9 @@ export default function ProjectDetail() {
     ]);
     setNewsTitle(""); setNewsBody(""); setNewsLink("");
     if (newsLink) setStatus(newsLink, "launched");
+    } finally {
+      publishInFlight.current = false;
+    }
   }
 
   async function removeEntry(entryId: string) {
