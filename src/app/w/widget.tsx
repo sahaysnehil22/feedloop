@@ -56,6 +56,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
   const [loading, setLoading] = useState(true);
   const voter = useMemo(() => voterIdFor(projKey), [projKey]);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const similarSeq = useRef(0);
   const voteInFlight = useRef<Set<string>>(new Set());
   const submitInFlight = useRef(false);
   const [submitting, setSubmitting] = useState(false);
@@ -106,13 +107,20 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
 
   useEffect(() => {
     if (searchTimer.current) clearTimeout(searchTimer.current);
+    // Sequence guard: clearing the timer does not cancel a fetch
+    // already in flight, so a slow response for an old title could
+    // land after the user typed (or cleared) a new one and show
+    // stale similar ideas.
+    const seq = ++similarSeq.current;
     if (title.trim().length < 3) { setSimilar([]); return; }
     searchTimer.current = setTimeout(async () => {
       try {
         const payload: unknown = await fetch(
           `/api/public/similar?key=${encodeURIComponent(projKey)}&q=${encodeURIComponent(title)}`
         ).then((r) => r.json()).catch(() => null);
-        setSimilar(parseSimilar(payload, title) as Suggestion[]);
+        if (similarSeq.current === seq) {
+          setSimilar(parseSimilar(payload, title) as Suggestion[]);
+        }
       } catch { /* ignore */ }
     }, 350);
     return () => { if (searchTimer.current) clearTimeout(searchTimer.current); };
