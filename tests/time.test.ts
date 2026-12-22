@@ -68,3 +68,12 @@ test("date labels never render Invalid Date; invalid sorts last", async () => {
   const sorted = ["", "2026-01-02T00:00:00.000Z", "2026-01-01T00:00:00.000Z"].sort(compareISOAsc);
   assert.deepEqual(sorted, ["2026-01-01T00:00:00.000Z", "2026-01-02T00:00:00.000Z", ""]);
 });
+
+test("toISO accepts numeric-string seconds/nanoseconds", () => {
+  assert.equal(
+    toISO({ seconds: "1766000000", nanoseconds: "500000000" }),
+    toISO({ seconds: 1766000000, nanoseconds: 500000000 })
+  );
+  assert.equal(toISO({ seconds: "not-a-number" }), "");
+  assert.equal(toISO({ seconds: "" }), "");
+});

@@ -33,9 +33,12 @@ export function toISO(v: unknown): string {
       return "";
     }
   }
-  const seconds = typeof t.seconds === "number" ? t.seconds : t._seconds;
-  const nanoseconds =
-    typeof t.nanoseconds === "number" ? t.nanoseconds : t._nanoseconds;
+  // Hand-edited / JSON-round-tripped timestamps can carry the
+  // numbers as strings; accept those instead of dropping the date.
+  const num = (v: unknown): number | undefined =>
+    typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : undefined;
+  const seconds = num(t.seconds) ?? num(t._seconds);
+  const nanoseconds = num(t.nanoseconds) ?? num(t._nanoseconds);
   if (typeof seconds === "number" && Number.isFinite(seconds)) {
     // Clamp nanoseconds to the valid Firestore range: an out-of-range
     // hand-edited value silently shifted the instant by seconds.
