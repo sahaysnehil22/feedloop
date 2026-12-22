@@ -266,3 +266,8 @@ test("looksSpam catches separator variants of multi-word spam", () => {
   assert.equal(looksSpam("free money"), true);
   assert.equal(looksSpam("Add a free tier, money back guarantee"), false);
 });
+
+test("cleanStr strips invisible and tag characters, keeps ZWNJ/ZWJ", () => {
+  assert.equal(cleanStr("hi\u2060\u00ad\u061c\u{e0041}there", 140), "hithere");
+  assert.equal(cleanStr("a\u200cb\u200dc", 140), "a\u200cb\u200dc");
+});
