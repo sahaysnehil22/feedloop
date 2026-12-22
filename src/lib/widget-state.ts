@@ -19,7 +19,10 @@ export function matchesSearch(
   row: { title: string; description?: string },
   query: string
 ): boolean {
-  const words = foldForSearch(query).split(/\s+/).filter(Boolean);
+  // Split on punctuation too: searching "dark-mode" or "node.js"
+  // matched nothing against titles written "dark mode" / "Node JS",
+  // because the whole punctuated query had to appear verbatim.
+  const words = foldForSearch(query).split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
   if (words.length === 0) return true;
   const haystack = foldForSearch(`${row.title} ${row.description ?? ""}`);
   return words.every((w) => haystack.includes(w));

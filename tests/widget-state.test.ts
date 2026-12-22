@@ -219,3 +219,10 @@ test("parseSimilar excludes the typed title across accents and dedupes titles", 
   assert.deepEqual(rows.map((r) => r.id), ["2", "4"]);
   assert.equal(rows[1].votes, 9);
 });
+
+test("matchesSearch splits punctuated queries into words", () => {
+  assert.equal(matchesSearch({ title: "Dark mode" }, "dark-mode"), true);
+  assert.equal(matchesSearch({ title: "Node JS support" }, "node.js"), true);
+  assert.equal(matchesSearch({ title: "Dark mode" }, "dark/light"), false);
+  assert.equal(matchesSearch({ title: "Anything" }, "!!!"), true);
+});
