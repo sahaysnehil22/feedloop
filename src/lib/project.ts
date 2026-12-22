@@ -31,7 +31,9 @@ export function normalizeProject(
     // Trim and cap like the dashboard form does (maxLength 80): a
     // hand-edited 10k name flowed straight into the widget header,
     // and a padded public_key broke the install snippet lookup.
-    name: typeof data.name === "string" ? data.name.trim().slice(0, 80) : "",
+    // Grapheme cap, not slice(0, 80): UTF-16 slicing cut an emoji
+    // at the boundary into a lone surrogate in the widget header.
+    name: typeof data.name === "string" ? capGraphemes(data.name.trim(), 80) : "",
     public_key:
       typeof data.public_key === "string" ? data.public_key.trim() : "",
     accent_color: normalizeAccent(data.accent_color),
@@ -44,4 +46,24 @@ export function normalizeProject(
     hide_badge: data.hide_badge === true,
     created_at: toISO(data.created_at),
   };
+}
+
+function capGraphemes(text: string, max: number): string {
+  const Segmenter = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter;
+  const parts = Segmenter
+    ? Array.from(new Segmenter(undefined, { granularity: "grapheme" }).segment(text), (x) => x.segment)
+    : Array.from(text);
+  return parts.slice(0, max).join("");
+}
+
+/**
+ * Install snippet for the dashboard. The public key is interpolated
+ * into an HTML attribute the owner pastes into their site, so escape
+ * it: a hand-edited key containing a quote broke out of the
+ * attribute in the copied snippet.
+ */
+export function installSnippet(appUrl: string, publicKey: string): string {
+  const esc = (v: string) =>
+    v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  return `<script async src="${esc(appUrl)}/loader.js"\n        data-feedloop-key="${esc(publicKey)}"></script>`;
 }

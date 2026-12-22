@@ -17,7 +17,7 @@ import {
 } from "firebase/firestore";
 import { firebaseAuth, firebaseDb, appUrl, toISO } from "@/lib/firebase";
 import { compareISOAsc, formatDateLabel, formatDateTimeLabel } from "@/lib/time";
-import { normalizeProject } from "@/lib/project";
+import { installSnippet, normalizeProject } from "@/lib/project";
 import { chunked, FIRESTORE_BATCH_LIMIT } from "@/lib/batch";
 import { compareChangelog, compareSuggestions, publicChangelogEntry, publicSuggestion } from "@/lib/public-rows";
 import { ROADMAP_STATUSES, STATUSES, type ChangelogEntry, type InternalNote, type Project, type Status, type Suggestion } from "@/lib/types";
@@ -225,7 +225,7 @@ export default function ProjectDetail() {
 
   if (loading || !project) return <div className="dash-wrap"><p>Loading…</p></div>;
 
-  const snippet = `<script async src="${appUrl()}/loader.js"\n        data-feedloop-key="${project.public_key}"></script>`;
+  const snippet = installSnippet(appUrl(), project.public_key);
   const launched = suggestions.filter((x) => x.status === "launched");
 
   return (

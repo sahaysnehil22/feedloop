@@ -53,3 +53,20 @@ test("normalizeProject trims and caps name, trims public_key", () => {
   assert.equal(p.name.length, 80);
   assert.equal(p.public_key, "pk_abc");
 });
+
+import { installSnippet } from "../src/lib/project.ts";
+
+test("normalizeProject caps name by graphemes, not UTF-16 units", () => {
+  const p = normalizeProject("p4", { name: "a".repeat(79) + "\u{1f600}\u{1f600}" });
+  assert.equal(p.name, "a".repeat(79) + "\u{1f600}");
+});
+
+test("installSnippet escapes the public key attribute", () => {
+  const snip = installSnippet("https://feedloop.example", 'x" onload="alert(1)');
+  assert.equal(snip.includes('onload="'), false);
+  assert.equal(snip.includes("&quot;"), true);
+  assert.equal(
+    installSnippet("https://feedloop.example", "pk_0123456789abcdef"),
+    '<script async src="https://feedloop.example/loader.js"\n        data-feedloop-key="pk_0123456789abcdef"></script>'
+  );
+});
