@@ -7,7 +7,7 @@
  */
 
 import { foldForSearch } from "./fold.ts";
-import { STATUSES, type ChangelogEntry, type Status, type Suggestion } from "./types.ts";
+import { normalizeLang, STATUSES, type ChangelogEntry, type Lang, type Status, type Suggestion } from "./types.ts";
 
 /**
  * Board search: accent-insensitive title/description match. Every
@@ -215,4 +215,34 @@ export function parseEntries(payload: unknown): ChangelogEntry[] {
     });
   }
   return out;
+}
+
+export interface WidgetCfg {
+  accent_color: string;
+  widget_position: string;
+  theme: string;
+  language: Lang;
+  hide_badge: boolean;
+  name: string;
+}
+
+/**
+ * Widget config from the API (or embed init params), normalised.
+ * The widget trusted the payload: a non-string name crashed React
+ * rendering, and any accent string flowed into style.background.
+ * The loader already normalises its copy; the iframe did not.
+ */
+export function normalizeWidgetCfg(raw: unknown): WidgetCfg {
+  const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  return {
+    accent_color:
+      typeof r.accent_color === "string" && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(r.accent_color)
+        ? r.accent_color
+        : "#111111",
+    widget_position: r.widget_position === "bottom-left" ? "bottom-left" : "bottom-right",
+    theme: r.theme === "dark" ? "dark" : "light",
+    language: normalizeLang(typeof r.language === "string" ? r.language : null),
+    hide_badge: r.hide_badge === true,
+    name: typeof r.name === "string" && r.name.trim() ? r.name.trim().slice(0, 80) : "Feedback",
+  };
 }

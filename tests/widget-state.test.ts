@@ -187,3 +187,24 @@ test("parseEntries drops malformed and duplicated rows", () => {
   assert.equal(rows[1].published_at, "");
   assert.deepEqual(parseEntries(undefined), []);
 });
+
+import { normalizeWidgetCfg } from "../src/lib/widget-state.ts";
+
+test("normalizeWidgetCfg survives a malformed config payload", () => {
+  assert.deepEqual(normalizeWidgetCfg(null), {
+    accent_color: "#111111", widget_position: "bottom-right", theme: "light",
+    language: "en", hide_badge: false, name: "Feedback",
+  });
+  const cfg = normalizeWidgetCfg({
+    accent_color: "red; background:url(x)", widget_position: "top", theme: "solarized",
+    language: "es-ES", hide_badge: "false", name: { toString: () => "x" },
+  });
+  assert.equal(cfg.accent_color, "#111111");
+  assert.equal(cfg.widget_position, "bottom-right");
+  assert.equal(cfg.theme, "light");
+  assert.equal(cfg.language, "es");
+  assert.equal(cfg.hide_badge, false);
+  assert.equal(cfg.name, "Feedback");
+  assert.equal(normalizeWidgetCfg({ accent_color: "#0af", name: "  Acme  " }).accent_color, "#0af");
+  assert.equal(normalizeWidgetCfg({ name: "  Acme  " }).name, "Acme");
+});

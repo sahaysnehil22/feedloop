@@ -4,16 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getStrings, normalizeLang, statusLabel, t } from "@/lib/i18n";
 import { ROADMAP_STATUSES, type ChangelogEntry, type Lang, type Suggestion } from "@/lib/types";
 import { isValidVoterId, makeVoterId } from "@/lib/voter";
-import { applyVoteDelta, confirmedVoteCount, countUnread, formatEntryDate, matchesSearch, parseEntries, parseSeenAt, parseSimilar, parseSuggestions, parseVoted, sectionJson } from "@/lib/widget-state";
+import { applyVoteDelta, confirmedVoteCount, countUnread, formatEntryDate, matchesSearch, normalizeWidgetCfg, parseEntries, parseSeenAt, parseSimilar, parseSuggestions, parseVoted, sectionJson } from "@/lib/widget-state";
 
-interface Cfg {
-  accent_color: string;
-  widget_position: string;
-  theme: string;
-  language: Lang;
-  hide_badge: boolean;
-  name: string;
-}
+type Cfg = import("@/lib/widget-state").WidgetCfg;
 
 function voterIdFor(key: string): string {
   const k = `feedloop_voter_${key}`;
@@ -31,14 +24,7 @@ function voterIdFor(key: string): string {
 }
 
 export default function Widget({ projKey, init }: { projKey: string; init: Partial<Cfg> }) {
-  const [cfg, setCfg] = useState<Cfg>({
-    accent_color: init.accent_color || "#111111",
-    widget_position: init.widget_position || "bottom-right",
-    theme: init.theme || "light",
-    language: normalizeLang(init.language),
-    hide_badge: !!init.hide_badge,
-    name: init.name || "Feedback",
-  });
+  const [cfg, setCfg] = useState<Cfg>(() => normalizeWidgetCfg(init));
   const s = getStrings(cfg.language);
   const [tab, setTab] = useState<"board" | "roadmap" | "news">("board");
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -78,14 +64,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
         ),
       ]);
       if (!c) { setBroken(true); return; }
-      setCfg({
-        accent_color: c.accent_color,
-        widget_position: c.widget_position,
-        theme: c.theme,
-        language: normalizeLang(c.language),
-        hide_badge: !!c.hide_badge,
-        name: c.name || "Feedback",
-      });
+      setCfg(normalizeWidgetCfg(c));
       setSuggestions(parseSuggestions(sg));
       const list: ChangelogEntry[] = parseEntries(ne);
       setEntries(list);
