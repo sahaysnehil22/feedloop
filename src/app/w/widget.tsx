@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getStrings, normalizeLang, statusLabel, t } from "@/lib/i18n";
 import { ROADMAP_STATUSES, type ChangelogEntry, type Lang, type Suggestion } from "@/lib/types";
 import { isValidVoterId, makeVoterId } from "@/lib/voter";
-import { applyVoteDelta, confirmedVoteCount, countUnread, formatEntryDate, matchesSearch, parseSeenAt, parseSimilar, parseVoted, sectionJson } from "@/lib/widget-state";
+import { applyVoteDelta, confirmedVoteCount, countUnread, formatEntryDate, matchesSearch, parseEntries, parseSeenAt, parseSimilar, parseSuggestions, parseVoted, sectionJson } from "@/lib/widget-state";
 
 interface Cfg {
   accent_color: string;
@@ -86,8 +86,8 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
         hide_badge: !!c.hide_badge,
         name: c.name || "Feedback",
       });
-      setSuggestions(Array.isArray(sg?.suggestions) ? sg.suggestions : []);
-      const list: ChangelogEntry[] = Array.isArray(ne?.entries) ? ne.entries : [];
+      setSuggestions(parseSuggestions(sg));
+      const list: ChangelogEntry[] = parseEntries(ne);
       setEntries(list);
       try {
         const seen = parseSeenAt(localStorage.getItem(`feedloop_seen_${projKey}`));

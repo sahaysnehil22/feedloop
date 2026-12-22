@@ -7,6 +7,7 @@
  */
 
 import { foldForSearch } from "./fold.ts";
+import { STATUSES, type ChangelogEntry, type Status, type Suggestion } from "./types.ts";
 
 /**
  * Board search: accent-insensitive title/description match. Every
@@ -150,4 +151,68 @@ export function formatEntryDate(iso: string, lang: "en" | "es"): string {
     month: "short",
     day: "numeric",
   });
+}
+
+function rowVotes(v: unknown): number {
+  const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v;
+  return typeof n === "number" && Number.isFinite(n)
+    ? Math.max(0, Math.floor(n))
+    : 0;
+}
+
+/**
+ * Suggestion rows from the public API, minus malformed entries. The
+ * widget trusted the payload shape, so a row with a missing title
+ * crashed board search (foldForSearch(undefined)) and a duplicated
+ * id broke React keys; parseSimilar already defended its endpoint,
+ * the board/roadmap endpoints did not.
+ */
+export function parseSuggestions(payload: unknown): Suggestion[] {
+  if (typeof payload !== "object" || payload === null) return [];
+  const rows = (payload as Record<string, unknown>).suggestions;
+  if (!Array.isArray(rows)) return [];
+  const out: Suggestion[] = [];
+  const seen = new Set<string>();
+  for (const row of rows) {
+    if (typeof row !== "object" || row === null) continue;
+    const r = row as Record<string, unknown>;
+    if (typeof r.id !== "string" || !r.id.trim() || seen.has(r.id)) continue;
+    if (typeof r.title !== "string" || !r.title.trim()) continue;
+    seen.add(r.id);
+    out.push({
+      id: r.id,
+      project_id: typeof r.project_id === "string" ? r.project_id : "",
+      title: r.title,
+      description: typeof r.description === "string" ? r.description : "",
+      status: STATUSES.includes(r.status as Status) ? (r.status as Status) : "open",
+      votes: rowVotes(r.votes),
+      created_at: typeof r.created_at === "string" ? r.created_at : "",
+    });
+  }
+  return out;
+}
+
+/** Changelog rows from the public API, same defence as parseSuggestions. */
+export function parseEntries(payload: unknown): ChangelogEntry[] {
+  if (typeof payload !== "object" || payload === null) return [];
+  const rows = (payload as Record<string, unknown>).entries;
+  if (!Array.isArray(rows)) return [];
+  const out: ChangelogEntry[] = [];
+  const seen = new Set<string>();
+  for (const row of rows) {
+    if (typeof row !== "object" || row === null) continue;
+    const r = row as Record<string, unknown>;
+    if (typeof r.id !== "string" || !r.id.trim() || seen.has(r.id)) continue;
+    if (typeof r.title !== "string" || !r.title.trim()) continue;
+    seen.add(r.id);
+    out.push({
+      id: r.id,
+      project_id: typeof r.project_id === "string" ? r.project_id : "",
+      title: r.title,
+      body: typeof r.body === "string" ? r.body : "",
+      suggestion_id: typeof r.suggestion_id === "string" ? r.suggestion_id : null,
+      published_at: typeof r.published_at === "string" ? r.published_at : "",
+    });
+  }
+  return out;
 }

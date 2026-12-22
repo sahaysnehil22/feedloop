@@ -154,3 +154,36 @@ test("parseSimilar drops blank and duplicated rows", () => {
   );
   assert.deepEqual(rows, [{ id: "1", title: "Dark mode", votes: 2 }]);
 });
+
+import { parseEntries, parseSuggestions } from "../src/lib/widget-state.ts";
+
+test("parseSuggestions drops malformed and duplicated rows", () => {
+  const rows = parseSuggestions({ suggestions: [
+    { id: "a", title: "Dark mode", description: "please", status: "planned", votes: "7", created_at: "2026-12-01T00:00:00.000Z" },
+    { id: "a", title: "Duplicate id" },
+    { id: "b" },
+    { id: "c", title: "  " },
+    null, "junk",
+    { id: "d", title: "CSV export", status: "bogus", votes: NaN },
+  ]});
+  assert.deepEqual(rows.map((r) => r.id), ["a", "d"]);
+  assert.equal(rows[0].votes, 7);
+  assert.equal(rows[1].status, "open");
+  assert.equal(rows[1].votes, 0);
+  assert.equal(rows[1].description, "");
+  assert.deepEqual(parseSuggestions(null), []);
+  assert.deepEqual(parseSuggestions({ suggestions: "nope" }), []);
+});
+
+test("parseEntries drops malformed and duplicated rows", () => {
+  const rows = parseEntries({ entries: [
+    { id: "e1", title: "Shipped", body: "dark mode", published_at: "2026-12-01T00:00:00.000Z" },
+    { id: "e1", title: "Duplicate" },
+    { title: "No id" },
+    { id: "e2", title: "Second", body: 42, published_at: 123 },
+  ]});
+  assert.deepEqual(rows.map((r) => r.id), ["e1", "e2"]);
+  assert.equal(rows[1].body, "");
+  assert.equal(rows[1].published_at, "");
+  assert.deepEqual(parseEntries(undefined), []);
+});
