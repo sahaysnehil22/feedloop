@@ -18,7 +18,7 @@ import {
 import { firebaseAuth, firebaseDb, appUrl, toISO } from "@/lib/firebase";
 import { compareISOAsc, formatDateLabel, formatDateTimeLabel } from "@/lib/time";
 import { installSnippet, normalizeProject } from "@/lib/project";
-import { chunked, FIRESTORE_BATCH_LIMIT } from "@/lib/batch";
+import { chunked, FIRESTORE_BATCH_LIMIT, FIRESTORE_IN_LIMIT } from "@/lib/batch";
 import { compareChangelog, compareSuggestions, publicChangelogEntry, publicSuggestion } from "@/lib/public-rows";
 import { ROADMAP_STATUSES, STATUSES, type ChangelogEntry, type InternalNote, type Project, type Status, type Suggestion } from "@/lib/types";
 
@@ -104,8 +104,29 @@ export default function ProjectDetail() {
     setSuggestions((p) => p.map((x) => (x.id === suggId ? { ...x, status } : x)));
   }
 
+  // Votes and internal notes key off suggestion_id; deleting the
+  // suggestion (or the whole project) left them orphaned forever,
+  // despite the danger-zone copy promising notes are removed.
+  async function deleteSuggestionChildren(suggIds: string[]) {
+    const db = firebaseDb();
+    const refs = [];
+    for (const idChunk of chunked(suggIds, FIRESTORE_IN_LIMIT)) {
+      const [voteSnap, noteSnap] = await Promise.all([
+        getDocs(query(collection(db, "votes"), where("suggestion_id", "in", idChunk))),
+        getDocs(query(collection(db, "internal_notes"), where("suggestion_id", "in", idChunk))),
+      ]);
+      refs.push(...voteSnap.docs.map((d) => d.ref), ...noteSnap.docs.map((d) => d.ref));
+    }
+    for (const chunk of chunked(refs, FIRESTORE_BATCH_LIMIT)) {
+      const batch = writeBatch(db);
+      chunk.forEach((ref) => batch.delete(ref));
+      await batch.commit();
+    }
+  }
+
   async function removeSuggestion(suggId: string) {
     if (!confirm("Delete this suggestion?")) return;
+    await deleteSuggestionChildren([suggId]);
     await deleteDoc(doc(firebaseDb(), "suggestions", suggId));
     setSuggestions((p) => p.filter((x) => x.id !== suggId));
   }
@@ -205,6 +226,7 @@ export default function ProjectDetail() {
     // One batch for everything rejected past Firestore's 500-write
     // cap, deleting nothing. Commit in chunks, project doc last so
     // a mid-way failure leaves the project visible for a retry.
+    await deleteSuggestionChildren(sgSnap.docs.map((d) => d.id));
     const refs = [...sgSnap.docs, ...neSnap.docs].map((d) => d.ref);
     for (const chunk of chunked(refs, FIRESTORE_BATCH_LIMIT)) {
       const batch = writeBatch(db);

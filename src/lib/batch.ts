@@ -6,6 +6,9 @@
  */
 export const FIRESTORE_BATCH_LIMIT = 500;
 
+/** Firestore `in` queries accept at most 30 values per query. */
+export const FIRESTORE_IN_LIMIT = 30;
+
 export function chunked<T>(items: readonly T[], size: number): T[][] {
   if (!Number.isInteger(size) || size <= 0) {
     throw new RangeError(`chunk size must be a positive integer, got ${size}`);

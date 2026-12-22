@@ -17,3 +17,11 @@ test("chunked rejects a non-positive chunk size", () => {
   assert.throws(() => chunked([1], 0), RangeError);
   assert.throws(() => chunked([1], -5), RangeError);
 });
+
+import { FIRESTORE_IN_LIMIT } from "../src/lib/batch.ts";
+
+test("in-query chunking stays under the Firestore limit", () => {
+  const ids = Array.from({ length: 95 }, (_, i) => `s${i}`);
+  const chunks = chunked(ids, FIRESTORE_IN_LIMIT);
+  assert.deepEqual(chunks.map((c) => c.length), [30, 30, 30, 5]);
+});
