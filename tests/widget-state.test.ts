@@ -253,3 +253,10 @@ test("applyVoteDelta survives NaN inputs", () => {
   assert.equal(applyVoteDelta(NaN, 1), 1);
   assert.equal(applyVoteDelta(3, NaN), 3);
 });
+
+test("parseVoted drops prototype-polluting keys", () => {
+  assert.deepEqual(
+    parseVoted('{"__proto__":true,"constructor":true,"real-id":true}'),
+    { "real-id": true }
+  );
+});

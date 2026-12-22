@@ -37,6 +37,10 @@ export function parseVoted(raw: string | null): Record<string, boolean> {
     }
     const out: Record<string, boolean> = {};
     for (const [k, v] of Object.entries(parsed)) {
+      // "__proto__" assignment is a silent no-op on a plain object
+      // and "constructor" shadows the prototype lookup the widget
+      // relies on; neither is a real suggestion id.
+      if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
       if (v === true) out[k] = true;
     }
     return out;
