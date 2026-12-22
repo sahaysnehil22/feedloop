@@ -208,3 +208,14 @@ test("normalizeWidgetCfg survives a malformed config payload", () => {
   assert.equal(normalizeWidgetCfg({ accent_color: "#0af", name: "  Acme  " }).accent_color, "#0af");
   assert.equal(normalizeWidgetCfg({ name: "  Acme  " }).name, "Acme");
 });
+
+test("parseSimilar excludes the typed title across accents and dedupes titles", () => {
+  const rows = parseSimilar({ similar: [
+    { id: "1", title: "Configuración", votes: "7" },
+    { id: "2", title: "Dark mode", votes: 3 },
+    { id: "3", title: "dark  MODE", votes: 1 },
+    { id: "4", title: "CSV export", votes: "9" },
+  ]}, "configuracion");
+  assert.deepEqual(rows.map((r) => r.id), ["2", "4"]);
+  assert.equal(rows[1].votes, 9);
+});

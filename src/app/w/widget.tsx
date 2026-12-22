@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getStrings, normalizeLang, statusLabel, t } from "@/lib/i18n";
-import { ROADMAP_STATUSES, type ChangelogEntry, type Lang, type Suggestion } from "@/lib/types";
+import { getStrings, statusLabel, t } from "@/lib/i18n";
+import { ROADMAP_STATUSES, type ChangelogEntry, type Suggestion } from "@/lib/types";
 import { isValidVoterId, makeVoterId } from "@/lib/voter";
 import { applyVoteDelta, confirmedVoteCount, countUnread, formatEntryDate, matchesSearch, normalizeWidgetCfg, parseEntries, parseSeenAt, parseSimilar, parseSuggestions, parseVoted, sectionJson } from "@/lib/widget-state";
 
