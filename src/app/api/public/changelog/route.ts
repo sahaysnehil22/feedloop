@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
-import { compareChangelog, publicChangelogEntry } from "@/lib/public-rows";
+import { compareChangelog, isPublished, publicChangelogEntry } from "@/lib/public-rows";
 import { bad, getProject, json, rateLimit } from "@/lib/public-api";
 
 export async function GET(req: NextRequest) {
@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     .get();
   const entries = snap.docs
     .map((d) => publicChangelogEntry(d.id, d.data()))
-    .filter((e) => e.title.trim() !== "")
+    .filter((e) => e.title.trim() !== "" && isPublished(e))
     .sort(compareChangelog);
   return json({ entries });
 }

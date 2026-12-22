@@ -113,3 +113,15 @@ export function compareChangelog(
   const byDate = compareISODesc(a.published_at, b.published_at);
   return byDate !== 0 ? byDate : a.id.localeCompare(b.id);
 }
+
+/**
+ * True when a changelog entry may be served publicly. A future
+ * published_at (hand-edited or pre-scheduled in the console) leaked
+ * unreleased news to the widget; undated entries stay visible,
+ * sorted last, so the owner can still fix them from the dashboard.
+ */
+export function isPublished(entry: PublicChangelogEntry, now: number = Date.now()): boolean {
+  if (!entry.published_at) return true;
+  const t = Date.parse(entry.published_at);
+  return !Number.isFinite(t) || t <= now;
+}

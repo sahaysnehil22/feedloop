@@ -90,3 +90,13 @@ test("compareSuggestions breaks exact ties deterministically by id", () => {
   assert.deepEqual([a, b].sort(compareSuggestions).map((r) => r.id), ["a-id", "b-id"]);
   assert.deepEqual([b, a].sort(compareSuggestions).map((r) => r.id), ["a-id", "b-id"]);
 });
+
+import { isPublished } from "../src/lib/public-rows.ts";
+
+test("isPublished hides future-dated changelog entries", () => {
+  const now = Date.parse("2026-12-22T00:00:00.000Z");
+  const base = { id: "e", title: "T", body: "" };
+  assert.equal(isPublished({ ...base, published_at: "2026-12-25T00:00:00.000Z" }, now), false);
+  assert.equal(isPublished({ ...base, published_at: "2026-12-21T00:00:00.000Z" }, now), true);
+  assert.equal(isPublished({ ...base, published_at: "" }, now), true);
+});

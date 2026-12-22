@@ -53,10 +53,16 @@ export function parseSeenAt(raw: string | null, now: number = Date.now()): numbe
   return Math.min(n, now);
 }
 
-export function countUnread(publishedAts: string[], seenAt: number): number {
+export function countUnread(
+  publishedAts: string[],
+  seenAt: number,
+  now: number = Date.now()
+): number {
   return publishedAts.filter((iso) => {
     const t = new Date(iso).getTime();
-    return Number.isFinite(t) && t > seenAt;
+    // A future-dated entry is not unread yet: it counted forever,
+    // since seenAt is capped at now and can never pass it.
+    return Number.isFinite(t) && t > seenAt && t <= now;
   }).length;
 }
 

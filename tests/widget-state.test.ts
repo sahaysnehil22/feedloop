@@ -242,3 +242,9 @@ test("matchesSearch folds ligatures and dotless i", () => {
   assert.equal(matchesSearch({ title: "Istanbul ı" }, "istanbul i"), true);
   assert.equal(matchesSearch({ title: "Łódź" }, "lodz"), true);
 });
+
+test("countUnread does not count future-dated entries", () => {
+  const now = Date.parse("2026-12-22T00:00:00.000Z");
+  assert.equal(countUnread(["2026-12-25T00:00:00.000Z"], 0, now), 0);
+  assert.equal(countUnread(["2026-12-21T00:00:00.000Z"], 0, now), 1);
+});
