@@ -68,7 +68,11 @@ export function countUnread(
 
 /** Optimistic vote count, never below zero. */
 export function applyVoteDelta(votes: number, delta: number): number {
-  return Math.max(0, votes + delta);
+  // NaN votes (malformed row) propagated through Math.max and
+  // rendered as "NaN" on the vote button forever.
+  const base = Number.isFinite(votes) ? votes : 0;
+  const step = Number.isFinite(delta) ? delta : 0;
+  return Math.max(0, base + step);
 }
 
 /**

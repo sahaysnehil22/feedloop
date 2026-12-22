@@ -248,3 +248,8 @@ test("countUnread does not count future-dated entries", () => {
   assert.equal(countUnread(["2026-12-25T00:00:00.000Z"], 0, now), 0);
   assert.equal(countUnread(["2026-12-21T00:00:00.000Z"], 0, now), 1);
 });
+
+test("applyVoteDelta survives NaN inputs", () => {
+  assert.equal(applyVoteDelta(NaN, 1), 1);
+  assert.equal(applyVoteDelta(3, NaN), 3);
+});
