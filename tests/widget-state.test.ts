@@ -226,3 +226,13 @@ test("matchesSearch splits punctuated queries into words", () => {
   assert.equal(matchesSearch({ title: "Dark mode" }, "dark/light"), false);
   assert.equal(matchesSearch({ title: "Anything" }, "!!!"), true);
 });
+
+import { submitSucceeded } from "../src/lib/widget-state.ts";
+
+test("submitSucceeded requires a 2xx non-error payload", () => {
+  assert.equal(submitSucceeded(true, { ok: true, suggestion: { id: "x" } }), true);
+  assert.equal(submitSucceeded(false, { error: "rate_limited" }), false);
+  assert.equal(submitSucceeded(false, null), false);
+  assert.equal(submitSucceeded(true, null), false);
+  assert.equal(submitSucceeded(true, { error: "spam_detected" }), false);
+});

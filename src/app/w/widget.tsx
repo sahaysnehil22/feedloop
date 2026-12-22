@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getStrings, statusLabel, t } from "@/lib/i18n";
 import { ROADMAP_STATUSES, type ChangelogEntry, type Suggestion } from "@/lib/types";
 import { isValidVoterId, makeVoterId } from "@/lib/voter";
-import { applyVoteDelta, confirmedVoteCount, countUnread, formatEntryDate, matchesSearch, normalizeWidgetCfg, parseEntries, parseSeenAt, parseSimilar, parseSuggestions, parseVoted, sectionJson } from "@/lib/widget-state";
+import { applyVoteDelta, confirmedVoteCount, countUnread, formatEntryDate, matchesSearch, normalizeWidgetCfg, parseEntries, parseSeenAt, parseSimilar, parseSuggestions, parseVoted, sectionJson, submitSucceeded } from "@/lib/widget-state";
 
 type Cfg = import("@/lib/widget-state").WidgetCfg;
 
@@ -172,8 +172,9 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
           email: email.trim(),
           company_website: "",
         }),
-      }).then((r) => r.json());
-      if (r.error) throw new Error(r.error);
+      });
+      const payload: unknown = await r.json().catch(() => null);
+      if (!submitSucceeded(r.ok, payload)) throw new Error("submit_failed");
       setTitle(""); setDesc(""); setEmail(""); setSimilar([]); setShowForm(false);
       setToast({ msg: s["widget.thanks"] });
       load();

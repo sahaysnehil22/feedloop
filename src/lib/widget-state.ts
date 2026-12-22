@@ -248,3 +248,15 @@ export function normalizeWidgetCfg(raw: unknown): WidgetCfg {
     name: typeof r.name === "string" && r.name.trim() ? r.name.trim().slice(0, 80) : "Feedback",
   };
 }
+
+/**
+ * Whether a suggestion submit actually succeeded. The widget only
+ * checked `payload.error`, so a non-2xx response with a non-JSON or
+ * error-less body (proxy HTML, empty 500) cleared the form and
+ * showed "thanks" for a suggestion that was never stored.
+ */
+export function submitSucceeded(ok: boolean, payload: unknown): boolean {
+  if (!ok) return false;
+  if (typeof payload !== "object" || payload === null) return false;
+  return !(payload as Record<string, unknown>).error;
+}
