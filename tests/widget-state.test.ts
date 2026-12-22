@@ -236,3 +236,9 @@ test("submitSucceeded requires a 2xx non-error payload", () => {
   assert.equal(submitSucceeded(true, null), false);
   assert.equal(submitSucceeded(true, { error: "spam_detected" }), false);
 });
+
+test("matchesSearch folds ligatures and dotless i", () => {
+  assert.equal(matchesSearch({ title: "ﬁle upload" }, "file"), true);
+  assert.equal(matchesSearch({ title: "Istanbul ı" }, "istanbul i"), true);
+  assert.equal(matchesSearch({ title: "Łódź" }, "lodz"), true);
+});

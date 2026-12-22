@@ -19,12 +19,19 @@ const NON_DECOMPOSING: Record<string, string> = {
   ð: "d",
   ł: "l",
   þ: "th",
+  ı: "i",
+  ŋ: "n",
+  ħ: "h",
+  ŧ: "t",
 };
 
 export function foldForSearch(text: string): string {
   return text
-    .normalize("NFD")
+    // NFKD, not NFD: compatibility forms (ﬁ ligature, fullwidth,
+    // circled digits) only decompose under NFKD, so "file" never
+    // matched a title containing "ﬁle".
+    .normalize("NFKD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
-    .replace(/[ßæœøđðłþ]/g, (c) => NON_DECOMPOSING[c] ?? c);
+    .replace(/[ßæœøđðłþıŋħŧ]/g, (c) => NON_DECOMPOSING[c] ?? c);
 }
