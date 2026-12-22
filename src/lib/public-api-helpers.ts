@@ -171,6 +171,10 @@ const SIMILAR_STOPWORDS = new Set([
   "the", "and", "for", "with", "please", "add", "this", "that",
   "una", "uno", "para", "con", "por", "los", "las", "del", "que",
   "anadir", "agregar", "quiero",
+  // Generic request verbs match half the board and crowd the five
+  // keyword slots out: "I want dark mode" searched want+dark+mode.
+  "want", "need", "would", "like", "make", "using", "used", "able",
+  "gustaria", "necesito", "pueda",
 ]);
 
 /**
@@ -184,7 +188,11 @@ export function similarWords(query: string): string[] {
   // tokenised to nothing, so the dedup prompt never fired for it.
   const words = foldForSearch(query)
     .split(/[^\p{L}\p{M}\p{N}]+/u)
-    .filter((w) => w.length >= 3 && !SIMILAR_STOPWORDS.has(w));
+    // Two-character words count outside ASCII: 暗色 (dark) and 模式
+    // (mode) are whole words, and the >=3 filter made the dedup
+    // prompt unreachable for CJK titles. ASCII keeps >=3 so "to"
+    // and "in" stay out.
+    .filter((w) => (w.length >= 3 || (w.length === 2 && /[^\x00-\x7f]/.test(w))) && !SIMILAR_STOPWORDS.has(w));
   return [...new Set(words)].slice(0, 5);
 }
 

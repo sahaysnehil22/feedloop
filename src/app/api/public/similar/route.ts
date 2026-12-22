@@ -10,8 +10,6 @@ export async function GET(req: NextRequest) {
   const q = cleanStr(req.nextUrl.searchParams.get("q"), 140);
   const project = await getProject(key);
   if (!project) return bad("unknown_project", 404);
-  if (q.length < 3) return json({ similar: [] });
-
   const words = similarWords(q);
   if (words.length === 0) return json({ similar: [] });
 

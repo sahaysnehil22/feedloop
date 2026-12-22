@@ -271,3 +271,9 @@ test("cleanStr strips invisible and tag characters, keeps ZWNJ/ZWJ", () => {
   assert.equal(cleanStr("hi\u2060\u00ad\u061c\u{e0041}there", 140), "hithere");
   assert.equal(cleanStr("a\u200cb\u200dc", 140), "a\u200cb\u200dc");
 });
+
+test("similarWords keeps two-character CJK words, drops generic verbs", () => {
+  assert.deepEqual(similarWords("暗色 模式"), ["暗色", "模式"]);
+  assert.deepEqual(similarWords("I want dark mode please"), ["dark", "mode"]);
+  assert.deepEqual(similarWords("to in on"), []);
+});
