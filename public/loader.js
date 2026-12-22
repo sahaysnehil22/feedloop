@@ -14,6 +14,10 @@
   for (var i = 0; i < existing.length; i++) {
     if (existing[i].getAttribute("data-feedloop-pill") === key) return;
   }
+  // A second project on the same page stacked its pill (and frame)
+  // exactly on top of the first, making one of them unreachable.
+  // Offset each additional embed above the previous ones.
+  var stackOffset = existing.length * 48;
   var scriptOrigin = new URL(script.src, window.location.href).origin;
   // Only an absolute http(s) API base may override the script origin:
   // a schemeless value would fetch from the host page's origin, and
@@ -118,7 +122,7 @@
   pill.setAttribute("data-feedloop-pill", key);
   pill.setAttribute("aria-label", ARIA[cfg.language] || ARIA.en);
   pill.style.cssText =
-    "position:fixed;bottom:20px;" + side + ":20px;z-index:2147483000;" +
+    "position:fixed;bottom:" + (20 + stackOffset) + "px;" + side + ":20px;z-index:2147483000;" +
     "display:flex;align-items:center;gap:8px;height:38px;padding:0 18px;" +
     "border:none;border-radius:999px;cursor:pointer;" +
     "background:" + cfg.accent_color + ";color:#fff;" +
@@ -157,7 +161,7 @@
     f.src = frameUrl(c);
     var dark = c.theme === "dark";
     f.style.cssText =
-      "position:fixed;bottom:70px;" + side + ":20px;z-index:2147483000;" +
+      "position:fixed;bottom:" + (70 + stackOffset) + "px;" + side + ":20px;z-index:2147483000;" +
       "width:384px;height:min(624px,calc(100vh - 96px));max-width:calc(100vw - 40px);" +
       "border:1px solid " + (dark ? "#2c2a27" : "#e8e3d9") + ";border-radius:20px;" +
       "background:" + (dark ? "#1e1d1b" : "#ffffff") + ";" +

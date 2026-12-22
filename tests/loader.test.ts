@@ -146,3 +146,13 @@ test("loader pill label follows the board language", () => {
   const en = runLoader({});
   assert.match(en.appended[0].innerHTML ?? "", /<span>Feedback<\/span>/);
 });
+
+test("loader stacks a second project's pill above the first", () => {
+  const { appended } = runLoader({ existingPillKey: "pk_otherproject0000" });
+  assert.equal(appended.length, 1);
+  assert.match(appended[0].style.cssText, /bottom:68px;/);
+  appended[0].listeners["click"]();
+  assert.match(appended[1].style.cssText, /bottom:118px;/);
+  const single = runLoader({});
+  assert.match(single.appended[0].style.cssText, /bottom:20px;/);
+});
