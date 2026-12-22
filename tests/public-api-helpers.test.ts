@@ -258,3 +258,11 @@ test("looksSpam catches schemeless www. link drops", () => {
   );
   assert.equal(looksSpam("Add a www. subdomain redirect option please"), false);
 });
+
+test("looksSpam catches separator variants of multi-word spam", () => {
+  assert.equal(looksSpam("free-money now"), true);
+  assert.equal(looksSpam("crypto_giveaway here"), true);
+  assert.equal(looksSpam("make-money-fast"), true);
+  assert.equal(looksSpam("free money"), true);
+  assert.equal(looksSpam("Add a free tier, money back guarantee"), false);
+});
