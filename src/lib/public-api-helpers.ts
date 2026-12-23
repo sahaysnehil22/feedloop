@@ -340,3 +340,16 @@ function normalizeIp(raw: string): string {
   }
   return ip;
 }
+
+/**
+ * Vote document id for one suggestion+voter, or null when the joined
+ * id exceeds Firestore's 1500-byte doc-id limit. Each part passed
+ * its own validation, but a near-limit suggestion id plus a voter id
+ * overflowed the join and collection().doc() threw outside the vote
+ * route's transaction try/catch (HTML 500, not bad_suggestion).
+ * The shape is unchanged for existing votes.
+ */
+export function voteDocId(suggestionId: string, voterId: string): string | null {
+  const id = `${suggestionId}_${voterId}`;
+  return new TextEncoder().encode(id).length <= 1500 ? id : null;
+}

@@ -382,3 +382,19 @@ test("rateLimitBucket eviction spares a just-refreshed bucket", () => {
   assert.equal(buckets.has("newkey"), true);
   assert.equal(buckets.size, RATE_BUCKET_MAX);
 });
+
+import { voteDocId } from "../src/lib/public-api-helpers.ts";
+
+test("voteDocId keeps the existing suggestion_voter shape", () => {
+  assert.equal(voteDocId("AbC123", "v_abc12345"), "AbC123_v_abc12345");
+});
+
+test("voteDocId rejects ids whose combined length Firestore would throw on", () => {
+  // Each part passed its own check (doc id <= 1500 bytes, voter
+  // <= 128 chars) but the joined vote doc id could exceed 1500
+  // bytes, so collection().doc() threw outside the transaction
+  // try/catch and the vote 500ed instead of answering bad_suggestion.
+  assert.equal(voteDocId("x".repeat(1500), "v_abc12345"), null);
+  assert.equal(voteDocId("é".repeat(800), "v_abc12345"), null);
+  assert.equal(voteDocId("x".repeat(1400), "v_abc12345"), "x".repeat(1400) + "_v_abc12345");
+});

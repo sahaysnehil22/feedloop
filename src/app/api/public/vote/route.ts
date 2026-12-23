@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
-import { bad, contentLengthExceeds, getProjectSafe, isJsonContentType, isRecord, isValidDocId, isValidVoterId, json, parseVoteAction, rateLimit } from "@/lib/public-api";
+import { bad, contentLengthExceeds, getProjectSafe, isJsonContentType, isRecord, isValidDocId, isValidVoterId, json, parseVoteAction, rateLimit, voteDocId } from "@/lib/public-api";
 import { nextVoteCount } from "@/lib/public-rows";
 
 export async function POST(req: NextRequest) {
@@ -28,12 +28,14 @@ export async function POST(req: NextRequest) {
   if (!action) return bad("bad_action");
   if (!isValidDocId(suggestionId)) return bad("bad_suggestion");
   if (!isValidVoterId(voterId)) return bad("bad_voter");
+  const voteId = voteDocId(suggestionId, voterId);
+  if (!voteId) return bad("bad_suggestion");
 
   const db = adminDb();
   if (!db) return bad("db_error", 500);
 
   const suggRef = db.collection("suggestions").doc(suggestionId);
-  const voteRef = db.collection("votes").doc(`${suggestionId}_${voterId}`);
+  const voteRef = db.collection("votes").doc(voteId);
 
   let votes = 0;
   try {
