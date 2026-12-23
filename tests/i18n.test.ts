@@ -42,3 +42,14 @@ test("firstSearchParam takes the first of a repeated query param", () => {
   assert.equal(firstSearchParam([]), undefined);
   assert.equal(firstSearchParam(undefined), undefined);
 });
+
+test("getStrings and statusLabel survive bogus lang/status values", () => {
+  // dicts["constructor"] is Object's constructor function, not a
+  // dictionary: every string lookup on it returned undefined.
+  const s = getStrings("constructor" as never);
+  assert.equal(s["widget.vote"], "Vote");
+  // An unknown status rendered the raw key "status.bogus" in the
+  // widget; elsewhere unknown statuses normalise to "open".
+  assert.equal(statusLabel("en", "bogus" as never), "Open");
+  assert.equal(statusLabel("es", "bogus" as never), "Abierta");
+});

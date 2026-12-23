@@ -1,4 +1,4 @@
-import type { Lang, Status } from "./types";
+import { STATUSES, type Lang, type Status } from "./types.ts";
 
 export { normalizeLang } from "./types.ts";
 
@@ -377,7 +377,10 @@ const es: Strings = {
 const dicts: Record<Lang, Strings> = { en, es };
 
 export function getStrings(lang: Lang): Strings {
-  return dicts[lang] ?? en;
+  // Own-property check: dicts["constructor"] inherits Object's
+  // constructor, which is not a dictionary and made every lookup
+  // return undefined instead of falling back to English.
+  return Object.hasOwn(dicts, lang) ? dicts[lang] : en;
 }
 
 export function t(lang: Lang, key: keyof Strings): string {
@@ -386,6 +389,9 @@ export function t(lang: Lang, key: keyof Strings): string {
 }
 
 export function statusLabel(lang: Lang, s: Status): string {
-  return t(lang, `status.${s}` as keyof Strings);
+  // Unknown statuses normalise to "open" everywhere else; here the
+  // raw key ("status.bogus") was rendered in the widget.
+  const status = STATUSES.includes(s) ? s : "open";
+  return t(lang, `status.${status}` as keyof Strings);
 }
 
