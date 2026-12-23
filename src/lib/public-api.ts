@@ -7,7 +7,14 @@ import { checkRateLimit, clientIp, type RateBuckets } from "@/lib/public-api-hel
 export { cleanStr, contentLengthExceeds, graphemeLength, isJsonContentType, isRecord, isValidEmail, isValidDocId, isValidVoterId, looksSpam, parseVoteAction, similarWords, titleMatchesSimilar } from "@/lib/public-api-helpers";
 
 export function json(data: unknown, status = 200, headers?: Record<string, string>) {
-  return NextResponse.json(data, { status, headers });
+  // Board/config/changelog state must never come from a shared or
+  // heuristic cache: a just-submitted suggestion or a config change
+  // could stay invisible behind a cached GET. The loader keeps its
+  // own short-lived localStorage cache for config.
+  return NextResponse.json(data, {
+    status,
+    headers: { "Cache-Control": "no-store", ...headers },
+  });
 }
 
 export function bad(message: string, status = 400, headers?: Record<string, string>) {
