@@ -250,3 +250,16 @@ export function parseVoteAction(v: unknown): "up" | "down" | null {
   if (v === "up" || v === "down") return v;
   return null;
 }
+
+/**
+ * True for a JSON request Content-Type. The POST routes parsed the
+ * body as JSON whatever the header said, so a `text/plain` body —
+ * a CORS simple request that needs no preflight — let any website
+ * submit suggestions/votes from a visitor's browser and IP.
+ * Requiring a JSON media type forces a preflight cross-origin.
+ */
+export function isJsonContentType(v: string | null | undefined): boolean {
+  if (!v) return false;
+  const mediaType = v.split(";", 1)[0].trim().toLowerCase();
+  return mediaType === "application/json" || /^application\/[a-z0-9!#$&^_.+-]+\+json$/.test(mediaType);
+}

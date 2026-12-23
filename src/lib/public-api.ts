@@ -4,7 +4,7 @@ import { normalizeProject } from "@/lib/project";
 import type { Project } from "@/lib/types";
 import { rateLimitBucket, type RateBuckets } from "@/lib/public-api-helpers";
 
-export { cleanStr, graphemeLength, isRecord, isValidEmail, isValidDocId, isValidVoterId, looksSpam, parseVoteAction, similarWords, titleMatchesSimilar } from "@/lib/public-api-helpers";
+export { cleanStr, graphemeLength, isJsonContentType, isRecord, isValidEmail, isValidDocId, isValidVoterId, looksSpam, parseVoteAction, similarWords, titleMatchesSimilar } from "@/lib/public-api-helpers";
 
 export function json(data: unknown, status = 200) {
   return NextResponse.json(data, { status });

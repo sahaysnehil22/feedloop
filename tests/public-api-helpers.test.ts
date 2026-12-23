@@ -277,3 +277,24 @@ test("similarWords keeps two-character CJK words, drops generic verbs", () => {
   assert.deepEqual(similarWords("I want dark mode please"), ["dark", "mode"]);
   assert.deepEqual(similarWords("to in on"), []);
 });
+
+import { isJsonContentType } from "../src/lib/public-api-helpers.ts";
+
+test("isJsonContentType accepts JSON media types with parameters", () => {
+  assert.equal(isJsonContentType("application/json"), true);
+  assert.equal(isJsonContentType("application/json; charset=utf-8"), true);
+  assert.equal(isJsonContentType("Application/JSON ; charset=UTF-8"), true);
+  assert.equal(isJsonContentType("application/vnd.feedloop+json"), true);
+});
+
+test("isJsonContentType rejects simple-request media types", () => {
+  // A text/plain body is a CORS simple request (no preflight), so any
+  // site could POST votes/suggestions from a visitor's browser/IP if
+  // the routes parsed JSON regardless of Content-Type.
+  assert.equal(isJsonContentType("text/plain"), false);
+  assert.equal(isJsonContentType("application/x-www-form-urlencoded"), false);
+  assert.equal(isJsonContentType("multipart/form-data; boundary=x"), false);
+  assert.equal(isJsonContentType(""), false);
+  assert.equal(isJsonContentType(null), false);
+  assert.equal(isJsonContentType(undefined), false);
+});
