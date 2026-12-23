@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
-import { bad, contentLengthExceeds, getProject, isJsonContentType, isRecord, isValidDocId, isValidVoterId, json, parseVoteAction, rateLimit } from "@/lib/public-api";
+import { bad, contentLengthExceeds, getProjectSafe, isJsonContentType, isRecord, isValidDocId, isValidVoterId, json, parseVoteAction, rateLimit } from "@/lib/public-api";
 import { nextVoteCount } from "@/lib/public-rows";
 
 export async function POST(req: NextRequest) {
@@ -17,7 +17,9 @@ export async function POST(req: NextRequest) {
   if (!isRecord(parsed)) return bad("bad_json");
   const body = parsed;
 
-  const project = await getProject(body.key);
+  const lookup = await getProjectSafe(body.key);
+  if ("error" in lookup) return lookup.error;
+  const project = lookup.project;
   if (!project) return bad("unknown_project", 404);
 
   const suggestionId = typeof body.suggestion_id === "string" ? body.suggestion_id : "";

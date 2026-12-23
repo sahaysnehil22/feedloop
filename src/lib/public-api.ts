@@ -47,10 +47,17 @@ export function rateLimit(
 /* ---------- project lookup by public key ---------- */
 const KEY_RE = /^pk_[0-9a-f]{16,64}$/;
 
+/**
+ * Project for a public key, or null when the key is malformed or
+ * unknown. Throws when the database itself is unavailable: returning
+ * null there made every route answer 404 unknown_project for a
+ * server misconfiguration, sending owners hunting for a key typo.
+ * Callers catch and answer 500 db_error.
+ */
 export async function getProject(key: unknown): Promise<Project | null> {
   if (typeof key !== "string" || !KEY_RE.test(key)) return null;
   const db = adminDb();
-  if (!db) return null;
+  if (!db) throw new Error("db_unavailable");
   const snap = await db
     .collection("projects")
     .where("public_key", "==", key)
@@ -59,4 +66,15 @@ export async function getProject(key: unknown): Promise<Project | null> {
   if (snap.empty) return null;
   const doc = snap.docs[0];
   return normalizeProject(doc.id, doc.data());
+}
+
+/** getProject with database failures mapped to the db_error response. */
+export async function getProjectSafe(
+  key: unknown
+): Promise<{ project: Project | null } | { error: NextResponse }> {
+  try {
+    return { project: await getProject(key) };
+  } catch {
+    return { error: bad("db_error", 500) };
+  }
 }

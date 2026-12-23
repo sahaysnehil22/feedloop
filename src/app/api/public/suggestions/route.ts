@@ -1,13 +1,15 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { compareSuggestions, isDiscarded, publicSuggestion } from "@/lib/public-rows";
-import { bad, cleanStr, contentLengthExceeds, getProject, graphemeLength, isJsonContentType, isRecord, isValidEmail, json, looksSpam, rateLimit } from "@/lib/public-api";
+import { bad, cleanStr, contentLengthExceeds, getProjectSafe, graphemeLength, isJsonContentType, isRecord, isValidEmail, json, looksSpam, rateLimit } from "@/lib/public-api";
 
 export async function GET(req: NextRequest) {
   const limited = rateLimit(req, "sugg_read", 120, 60_000);
   if (limited) return limited;
   const key = req.nextUrl.searchParams.get("key");
-  const project = await getProject(key);
+  const lookup = await getProjectSafe(key);
+  if ("error" in lookup) return lookup.error;
+  const project = lookup.project;
   if (!project) return bad("unknown_project", 404);
 
   const db = adminDb();
@@ -16,7 +18,9 @@ export async function GET(req: NextRequest) {
     .collection("suggestions")
     .where("project_id", "==", project.id)
     .limit(200)
-    .get();
+    .get()
+    .catch(() => null);
+  if (!snap) return bad("db_error", 500);
   const list = snap.docs
     .filter((d) => !isDiscarded(d.data()))
     .map((d) => publicSuggestion(d.id, d.data()))
@@ -49,7 +53,9 @@ export async function POST(req: NextRequest) {
     return json({ ok: true, trapped: true });
   }
 
-  const project = await getProject(body.key);
+  const lookup = await getProjectSafe(body.key);
+  if ("error" in lookup) return lookup.error;
+  const project = lookup.project;
   if (!project) return bad("unknown_project", 404);
 
   const title = cleanStr(body.title, 140);
@@ -64,15 +70,19 @@ export async function POST(req: NextRequest) {
   const db = adminDb();
   if (!db) return bad("db_error", 500);
   const now = new Date();
-  const ref = await db.collection("suggestions").add({
-    project_id: project.id,
-    title,
-    description,
-    voter_email: email || null,
-    status: "open",
-    votes: 0,
-    created_at: now,
-  });
+  const ref = await db
+    .collection("suggestions")
+    .add({
+      project_id: project.id,
+      title,
+      description,
+      voter_email: email || null,
+      status: "open",
+      votes: 0,
+      created_at: now,
+    })
+    .catch(() => null);
+  if (!ref) return bad("db_error", 500);
   return json(
     {
       ok: true,
