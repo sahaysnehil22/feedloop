@@ -48,9 +48,11 @@ export async function POST(req: NextRequest) {
   if (!isRecord(parsed)) return bad("bad_json");
   const body = parsed;
 
-  // Honeypot: bots fill it, humans never see it.
+  // Honeypot: bots fill it, humans never see it. Answer with a plain
+  // success shape: the old { trapped: true } told the bot exactly
+  // which field gave it away, so it could retry without it.
   if (body.company_website) {
-    return json({ ok: true, trapped: true });
+    return json({ ok: true });
   }
 
   const lookup = await getProjectSafe(body.key);
