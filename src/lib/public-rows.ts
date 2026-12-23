@@ -125,3 +125,13 @@ export function isPublished(entry: PublicChangelogEntry, now: number = Date.now(
   const t = Date.parse(entry.published_at);
   return !Number.isFinite(t) || t <= now;
 }
+
+/**
+ * Whether a suggestion may be linked from a changelog entry.
+ * Discarded ideas stay unlinked; everything else can, so publishing
+ * the news for an in-progress idea links it and launches it. The
+ * dashboard previously offered only already-launched suggestions.
+ */
+export function canLinkToChangelog(status: Status): boolean {
+  return status !== "discarded";
+}

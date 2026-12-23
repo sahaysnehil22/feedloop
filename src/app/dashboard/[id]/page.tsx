@@ -19,7 +19,7 @@ import { firebaseAuth, firebaseDb, appUrl, toISO } from "@/lib/firebase";
 import { compareISOAsc, formatDateLabel, formatDateTimeLabel } from "@/lib/time";
 import { installSnippet, normalizeProject } from "@/lib/project";
 import { chunked, FIRESTORE_BATCH_LIMIT, FIRESTORE_IN_LIMIT } from "@/lib/batch";
-import { compareChangelog, compareSuggestions, publicChangelogEntry, publicSuggestion } from "@/lib/public-rows";
+import { canLinkToChangelog, compareChangelog, compareSuggestions, publicChangelogEntry, publicSuggestion } from "@/lib/public-rows";
 import { ROADMAP_STATUSES, STATUSES, type ChangelogEntry, type InternalNote, type Project, type Status, type Suggestion } from "@/lib/types";
 
 type Tab = "suggestions" | "roadmap" | "changelog" | "settings";
@@ -195,7 +195,7 @@ export default function ProjectDetail() {
       ...p,
     ]);
     setNewsTitle(""); setNewsBody(""); setNewsLink("");
-    if (newsLink) setStatus(newsLink, "launched");
+    if (newsLink) await setStatus(newsLink, "launched");
     } finally {
       publishInFlight.current = false;
     }
@@ -262,7 +262,7 @@ export default function ProjectDetail() {
   if (loading || !project) return <div className="dash-wrap"><p>Loading…</p></div>;
 
   const snippet = installSnippet(appUrl(), project.public_key);
-  const launched = suggestions.filter((x) => x.status === "launched");
+  const linkable = suggestions.filter((x) => canLinkToChangelog(x.status));
 
   return (
     <div className="dash-wrap">
@@ -365,7 +365,7 @@ export default function ProjectDetail() {
               <div style={{ height: 10 }} />
               <select className="select" value={newsLink} onChange={(e) => setNewsLink(e.target.value)}>
                 <option value="">No suggestion — standalone update</option>
-                {launched.map((sg) => (
+                {linkable.map((sg) => (
                   <option key={sg.id} value={sg.id}>{sg.title}</option>
                 ))}
               </select>

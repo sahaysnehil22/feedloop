@@ -100,3 +100,16 @@ test("isPublished hides future-dated changelog entries", () => {
   assert.equal(isPublished({ ...base, published_at: "2026-12-21T00:00:00.000Z" }, now), true);
   assert.equal(isPublished({ ...base, published_at: "" }, now), true);
 });
+
+import { canLinkToChangelog } from "../src/lib/public-rows.ts";
+
+test("canLinkToChangelog allows unlaunched suggestions, not discarded", () => {
+  // The publish form only offered already-launched suggestions, so
+  // the idea you just shipped (in_progress) could not be linked and
+  // the setStatus(..., "launched") on publish was a no-op.
+  assert.equal(canLinkToChangelog("open"), true);
+  assert.equal(canLinkToChangelog("planned"), true);
+  assert.equal(canLinkToChangelog("in_progress"), true);
+  assert.equal(canLinkToChangelog("launched"), true);
+  assert.equal(canLinkToChangelog("discarded"), false);
+});
