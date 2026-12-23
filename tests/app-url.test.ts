@@ -29,3 +29,16 @@ test("normalizeAppUrl repairs a schemeless host and rejects non-http schemes", (
   // Query/hash would land before the appended /loader.js and break it.
   assert.equal(normalizeAppUrl("https://example.com/app?x=1#top"), "https://example.com/app");
 });
+
+test("normalizeAppUrl treats schemeless loopback IPs as local http", () => {
+  // The localhost check matched "127." followed by : / or end, which
+  // a real 127.0.0.1 never satisfies, so a schemeless loopback app
+  // URL got https and the snippet pointed at a TLS endpoint that
+  // does not exist locally.
+  assert.equal(normalizeAppUrl("127.0.0.1:3000"), "http://127.0.0.1:3000");
+  assert.equal(normalizeAppUrl("127.0.0.1"), "http://127.0.0.1");
+  assert.equal(normalizeAppUrl("127.5.0.1:8080/app"), "http://127.5.0.1:8080/app");
+  // Lookalike hosts stay https.
+  assert.equal(normalizeAppUrl("127.0.0.1.evil.example"), "https://127.0.0.1.evil.example");
+  assert.equal(normalizeAppUrl("localhost.evil.example"), "https://localhost.evil.example");
+});

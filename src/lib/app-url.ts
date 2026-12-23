@@ -18,7 +18,7 @@ export function normalizeAppUrl(raw: string | undefined): string {
   if (!trimmed) return FALLBACK;
   const withScheme = /^[a-z][a-z0-9+.-]*:(?![0-9])/i.test(trimmed)
     ? trimmed
-    : `${/^(localhost|127\.|\[::1\])(:|\/|$)/i.test(trimmed) ? "http" : "https"}://${trimmed}`;
+    : `${/^(localhost|127(?:\.\d{1,3}){3}|\[::1\])(:|\/|$)/i.test(trimmed) ? "http" : "https"}://${trimmed}`;
   let url: URL;
   try {
     url = new URL(withScheme);
