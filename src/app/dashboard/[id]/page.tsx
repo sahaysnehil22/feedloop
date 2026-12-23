@@ -40,6 +40,7 @@ export default function ProjectDetail() {
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const [tab, setTab] = useState<Tab>("suggestions");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   // changelog form
   const [newsTitle, setNewsTitle] = useState("");
@@ -94,7 +95,12 @@ export default function ProjectDetail() {
     const unsub = onAuthStateChanged(firebaseAuth(), (u) => {
       if (!u) { router.push("/dashboard/login"); return; }
       setUser(u);
-      load();
+      // A permission-denied getDoc (someone else's project id, or a
+      // stale link) rejected unhandled and left "Loading…" forever.
+      load().catch(() => {
+        setLoadError("Could not load this project. It may not exist, or you may not have access to it.");
+        setLoading(false);
+      });
     });
     return unsub;
   }, [load, router]);
@@ -213,7 +219,7 @@ export default function ProjectDetail() {
     });
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
-    load();
+    load().catch(() => {});
   }
 
   async function deleteProject() {
@@ -245,6 +251,14 @@ export default function ProjectDetail() {
     if (next) setStatus(suggId, next);
   }
 
+  if (loadError) {
+    return (
+      <div className="dash-wrap">
+        <div className="toast err">{loadError}</div>
+        <p><a href="/dashboard">← All projects</a></p>
+      </div>
+    );
+  }
   if (loading || !project) return <div className="dash-wrap"><p>Loading…</p></div>;
 
   const snippet = installSnippet(appUrl(), project.public_key);
