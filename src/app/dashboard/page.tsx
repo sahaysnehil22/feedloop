@@ -19,6 +19,7 @@ export default function DashboardHome() {
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [error, setError] = useState("");
   const [user, setUser] = useState<User | null>(null);
   const router = useRouter();
 
@@ -26,13 +27,20 @@ export default function DashboardHome() {
     const unsub = onAuthStateChanged(firebaseAuth(), async (u) => {
       if (!u) { router.push("/dashboard/login"); return; }
       setUser(u);
-      const snap = await getDocs(
-        query(collection(firebaseDb(), "projects"), where("owner_id", "==", u.uid))
-      );
-      const list: Project[] = snap.docs.map((d) => normalizeProject(d.id, d.data()));
-      list.sort((a, b) => b.created_at.localeCompare(a.created_at));
-      setProjects(list);
-      setLoading(false);
+      try {
+        const snap = await getDocs(
+          query(collection(firebaseDb(), "projects"), where("owner_id", "==", u.uid))
+        );
+        const list: Project[] = snap.docs.map((d) => normalizeProject(d.id, d.data()));
+        list.sort((a, b) => b.created_at.localeCompare(a.created_at));
+        setProjects(list);
+      } catch {
+        // A rejected query (offline, rules) left the page on
+        // "Loading…" forever with an unhandled rejection.
+        setError("Could not load your projects. Check your connection and reload.");
+      } finally {
+        setLoading(false);
+      }
     });
     return unsub;
   }, [router]);
@@ -41,20 +49,28 @@ export default function DashboardHome() {
     e.preventDefault();
     if (!name.trim() || creating || !user) return;
     setCreating(true);
-    const ref = await addDoc(collection(firebaseDb(), "projects"), {
-      name: name.trim(),
-      owner_id: user.uid,
-      public_key: newPublicKey(),
-      accent_color: "#111111",
-      widget_position: "bottom-right",
-      theme: "light",
-      language: "en",
-      hide_badge: false,
-      created_at: new Date(),
-    });
-    setCreating(false);
-    setName("");
-    router.push(`/dashboard/${ref.id}`);
+    setError("");
+    try {
+      const ref = await addDoc(collection(firebaseDb(), "projects"), {
+        name: name.trim(),
+        owner_id: user.uid,
+        public_key: newPublicKey(),
+        accent_color: "#111111",
+        widget_position: "bottom-right",
+        theme: "light",
+        language: "en",
+        hide_badge: false,
+        created_at: new Date(),
+      });
+      setName("");
+      router.push(`/dashboard/${ref.id}`);
+    } catch {
+      // Without this, a failed create left the button stuck on "…"
+      // (setCreating(false) was after the await) with no explanation.
+      setError("Could not create the project. Check your connection and try again.");
+    } finally {
+      setCreating(false);
+    }
   }
 
   async function doSignOut() {
@@ -71,6 +87,8 @@ export default function DashboardHome() {
         <span className="spacer" />
         <button className="mini-btn" onClick={doSignOut}>Sign out</button>
       </div>
+
+      {error && <div className="toast err">{error}</div>}
 
       <div className="card" style={{ marginBottom: 24 }}>
         <form onSubmit={create} style={{ display: "flex", gap: 10 }}>
