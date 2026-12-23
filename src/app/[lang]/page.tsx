@@ -1,4 +1,5 @@
 import Script from "next/script";
+import { notFound } from "next/navigation";
 import { getStrings, normalizeLang, type Strings } from "@/lib/i18n";
 import { appUrl } from "@/lib/firebase";
 import type { Lang } from "@/lib/types";
@@ -12,7 +13,15 @@ export default async function Landing({
   params: Promise<{ lang: string }>;
 }) {
   const { lang: raw } = await params;
-  const lang: Lang = normalizeLang(raw === "es" ? "es" : raw === "en" ? "en" : null);
+  // Regional tags resolve like everywhere else (normalizeLang):
+  // /es-ES and /ES used to render English because only the exact
+  // strings "es"/"en" were accepted here. Anything whose primary
+  // subtag is not a supported language is a 404, not a duplicate
+  // English landing: /fr, /favicon.ico and every typo'd path used
+  // to render the landing page with a 200.
+  const primary = raw.trim().toLowerCase().split(/[-_]/)[0];
+  if (primary !== "en" && primary !== "es") notFound();
+  const lang: Lang = normalizeLang(raw);
   const s = getStrings(lang);
   const origin = appUrl();
   const demoKey = process.env.NEXT_PUBLIC_DEMO_KEY || "";
