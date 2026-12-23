@@ -77,3 +77,14 @@ test("toISO accepts numeric-string seconds/nanoseconds", () => {
   assert.equal(toISO({ seconds: "not-a-number" }), "");
   assert.equal(toISO({ seconds: "" }), "");
 });
+
+test("toISO rejects impossible calendar dates instead of rolling over", () => {
+  // JS Date rolls 2026-02-30 over to Mar 2, so a hand-edited or
+  // imported published_at silently moved to a different day (and
+  // could cross the future/published boundary).
+  assert.equal(toISO("2026-02-30"), "");
+  assert.equal(toISO("2026-02-29"), ""); // 2026 is not a leap year
+  assert.equal(toISO("2026-04-31T10:00:00Z"), "");
+  assert.equal(toISO("2024-02-29"), "2024-02-29T00:00:00.000Z"); // leap year
+  assert.equal(toISO("2026-01-31"), "2026-01-31T00:00:00.000Z");
+});

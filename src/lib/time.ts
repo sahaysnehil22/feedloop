@@ -15,7 +15,15 @@ export function toISO(v: unknown): string {
     // ("+05:30") sorts lexicographically, not chronologically.
     // Canonicalise to UTC ISO, or "" when unparseable.
     const trimmed = v.trim();
-    return trimmed ? validISO(new Date(trimmed)) : "";
+    if (!trimmed) return "";
+    // JS Date rolls impossible dates over (2026-02-30 -> Mar 2), so
+    // a hand-edited published_at silently moved to another day.
+    // Reject ISO-shaped strings whose calendar day does not exist.
+    const isoDay = /^(\d{4})-(\d{2})-(\d{2})(?=$|[T ])/.exec(trimmed);
+    if (isoDay && !isRealCalendarDay(+isoDay[1], +isoDay[2], +isoDay[3])) {
+      return "";
+    }
+    return validISO(new Date(trimmed));
   }
   if (v instanceof Date) return validISO(v);
   const t = v as {
@@ -79,4 +87,11 @@ export function formatDateTimeLabel(iso: string, locale?: string): string {
   const d = new Date(iso);
   if (!iso || Number.isNaN(d.getTime())) return "";
   return d.toLocaleString(locale);
+}
+
+function isRealCalendarDay(year: number, month: number, day: number): boolean {
+  if (month < 1 || month > 12 || day < 1) return false;
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return day <= daysInMonth[month - 1];
 }
