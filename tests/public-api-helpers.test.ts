@@ -340,3 +340,28 @@ test("checkRateLimit reports seconds until the window resets", () => {
     retryAfterSeconds: 1,
   });
 });
+
+import { clientIp } from "../src/lib/public-api-helpers.ts";
+
+test("clientIp skips empty and unknown forwarded-for entries", () => {
+  // ", 203.0.113.7" and "unknown, 203.0.113.7" both bucketed every
+  // such caller together as "unknown", so one abuser rate-limited
+  // everyone behind the same proxy chain.
+  assert.equal(clientIp(", 203.0.113.7", null), "203.0.113.7");
+  assert.equal(clientIp("unknown, 203.0.113.7", null), "203.0.113.7");
+  assert.equal(clientIp(" 203.0.113.7 , 10.0.0.1", null), "203.0.113.7");
+});
+
+test("clientIp normalises case, brackets and ports into one bucket", () => {
+  assert.equal(clientIp("FE80::1", null), "fe80::1");
+  assert.equal(clientIp("[fe80::1]:443", null), "fe80::1");
+  assert.equal(clientIp("203.0.113.7:51234", null), "203.0.113.7");
+});
+
+test("clientIp prefers x-real-ip and falls back to unknown", () => {
+  assert.equal(clientIp("203.0.113.7", "198.51.100.9"), "198.51.100.9");
+  assert.equal(clientIp(null, " 198.51.100.9 "), "198.51.100.9");
+  assert.equal(clientIp(null, null), "unknown");
+  assert.equal(clientIp("", ""), "unknown");
+  assert.equal(clientIp("unknown", "unknown"), "unknown");
+});

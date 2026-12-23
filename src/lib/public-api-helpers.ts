@@ -300,3 +300,39 @@ export function contentLengthExceeds(
   if (!v || !/^\d+$/.test(v.trim())) return false;
   return Number(v.trim()) > max;
 }
+
+/**
+ * Rate-limit identity for a request, from the proxy headers. The
+ * deployment sits behind a platform proxy (Vercel/Render), which
+ * sets x-real-ip / x-forwarded-for; the first usable forwarded
+ * entry wins. Empty and literal "unknown" entries are skipped
+ * (they bucketed unrelated callers together), and case, brackets
+ * and a port suffix are normalised so one address cannot split
+ * itself across buckets ("FE80::1" vs "[fe80::1]:443").
+ */
+export function clientIp(
+  forwardedFor: string | null | undefined,
+  realIp: string | null | undefined
+): string {
+  const candidates = [
+    ...(realIp ? [realIp] : []),
+    ...(forwardedFor ? forwardedFor.split(",") : []),
+  ];
+  for (const raw of candidates) {
+    const ip = normalizeIp(raw);
+    if (ip) return ip;
+  }
+  return "unknown";
+}
+
+function normalizeIp(raw: string): string {
+  let ip = raw.trim().toLowerCase();
+  if (!ip || ip === "unknown") return "";
+  if (ip.startsWith("[")) {
+    const end = ip.indexOf("]");
+    if (end > 0) ip = ip.slice(1, end);
+  } else if (/^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(ip)) {
+    ip = ip.slice(0, ip.lastIndexOf(":"));
+  }
+  return ip;
+}

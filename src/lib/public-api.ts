@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { normalizeProject } from "@/lib/project";
 import type { Project } from "@/lib/types";
-import { checkRateLimit, type RateBuckets } from "@/lib/public-api-helpers";
+import { checkRateLimit, clientIp, type RateBuckets } from "@/lib/public-api-helpers";
 
 export { cleanStr, contentLengthExceeds, graphemeLength, isJsonContentType, isRecord, isValidEmail, isValidDocId, isValidVoterId, looksSpam, parseVoteAction, similarWords, titleMatchesSimilar } from "@/lib/public-api-helpers";
 
@@ -29,10 +29,14 @@ export function rateLimit(
   max: number,
   windowMs: number
 ): NextResponse | null {
+  const fromHeaders = clientIp(
+    req.headers.get("x-forwarded-for"),
+    req.headers.get("x-real-ip")
+  );
   const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    (req as unknown as { ip?: string }).ip ||
-    "unknown";
+    fromHeaders !== "unknown"
+      ? fromHeaders
+      : (req as unknown as { ip?: string }).ip || "unknown";
   const result = checkRateLimit(buckets, `${name}:${ip}`, max, windowMs);
   if (result.allowed) return null;
   return bad("rate_limited", 429, {
