@@ -7,6 +7,7 @@ import {
   signInWithEmailAndPassword,
 } from "firebase/auth";
 import { firebaseAuth } from "@/lib/firebase";
+import { authErrorMessage } from "@/lib/auth-errors";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -18,18 +19,23 @@ export default function LoginPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    // The disabled button does not stop Enter-key resubmits.
+    if (busy) return;
     setError("");
     setBusy(true);
     try {
       const auth = firebaseAuth();
+      // A pasted email often carries surrounding spaces, which
+      // Firebase rejects as invalid; the password is not trimmed.
+      const trimmedEmail = email.trim();
       if (mode === "in") {
-        await signInWithEmailAndPassword(auth, email, password);
+        await signInWithEmailAndPassword(auth, trimmedEmail, password);
       } else {
-        await createUserWithEmailAndPassword(auth, email, password);
+        await createUserWithEmailAndPassword(auth, trimmedEmail, password);
       }
       router.push("/dashboard");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Sign in failed");
+      setError(authErrorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -60,7 +66,7 @@ export default function LoginPage() {
           </button>
         </form>
         <div className="auth-switch">
-          <button onClick={() => setMode(mode === "in" ? "up" : "in")}>
+          <button onClick={() => { setMode(mode === "in" ? "up" : "in"); setError(""); }}>
             {mode === "in" ? "New here? Create an account" : "Already have an account? Sign in"}
           </button>
         </div>
