@@ -26,3 +26,19 @@ test("Spanish and English dictionaries expose the same keys", () => {
   assert.equal(statusLabel("es", "in_progress"), "En progreso");
   assert.equal(statusLabel("en", "in_progress"), "In progress");
 });
+
+import { firstSearchParam } from "../src/lib/types.ts";
+
+test("normalizeLang survives non-string input from repeated query params", () => {
+  // Next.js hands repeated params (?lang=es&lang=en) over as an
+  // array; v.trim threw and the widget page 500ed.
+  assert.equal(normalizeLang(["es"] as unknown as string), "en");
+  assert.equal(normalizeLang(42 as unknown as string), "en");
+});
+
+test("firstSearchParam takes the first of a repeated query param", () => {
+  assert.equal(firstSearchParam("pk_abc"), "pk_abc");
+  assert.equal(firstSearchParam(["pk_abc", "pk_other"]), "pk_abc");
+  assert.equal(firstSearchParam([]), undefined);
+  assert.equal(firstSearchParam(undefined), undefined);
+});

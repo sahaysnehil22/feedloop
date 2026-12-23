@@ -50,7 +50,21 @@ export const ROADMAP_STATUSES: Status[] = ["planned", "in_progress", "launched"]
  * settings ("es-ES", "es_MX", "ES") resolve to Spanish instead of
  * silently falling back to English. Unknown tags default to English.
  */
-export function normalizeLang(v: string | null | undefined): Lang {
-  const primary = v?.trim().toLowerCase().split(/[-_]/)[0];
+export function normalizeLang(v: unknown): Lang {
+  // Unknown, not just string: Next.js delivers a repeated query
+  // param (?lang=es&lang=en) as an array, and v.trim threw on it.
+  const primary =
+    typeof v === "string" ? v.trim().toLowerCase().split(/[-_]/)[0] : "";
   return primary === "es" ? "es" : "en";
+}
+
+/**
+ * First value of a Next.js search param. Repeated params arrive as
+ * an array despite the usual Record<string, string> typing; taking
+ * the first matches URLSearchParams.get semantics elsewhere.
+ */
+export function firstSearchParam(
+  v: string | string[] | undefined
+): string | undefined {
+  return Array.isArray(v) ? v[0] : v;
 }
