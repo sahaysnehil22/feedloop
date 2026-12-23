@@ -2,27 +2,42 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { normalizeProject } from "@/lib/project";
 import type { Project } from "@/lib/types";
-import { rateLimitBucket, type RateBuckets } from "@/lib/public-api-helpers";
+import { checkRateLimit, type RateBuckets } from "@/lib/public-api-helpers";
 
 export { cleanStr, contentLengthExceeds, graphemeLength, isJsonContentType, isRecord, isValidEmail, isValidDocId, isValidVoterId, looksSpam, parseVoteAction, similarWords, titleMatchesSimilar } from "@/lib/public-api-helpers";
 
-export function json(data: unknown, status = 200) {
-  return NextResponse.json(data, { status });
+export function json(data: unknown, status = 200, headers?: Record<string, string>) {
+  return NextResponse.json(data, { status, headers });
 }
 
-export function bad(message: string, status = 400) {
-  return json({ error: message }, status);
+export function bad(message: string, status = 400, headers?: Record<string, string>) {
+  return json({ error: message }, status, headers);
 }
 
 /* ---------- simple in-memory rate limiting (per server instance) ---------- */
 const buckets: RateBuckets = new Map();
 
-export function rateLimit(req: NextRequest, name: string, max: number, windowMs: number): boolean {
+/**
+ * Null when the request may proceed, otherwise the 429 response.
+ * The response carries Retry-After (seconds until this caller's
+ * window resets) so well-behaved clients back off instead of
+ * hammering a full window.
+ */
+export function rateLimit(
+  req: NextRequest,
+  name: string,
+  max: number,
+  windowMs: number
+): NextResponse | null {
   const ip =
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     (req as unknown as { ip?: string }).ip ||
     "unknown";
-  return rateLimitBucket(buckets, `${name}:${ip}`, max, windowMs);
+  const result = checkRateLimit(buckets, `${name}:${ip}`, max, windowMs);
+  if (result.allowed) return null;
+  return bad("rate_limited", 429, {
+    "Retry-After": String(result.retryAfterSeconds),
+  });
 }
 
 /* ---------- project lookup by public key ---------- */

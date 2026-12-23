@@ -4,7 +4,8 @@ import { compareSuggestions, isDiscarded, publicSuggestion } from "@/lib/public-
 import { bad, cleanStr, contentLengthExceeds, getProject, graphemeLength, isJsonContentType, isRecord, isValidEmail, json, looksSpam, rateLimit } from "@/lib/public-api";
 
 export async function GET(req: NextRequest) {
-  if (!rateLimit(req, "sugg_read", 120, 60_000)) return bad("rate_limited", 429);
+  const limited = rateLimit(req, "sugg_read", 120, 60_000);
+  if (limited) return limited;
   const key = req.nextUrl.searchParams.get("key");
   const project = await getProject(key);
   if (!project) return bad("unknown_project", 404);
@@ -28,7 +29,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (!rateLimit(req, "sugg_write", 10, 60_000)) return bad("rate_limited", 429);
+  const limited = rateLimit(req, "sugg_write", 10, 60_000);
+  if (limited) return limited;
   if (!isJsonContentType(req.headers.get("content-type"))) return bad("bad_content_type", 415);
   if (contentLengthExceeds(req.headers.get("content-length"))) return bad("body_too_large", 413);
   let parsed: unknown;

@@ -318,3 +318,25 @@ test("contentLengthExceeds ignores a missing or malformed header", () => {
   assert.equal(contentLengthExceeds("-5"), false);
   assert.equal(contentLengthExceeds("12.5"), false);
 });
+
+import { checkRateLimit } from "../src/lib/public-api-helpers.ts";
+
+test("checkRateLimit reports seconds until the window resets", () => {
+  const buckets: RateBuckets = new Map();
+  const t0 = 1_000_000;
+  assert.deepEqual(checkRateLimit(buckets, "a", 1, 60_000, t0), {
+    allowed: true,
+    retryAfterSeconds: 0,
+  });
+  // Blocked 1.5s into a 60s window: 58.5s remain, rounded up so a
+  // client honouring Retry-After does not retry into a still-full
+  // window. The 429 responses carried no Retry-After at all.
+  assert.deepEqual(checkRateLimit(buckets, "a", 1, 60_000, t0 + 1_500), {
+    allowed: false,
+    retryAfterSeconds: 59,
+  });
+  assert.deepEqual(checkRateLimit(buckets, "a", 1, 60_000, t0 + 59_999), {
+    allowed: false,
+    retryAfterSeconds: 1,
+  });
+});

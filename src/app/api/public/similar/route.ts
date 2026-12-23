@@ -5,7 +5,8 @@ import { compareSuggestions, isDiscarded, publicSuggestion } from "@/lib/public-
 
 /** Lightweight "similar ideas" lookup for the dedup prompt while typing. */
 export async function GET(req: NextRequest) {
-  if (!rateLimit(req, "similar", 120, 60_000)) return bad("rate_limited", 429);
+  const limited = rateLimit(req, "similar", 120, 60_000);
+  if (limited) return limited;
   const key = req.nextUrl.searchParams.get("key");
   const q = cleanStr(req.nextUrl.searchParams.get("q"), 140);
   const project = await getProject(key);

@@ -34,13 +34,19 @@ export const RATE_BUCKET_MAX = 10_000;
  * under a flood, which is preferable to unbounded memory growth on a
  * long-lived server instance.
  */
-export function rateLimitBucket(
+export interface RateLimitResult {
+  allowed: boolean;
+  /** Seconds until the window resets (0 when allowed), for Retry-After. */
+  retryAfterSeconds: number;
+}
+
+export function checkRateLimit(
   buckets: RateBuckets,
   key: string,
   max: number,
   windowMs: number,
   now: number = Date.now()
-): boolean {
+): RateLimitResult {
   // Sweep at most once per window so a large map does not turn every
   // request into an O(n) scan.
   if (
@@ -62,10 +68,24 @@ export function rateLimitBucket(
   const b = buckets.get(key);
   if (!b || now >= b.reset) {
     buckets.set(key, { count: 1, reset: now + windowMs });
-    return true;
+    return { allowed: true, retryAfterSeconds: 0 };
   }
   b.count += 1;
-  return b.count <= max;
+  if (b.count <= max) return { allowed: true, retryAfterSeconds: 0 };
+  return {
+    allowed: false,
+    retryAfterSeconds: Math.max(1, Math.ceil((b.reset - now) / 1000)),
+  };
+}
+
+export function rateLimitBucket(
+  buckets: RateBuckets,
+  key: string,
+  max: number,
+  windowMs: number,
+  now: number = Date.now()
+): boolean {
+  return checkRateLimit(buckets, key, max, windowMs, now).allowed;
 }
 
 const BANNED = [

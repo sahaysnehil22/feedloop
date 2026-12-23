@@ -3,7 +3,8 @@ import { bad, getProject, json, rateLimit } from "@/lib/public-api";
 
 /** Public widget config for one project key. Cached by the loader. */
 export async function GET(req: NextRequest) {
-  if (!rateLimit(req, "config", 120, 60_000)) return bad("rate_limited", 429);
+  const limited = rateLimit(req, "config", 120, 60_000);
+  if (limited) return limited;
   const key = req.nextUrl.searchParams.get("key");
   const project = await getProject(key);
   if (!project) return bad("unknown_project", 404);

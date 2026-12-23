@@ -4,7 +4,8 @@ import { bad, contentLengthExceeds, getProject, isJsonContentType, isRecord, isV
 import { nextVoteCount } from "@/lib/public-rows";
 
 export async function POST(req: NextRequest) {
-  if (!rateLimit(req, "vote", 60, 60_000)) return bad("rate_limited", 429);
+  const limited = rateLimit(req, "vote", 60, 60_000);
+  if (limited) return limited;
   if (!isJsonContentType(req.headers.get("content-type"))) return bad("bad_content_type", 415);
   if (contentLengthExceeds(req.headers.get("content-length"))) return bad("body_too_large", 413);
   let parsed: unknown;
