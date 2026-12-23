@@ -353,3 +353,13 @@ export function voteDocId(suggestionId: string, voterId: string): string | null 
   const id = `${suggestionId}_${voterId}`;
   return new TextEncoder().encode(id).length <= 1500 ? id : null;
 }
+
+/**
+ * Canonical voter email for storage: trimmed and lowercased, so
+ * "User@Example.com" and "user@example.com" do not become two
+ * close-the-loop recipients for the same person. Validation stays
+ * isValidEmail's job; this only normalises.
+ */
+export function normalizeEmail(v: unknown): string {
+  return typeof v === "string" ? v.trim().toLowerCase() : "";
+}

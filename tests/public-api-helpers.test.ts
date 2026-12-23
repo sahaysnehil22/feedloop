@@ -398,3 +398,15 @@ test("voteDocId rejects ids whose combined length Firestore would throw on", () 
   assert.equal(voteDocId("é".repeat(800), "v_abc12345"), null);
   assert.equal(voteDocId("x".repeat(1400), "v_abc12345"), "x".repeat(1400) + "_v_abc12345");
 });
+
+import { normalizeEmail } from "../src/lib/public-api-helpers.ts";
+
+test("normalizeEmail trims and lowercases for storage", () => {
+  // Stored as typed, "User@Example.com" and "user@example.com" were
+  // two different voter_email values for the same person.
+  assert.equal(normalizeEmail("  User.Name+Tag@Example.COM "), "user.name+tag@example.com");
+  assert.equal(normalizeEmail("user@example.com"), "user@example.com");
+  assert.equal(normalizeEmail(""), "");
+  assert.equal(normalizeEmail(undefined), "");
+  assert.equal(normalizeEmail(42), "");
+});
