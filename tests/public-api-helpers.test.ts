@@ -298,3 +298,23 @@ test("isJsonContentType rejects simple-request media types", () => {
   assert.equal(isJsonContentType(null), false);
   assert.equal(isJsonContentType(undefined), false);
 });
+
+import { contentLengthExceeds, MAX_JSON_BODY_BYTES } from "../src/lib/public-api-helpers.ts";
+
+test("contentLengthExceeds flags declared bodies over the JSON cap", () => {
+  assert.equal(contentLengthExceeds(String(MAX_JSON_BODY_BYTES)), false);
+  assert.equal(contentLengthExceeds(String(MAX_JSON_BODY_BYTES + 1)), true);
+  assert.equal(contentLengthExceeds("999999999"), true);
+});
+
+test("contentLengthExceeds ignores a missing or malformed header", () => {
+  // Chunked requests carry no Content-Length; those still parse (the
+  // field caps apply after), this only rejects honestly-declared
+  // oversized bodies before req.json() buffers them whole.
+  assert.equal(contentLengthExceeds(null), false);
+  assert.equal(contentLengthExceeds(undefined), false);
+  assert.equal(contentLengthExceeds(""), false);
+  assert.equal(contentLengthExceeds("abc"), false);
+  assert.equal(contentLengthExceeds("-5"), false);
+  assert.equal(contentLengthExceeds("12.5"), false);
+});

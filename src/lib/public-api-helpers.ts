@@ -263,3 +263,20 @@ export function isJsonContentType(v: string | null | undefined): boolean {
   const mediaType = v.split(";", 1)[0].trim().toLowerCase();
   return mediaType === "application/json" || /^application\/[a-z0-9!#$&^_.+-]+\+json$/.test(mediaType);
 }
+
+/**
+ * Cap on a declared JSON request body. The largest legitimate body
+ * is a suggestion (140-grapheme title + 2000-grapheme description,
+ * worst case escaped emoji), well under this; without a cap
+ * req.json() buffered a multi-megabyte body whole before cleanStr
+ * ever truncated the fields.
+ */
+export const MAX_JSON_BODY_BYTES = 64 * 1024;
+
+export function contentLengthExceeds(
+  v: string | null | undefined,
+  max: number = MAX_JSON_BODY_BYTES
+): boolean {
+  if (!v || !/^\d+$/.test(v.trim())) return false;
+  return Number(v.trim()) > max;
+}

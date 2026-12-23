@@ -1,11 +1,12 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
-import { bad, getProject, isJsonContentType, isRecord, isValidDocId, isValidVoterId, json, parseVoteAction, rateLimit } from "@/lib/public-api";
+import { bad, contentLengthExceeds, getProject, isJsonContentType, isRecord, isValidDocId, isValidVoterId, json, parseVoteAction, rateLimit } from "@/lib/public-api";
 import { nextVoteCount } from "@/lib/public-rows";
 
 export async function POST(req: NextRequest) {
   if (!rateLimit(req, "vote", 60, 60_000)) return bad("rate_limited", 429);
   if (!isJsonContentType(req.headers.get("content-type"))) return bad("bad_content_type", 415);
+  if (contentLengthExceeds(req.headers.get("content-length"))) return bad("body_too_large", 413);
   let parsed: unknown;
   try {
     parsed = await req.json();
