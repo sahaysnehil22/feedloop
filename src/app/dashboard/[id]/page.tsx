@@ -41,6 +41,7 @@ export default function ProjectDetail() {
   const [tab, setTab] = useState<Tab>("suggestions");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [actionError, setActionError] = useState("");
 
   // changelog form
   const [newsTitle, setNewsTitle] = useState("");
@@ -106,8 +107,12 @@ export default function ProjectDetail() {
   }, [load, router]);
 
   async function setStatus(suggId: string, status: Status) {
-    await updateDoc(doc(firebaseDb(), "suggestions", suggId), { status });
-    setSuggestions((p) => p.map((x) => (x.id === suggId ? { ...x, status } : x)));
+    try {
+      await updateDoc(doc(firebaseDb(), "suggestions", suggId), { status });
+      setSuggestions((p) => p.map((x) => (x.id === suggId ? { ...x, status } : x)));
+    } catch {
+      setActionError("Could not update the status. Check your connection and try again.");
+    }
   }
 
   // Votes and internal notes key off suggestion_id; deleting the
@@ -132,15 +137,20 @@ export default function ProjectDetail() {
 
   async function removeSuggestion(suggId: string) {
     if (!confirm("Delete this suggestion?")) return;
-    await deleteSuggestionChildren([suggId]);
-    await deleteDoc(doc(firebaseDb(), "suggestions", suggId));
-    setSuggestions((p) => p.filter((x) => x.id !== suggId));
+    try {
+      await deleteSuggestionChildren([suggId]);
+      await deleteDoc(doc(firebaseDb(), "suggestions", suggId));
+      setSuggestions((p) => p.filter((x) => x.id !== suggId));
+    } catch {
+      setActionError("Could not delete the suggestion. Check your connection and try again.");
+    }
   }
 
   async function toggleNotes(suggId: string) {
     const open = !openNotes[suggId];
     setOpenNotes((p) => ({ ...p, [suggId]: open }));
     if (open && !notes[suggId]) {
+      try {
       const snap = await getDocs(
         query(collection(firebaseDb(), "internal_notes"), where("suggestion_id", "==", suggId))
       );
@@ -151,6 +161,9 @@ export default function ProjectDetail() {
       // Invalid/missing dates last, not first ("" sorts before every ISO string).
       list.sort((a, b) => compareISOAsc(a.created_at, b.created_at));
       setNotes((p) => ({ ...p, [suggId]: list }));
+      } catch {
+        setActionError("Could not load notes. Check your connection and try again.");
+      }
     }
   }
 
@@ -171,6 +184,8 @@ export default function ProjectDetail() {
       [suggId]: [...(p[suggId] || []), { id: ref.id, suggestion_id: suggId, body, created_at: new Date().toISOString() }],
     }));
     setNoteDrafts((p) => ({ ...p, [suggId]: "" }));
+    } catch {
+      setActionError("Could not add the note. Check your connection and try again.");
     } finally {
       noteInFlight.current.delete(suggId);
     }
@@ -196,6 +211,8 @@ export default function ProjectDetail() {
     ]);
     setNewsTitle(""); setNewsBody(""); setNewsLink("");
     if (newsLink) await setStatus(newsLink, "launched");
+    } catch {
+      setActionError("Could not publish the update. Check your connection and try again.");
     } finally {
       publishInFlight.current = false;
     }
@@ -203,12 +220,17 @@ export default function ProjectDetail() {
 
   async function removeEntry(entryId: string) {
     if (!confirm("Delete this update?")) return;
-    await deleteDoc(doc(firebaseDb(), "changelog_entries", entryId));
-    setEntries((p) => p.filter((x) => x.id !== entryId));
+    try {
+      await deleteDoc(doc(firebaseDb(), "changelog_entries", entryId));
+      setEntries((p) => p.filter((x) => x.id !== entryId));
+    } catch {
+      setActionError("Could not delete the update. Check your connection and try again.");
+    }
   }
 
   async function saveSettings(e: React.FormEvent) {
     e.preventDefault();
+    try {
     await updateDoc(doc(firebaseDb(), "projects", id), {
       name: form.name.trim() || project!.name,
       accent_color: form.accent_color,
@@ -220,10 +242,14 @@ export default function ProjectDetail() {
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
     load().catch(() => {});
+    } catch {
+      setActionError("Could not save settings. Check your connection and try again.");
+    }
   }
 
   async function deleteProject() {
     if (deleteConfirm !== "DELETE") return;
+    try {
     const db = firebaseDb();
     const [sgSnap, neSnap] = await Promise.all([
       getDocs(query(collection(db, "suggestions"), where("project_id", "==", id))),
@@ -241,6 +267,9 @@ export default function ProjectDetail() {
     }
     await deleteDoc(doc(db, "projects", id));
     router.push("/dashboard");
+    } catch {
+      setActionError("Could not delete the project. Check your connection and try again.");
+    }
   }
 
   function moveRoadmap(suggId: string, dir: -1 | 1) {
@@ -285,6 +314,8 @@ export default function ProjectDetail() {
           </button>
         ))}
       </div>
+
+      {actionError && <div className="toast err">{actionError}</div>}
 
       {tab === "suggestions" && (
         <>
