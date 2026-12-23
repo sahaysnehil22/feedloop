@@ -67,6 +67,10 @@ export function checkRateLimit(
   }
   const b = buckets.get(key);
   if (!b || now >= b.reset) {
+    // Delete first: set() on an existing key keeps its old insertion
+    // slot, so a just-refreshed bucket stayed at the front of the
+    // eviction queue and was the next one dropped under IP churn.
+    buckets.delete(key);
     buckets.set(key, { count: 1, reset: now + windowMs });
     return { allowed: true, retryAfterSeconds: 0 };
   }

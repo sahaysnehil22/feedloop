@@ -365,3 +365,20 @@ test("clientIp prefers x-real-ip and falls back to unknown", () => {
   assert.equal(clientIp("", ""), "unknown");
   assert.equal(clientIp("unknown", "unknown"), "unknown");
 });
+
+test("rateLimitBucket eviction spares a just-refreshed bucket", () => {
+  const buckets: RateBuckets = new Map();
+  const t0 = 1_000_000;
+  rateLimitBucket(buckets, "old", 5, 1_000, t0);
+  for (let i = 0; i < RATE_BUCKET_MAX - 1; i++) {
+    rateLimitBucket(buckets, `k${i}`, 5, 1_000, t0 + 900);
+  }
+  // "old" opens a fresh window; Map.set on an existing key keeps its
+  // original insertion slot, so the next new key evicted the bucket
+  // that had just been used instead of a stale one.
+  rateLimitBucket(buckets, "old", 5, 1_000, t0 + 1_001);
+  rateLimitBucket(buckets, "newkey", 5, 1_000, t0 + 1_001);
+  assert.equal(buckets.has("old"), true);
+  assert.equal(buckets.has("newkey"), true);
+  assert.equal(buckets.size, RATE_BUCKET_MAX);
+});
