@@ -410,3 +410,15 @@ test("normalizeEmail trims and lowercases for storage", () => {
   assert.equal(normalizeEmail(undefined), "");
   assert.equal(normalizeEmail(42), "");
 });
+
+test("clientIp rejects non-IP garbage and unifies equivalent forms", () => {
+  // A rotating garbage header value minted a fresh rate-limit bucket
+  // per request; leading-zero IPv4 and zone-id IPv6 forms of one
+  // address split across buckets.
+  assert.equal(clientIp("203.0.113.7", "not-an-ip"), "203.0.113.7");
+  assert.equal(clientIp("garbage", null), "unknown");
+  assert.equal(clientIp("999.1.1.1", null), "unknown");
+  assert.equal(clientIp("203.000.113.007", null), "203.0.113.7");
+  assert.equal(clientIp("fe80::1%eth0", null), "fe80::1");
+  assert.equal(clientIp("::ffff:203.0.113.7", null), "::ffff:203.0.113.7");
+});

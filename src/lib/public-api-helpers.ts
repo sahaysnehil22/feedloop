@@ -338,7 +338,20 @@ function normalizeIp(raw: string): string {
   } else if (/^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(ip)) {
     ip = ip.slice(0, ip.lastIndexOf(":"));
   }
-  return ip;
+  // Only real IP shapes may bucket: a rotating garbage header value
+  // otherwise minted a fresh rate-limit bucket per request, and
+  // equivalent forms (leading-zero IPv4, IPv6 zone id) split one
+  // caller across buckets.
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip);
+  if (v4) {
+    const octets = v4.slice(1).map(Number);
+    return octets.every((o) => o <= 255) ? octets.join(".") : "";
+  }
+  if (ip.includes(":")) {
+    const bare = ip.split("%")[0];
+    return /^[0-9a-f:.]+$/.test(bare) && bare.includes(":") ? bare : "";
+  }
+  return "";
 }
 
 /**
