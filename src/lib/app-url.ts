@@ -14,7 +14,10 @@
 const FALLBACK = "http://localhost:3000";
 
 export function normalizeAppUrl(raw: string | undefined): string {
-  const trimmed = (raw ?? "").trim();
+  // Protocol-relative "//host" pasted from a snippet: strip the
+  // slashes so the schemeless repair below picks the right scheme
+  // (https:////localhost:3000 parsed as https on localhost).
+  const trimmed = (raw ?? "").trim().replace(/^\/\//, "");
   if (!trimmed) return FALLBACK;
   const withScheme = /^[a-z][a-z0-9+.-]*:(?![0-9])/i.test(trimmed)
     ? trimmed

@@ -42,3 +42,14 @@ test("normalizeAppUrl treats schemeless loopback IPs as local http", () => {
   assert.equal(normalizeAppUrl("127.0.0.1.evil.example"), "https://127.0.0.1.evil.example");
   assert.equal(normalizeAppUrl("localhost.evil.example"), "https://localhost.evil.example");
 });
+
+test("normalizeAppUrl repairs protocol-relative and dotted-host values", () => {
+  // "//feedloop.example" is a protocol-relative URL an operator may
+  // paste; prepending https:// made it https:////feedloop.example,
+  // which URL parses as host "feedloop.example" only by luck of
+  // slash collapsing. A dotted host with a path containing a colon
+  // was misread as a scheme ("example.com:" is not a scheme).
+  assert.equal(normalizeAppUrl("//feedloop.example"), "https://feedloop.example");
+  assert.equal(normalizeAppUrl("//localhost:3000"), "http://localhost:3000");
+  assert.equal(normalizeAppUrl("feedloop.example/app"), "https://feedloop.example/app");
+});
