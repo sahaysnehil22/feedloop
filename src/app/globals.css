@@ -239,7 +239,7 @@ label.lbl { display: block; font-size: 12.5px; font-weight: 600; font-family: va
 .fab-new:hover { border-color: var(--ink); color: var(--ink); }
 .form-card { border: 1px solid var(--line); border-radius: 10px; padding: 13px; margin-bottom: 12px; background: var(--bg-soft); }
 .similar-box { margin: 10px 0; font-size: 13px; }
-.similar-box .sugg { margin-bottom: 8px; cursor: pointer; }
+.similar-box .sugg { margin-bottom: 8px; cursor: pointer; width: 100%; text-align: left; font: inherit; color: inherit; }
 .similar-box .sugg:hover { border-color: var(--ink); }
 .toast { background: #052e16; color: #bbf7d0; border-radius: 8px; padding: 10px 14px; font-size: 13px; margin-bottom: 12px; font-weight: 500; }
 .toast.err { background: #450a0a; color: #fecaca; }

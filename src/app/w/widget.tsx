@@ -201,7 +201,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
     return (
       <div className="widget-shell" data-theme={cfg.theme}>
         <div className="widget-body">
-          <div className="toast err">{s["widget.broken"]}</div>
+          <div className="toast err" role="alert">{s["widget.broken"]}</div>
         </div>
       </div>
     );
@@ -226,7 +226,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
       </div>
 
       <div className="widget-body">
-        {toast && <div className={`toast ${toast.err ? "err" : ""}`}>{toast.msg}</div>}
+        {toast && <div className={`toast ${toast.err ? "err" : ""}`} role={toast.err ? "alert" : "status"}>{toast.msg}</div>}
 
         {tab === "board" && (
           <>
@@ -234,6 +234,8 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
               <input
                 className="input"
                 placeholder={s["widget.search"]}
+                aria-label={s["widget.search"]}
+                type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -256,7 +258,8 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
                   <div className="similar-box">
                     <div style={{ marginBottom: 6, color: "var(--ink-soft)" }}>{s["widget.similar"]}</div>
                     {similar.map((x) => (
-                      <div
+                      <button
+                        type="button"
                         className="sugg"
                         key={x.id}
                         onClick={() => {
@@ -269,7 +272,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
                       >
                         <h4>{x.title}</h4>
                         <span className="status-tag">{x.votes} {s["widget.votes"]}</span>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -312,6 +315,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
                     className={`vote-btn ${voted[x.id] ? "on" : ""}`}
                     onClick={() => toggleVote(x)}
                     aria-label={voted[x.id] ? s["widget.voted"] : s["widget.vote"]}
+                    aria-pressed={!!voted[x.id]}
                     style={voted[x.id] ? { background: cfg.accent_color, borderColor: cfg.accent_color } : undefined}
                   >
                     <span className="c">{x.votes}</span>
