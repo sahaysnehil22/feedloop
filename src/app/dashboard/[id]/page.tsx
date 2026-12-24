@@ -210,12 +210,16 @@ export default function ProjectDetail() {
       ...p,
     ]);
     setNewsTitle(""); setNewsBody(""); setNewsLink("");
-    if (newsLink) await setStatus(newsLink, "launched");
     } catch {
       setActionError("Could not publish the update. Check your connection and try again.");
+      return;
     } finally {
       publishInFlight.current = false;
     }
+    // The update is published at this point; a failed status flip
+    // must not report "could not publish" (that invited a duplicate
+    // publish on retry). setStatus surfaces its own error.
+    if (newsLink) await setStatus(newsLink, "launched");
   }
 
   async function removeEntry(entryId: string) {
