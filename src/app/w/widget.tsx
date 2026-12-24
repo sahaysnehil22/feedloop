@@ -45,6 +45,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
   const similarSeq = useRef(0);
   const voteInFlight = useRef<Set<string>>(new Set());
   const submitInFlight = useRef(false);
+  const honeypotRef = useRef<HTMLInputElement>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const load = useCallback(async () => {
@@ -170,7 +171,9 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
           title: title.trim(),
           description: desc.trim(),
           email: email.trim(),
-          company_website: "",
+          // Actually send the honeypot value: it was hardcoded "",
+          // so a bot filling the hidden field was never trapped.
+          company_website: honeypotRef.current?.value ?? "",
         }),
       });
       const payload: unknown = await r.json().catch(() => null);
@@ -286,7 +289,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
                   onChange={(e) => setEmail(e.target.value)}
                   type="email"
                 />
-                <input type="text" name="company_website" style={{ display: "none" }} tabIndex={-1} autoComplete="off" />
+                <input ref={honeypotRef} type="text" name="company_website" style={{ display: "none" }} tabIndex={-1} autoComplete="off" aria-hidden="true" />
                 <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
                   <button type="submit" className="btn btn-accent btn-sm" style={{ flex: 1 }} disabled={submitting}>
                     {s["widget.submit"]}
