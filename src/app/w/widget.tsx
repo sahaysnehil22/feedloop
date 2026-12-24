@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getStrings, statusLabel, t } from "@/lib/i18n";
 import { ROADMAP_STATUSES, type ChangelogEntry, type Suggestion } from "@/lib/types";
 import { isValidVoterId, makeVoterId } from "@/lib/voter";
+import { graphemeLength } from "@/lib/public-api-helpers";
 import { applyVoteDelta, confirmedVoteCount, countUnread, formatEntryDate, matchesSearch, normalizeWidgetCfg, parseEntries, parseSeenAt, parseSimilar, parseSuggestions, parseVoted, sectionJson, submitSucceeded } from "@/lib/widget-state";
 
 type Cfg = import("@/lib/widget-state").WidgetCfg;
@@ -291,10 +292,11 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   type="email"
+                  maxLength={254}
                 />
                 <input ref={honeypotRef} type="text" name="company_website" style={{ display: "none" }} tabIndex={-1} autoComplete="off" aria-hidden="true" />
                 <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-                  <button type="submit" className="btn btn-accent btn-sm" style={{ flex: 1 }} disabled={submitting}>
+                  <button type="submit" className="btn btn-accent btn-sm" style={{ flex: 1 }} disabled={submitting || graphemeLength(title.trim()) < 3}>
                     {s["widget.submit"]}
                   </button>
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowForm(false)}>
