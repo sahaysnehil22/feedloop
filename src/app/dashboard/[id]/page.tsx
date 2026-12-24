@@ -355,6 +355,7 @@ export default function ProjectDetail() {
                       <input
                         className="input"
                         placeholder="Write a private note for your team…"
+                        maxLength={2000}
                         value={noteDrafts[sg.id] || ""}
                         onChange={(e) => setNoteDrafts((p) => ({ ...p, [sg.id]: e.target.value }))}
                         onKeyDown={(e) => { if (e.key === "Enter") addNote(sg.id); }}
@@ -379,8 +380,8 @@ export default function ProjectDetail() {
                   <h4>{sg.title}</h4>
                   <div style={{ fontSize: 12, color: "var(--ink-faint)" }}>{sg.votes} votes</div>
                   <div className="mv">
-                    <button className="mini-btn" onClick={() => moveRoadmap(sg.id, -1)}>←</button>
-                    <button className="mini-btn" onClick={() => moveRoadmap(sg.id, 1)}>→</button>
+                    <button className="mini-btn" aria-label={`Move ${sg.title} to previous roadmap stage`} onClick={() => moveRoadmap(sg.id, -1)}>←</button>
+                    <button className="mini-btn" aria-label={`Move ${sg.title} to next roadmap stage`} onClick={() => moveRoadmap(sg.id, 1)}>→</button>
                   </div>
                 </div>
               ))}
@@ -396,7 +397,7 @@ export default function ProjectDetail() {
             <form onSubmit={publishNews}>
               <input className="input" placeholder="What shipped?" value={newsTitle} onChange={(e) => setNewsTitle(e.target.value)} maxLength={140} />
               <div style={{ height: 10 }} />
-              <textarea className="textarea" placeholder="Tell the story…" value={newsBody} onChange={(e) => setNewsBody(e.target.value)} />
+              <textarea className="textarea" placeholder="Tell the story…" value={newsBody} onChange={(e) => setNewsBody(e.target.value)} maxLength={5000} />
               <div style={{ height: 10 }} />
               <select className="select" value={newsLink} onChange={(e) => setNewsLink(e.target.value)}>
                 <option value="">No suggestion — standalone update</option>
