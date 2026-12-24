@@ -113,3 +113,12 @@ test("canLinkToChangelog allows unlaunched suggestions, not discarded", () => {
   assert.equal(canLinkToChangelog("launched"), true);
   assert.equal(canLinkToChangelog("discarded"), false);
 });
+
+test("public rows cap hand-edited oversized text at form limits", () => {
+  const s = publicSuggestion("s1", { title: "x".repeat(500), description: "y".repeat(5000), status: "open", votes: 1 });
+  assert.equal([...s.title].length, 140);
+  assert.equal([...s.description].length, 2000);
+  const e = publicChangelogEntry("e1", { title: "x".repeat(500), body: "y".repeat(9000) });
+  assert.equal([...e.title].length, 140);
+  assert.equal([...e.body].length, 5000);
+});

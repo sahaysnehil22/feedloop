@@ -9,6 +9,7 @@
  * ordering undefined. Pure and Firebase-free so it is unit-testable.
  */
 import { toISO } from "./time.ts";
+import { cleanStr } from "./public-api-helpers.ts";
 import { STATUSES, type Status } from "./types.ts";
 
 export interface PublicSuggestion {
@@ -29,6 +30,14 @@ export interface PublicChangelogEntry {
 
 function text(v: unknown): string {
   return typeof v === "string" ? v : "";
+}
+
+// Cap at the same limits the forms/API enforce (title 140,
+// description 2000, changelog body 5000 graphemes): a hand-edited
+// document with a megabyte title was served whole to every widget
+// visitor and rendered as a page-breaking card.
+function cappedText(v: unknown, max: number): string {
+  return cleanStr(text(v), max);
 }
 
 export function normalizeVotes(v: unknown): number {
@@ -67,8 +76,8 @@ export function publicSuggestion(
 ): PublicSuggestion {
   return {
     id,
-    title: text(data.title),
-    description: text(data.description),
+    title: cappedText(data.title, 140),
+    description: cappedText(data.description, 2000),
     status: normalizeStatus(data.status),
     votes: normalizeVotes(data.votes),
     created_at: toISO(data.created_at),
@@ -81,8 +90,8 @@ export function publicChangelogEntry(
 ): PublicChangelogEntry {
   return {
     id,
-    title: text(data.title),
-    body: text(data.body),
+    title: cappedText(data.title, 140),
+    body: cappedText(data.body, 5000),
     published_at: toISO(data.published_at),
   };
 }
