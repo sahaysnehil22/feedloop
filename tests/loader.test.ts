@@ -37,7 +37,7 @@ function runLoader(opts: {
   existingPillKey?: string;
 }) {
   const appended: El[] = [];
-  const docListeners: Record<string, () => void> = {};
+  const docListeners: Record<string, (e?: unknown) => void> = {};
   const created: El[] = [];
   const fetches: string[] = [];
   const script = makeEl();
@@ -56,7 +56,7 @@ function runLoader(opts: {
     querySelector: () => null,
     querySelectorAll: () => existing,
     createElement: () => { const el = makeEl(); created.push(el); return el; },
-    addEventListener: (k: string, fn: () => void) => { docListeners[k] = fn; },
+    addEventListener: (k: string, fn: (e?: unknown) => void) => { docListeners[k] = fn; },
   };
   const sandbox = {
     document: documentStub,
@@ -181,3 +181,15 @@ test("loader pill text stays readable on a light accent", () => {
   assert.match(dark.appended[0].style.cssText, /background:#111111;color:#fff;/);
 });
 
+
+test("loader pill exposes expanded state and Escape returns focus", () => {
+  const { appended, docListeners } = runLoader({});
+  const pill = appended[0] as El & { focused?: boolean; focus?: () => void };
+  pill.focus = () => { pill.focused = true; };
+  assert.equal(pill.attrs["aria-expanded"], "false");
+  pill.listeners["click"]();
+  assert.equal(pill.attrs["aria-expanded"], "true");
+  docListeners["keydown"]({ key: "Escape" });
+  assert.equal(pill.attrs["aria-expanded"], "false");
+  assert.equal(pill.focused, true);
+});

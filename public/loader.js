@@ -135,6 +135,7 @@
   pill.type = "button";
   pill.setAttribute("data-feedloop-pill", key);
   pill.setAttribute("aria-label", ARIA[cfg.language] || ARIA.en);
+  pill.setAttribute("aria-expanded", "false");
   pill.style.cssText =
     "position:fixed;bottom:" + (20 + stackOffset) + "px;" + side + ":20px;z-index:2147483000;" +
     "display:flex;align-items:center;gap:8px;height:38px;padding:0 18px;" +
@@ -207,6 +208,7 @@
 
   function toggle() {
     open = !open;
+    pill.setAttribute("aria-expanded", open ? "true" : "false");
     if (open && !frame) {
       if (!document.body) return;
       frame = buildFrame(cfg);
@@ -241,6 +243,11 @@
 
   // Close the panel with Escape.
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && open) toggle();
+    if (e.key === "Escape" && open) {
+      toggle();
+      // Focus was inside the frame; without this it falls to <body>
+      // and keyboard users lose their place on the host page.
+      if (pill.focus) pill.focus();
+    }
   });
 })();
