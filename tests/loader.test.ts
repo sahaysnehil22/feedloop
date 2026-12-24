@@ -168,3 +168,16 @@ test("loader trims a whitespace-padded key from the snippet", () => {
   assert.match(fetches[0], /key=pk_0123456789abcdef$/);
 });
 
+
+test("loader pill text stays readable on a light accent", () => {
+  const cache = JSON.stringify({
+    at: Date.now(),
+    cfg: { accent_color: "#ffeb00", theme: "light", language: "en" },
+  });
+  const { appended } = runLoader({ cache });
+  // White text on yellow is unreadable; light accents get dark text.
+  assert.match(appended[0].style.cssText, /background:#ffeb00;color:#111111;/);
+  const dark = runLoader({});
+  assert.match(dark.appended[0].style.cssText, /background:#111111;color:#fff;/);
+});
+

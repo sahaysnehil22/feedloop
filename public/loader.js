@@ -119,6 +119,18 @@
     })
     .catch(function () {});
 
+  // White pill text is unreadable on a light accent (yellow/white
+  // brand colours); pick dark text by relative luminance.
+  function pillTextColor(accent) {
+    var hex = accent.replace("#", "");
+    if (hex.length === 3) hex = hex.split("").map(function (c) { return c + c; }).join("");
+    var r = parseInt(hex.slice(0, 2), 16) / 255;
+    var g = parseInt(hex.slice(2, 4), 16) / 255;
+    var b = parseInt(hex.slice(4, 6), 16) / 255;
+    var lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    return lum > 0.6 ? "#111111" : "#fff";
+  }
+
   var pill = document.createElement("button");
   pill.type = "button";
   pill.setAttribute("data-feedloop-pill", key);
@@ -127,7 +139,7 @@
     "position:fixed;bottom:" + (20 + stackOffset) + "px;" + side + ":20px;z-index:2147483000;" +
     "display:flex;align-items:center;gap:8px;height:38px;padding:0 18px;" +
     "border:none;border-radius:999px;cursor:pointer;" +
-    "background:" + cfg.accent_color + ";color:#fff;" +
+    "background:" + cfg.accent_color + ";color:" + pillTextColor(cfg.accent_color) + ";" +
     "font-family:ui-sans-serif,system-ui,sans-serif;font-size:12px;font-weight:700;" +
     "letter-spacing:1.4px;text-transform:uppercase;" +
     "box-shadow:0 4px 18px rgba(0,0,0,.22);transition:transform .16s ease;";
@@ -178,6 +190,7 @@
     cfg = c;
     side = c.widget_position === "bottom-left" ? "left" : "right";
     pill.style.background = c.accent_color || defaults.accent_color;
+    pill.style.color = pillTextColor(c.accent_color || defaults.accent_color);
     pill.style.left = side === "left" ? "20px" : "auto";
     pill.style.right = side === "right" ? "20px" : "auto";
     pill.setAttribute("aria-label", ARIA[c.language] || ARIA.en);
