@@ -120,7 +120,14 @@ export function looksSpam(text: string): boolean {
   // sailed past the https?:// check. A longer suggestion that merely
   // mentions a link (a docs URL in a real request) still passes.
   if (/(?:https?:\/\/|(?<![a-z0-9])www\.[a-z0-9-]+\.[a-z]{2,})/.test(t) && t.length < 60) return true;
-  return BANNED_RES.some((re) => re.test(t));
+  // Leetspeak is the same banned term with digits swapped in
+  // ("v1agra", "c@sino", "free m0ney"); check a de-leeted copy too.
+  // Only the banned-term check uses it, so "2fa" / "mp3" in a real
+  // suggestion are unaffected unless they spell a banned word.
+  const deLeeted = t.replace(/[013457@$]/g, (c) =>
+    ({ "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", $: "s" })[c] ?? c
+  );
+  return BANNED_RES.some((re) => re.test(t) || re.test(deLeeted));
 }
 
 /**

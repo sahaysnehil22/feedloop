@@ -422,3 +422,12 @@ test("clientIp rejects non-IP garbage and unifies equivalent forms", () => {
   assert.equal(clientIp("fe80::1%eth0", null), "fe80::1");
   assert.equal(clientIp("::ffff:203.0.113.7", null), "::ffff:203.0.113.7");
 });
+
+test("looksSpam sees through leetspeak banned terms", () => {
+  assert.equal(looksSpam("cheap v1agra here"), true);
+  assert.equal(looksSpam("best c@sino bonuses"), true);
+  assert.equal(looksSpam("free m0ney now"), true);
+  // Digits inside ordinary words are not leetspeak spam.
+  assert.equal(looksSpam("Add 2fa login and oauth2 support"), false);
+  assert.equal(looksSpam("Export to mp3 and h264"), false);
+});
