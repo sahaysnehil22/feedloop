@@ -339,7 +339,7 @@ export default function ProjectDetail() {
                     ))}
                   </select>
                   <button className="mini-btn" onClick={() => toggleNotes(sg.id)}>
-                    Notes ({(notes[sg.id] || []).length})
+                    {notes[sg.id] ? `Notes (${notes[sg.id].length})` : "Notes"}
                   </button>
                   <button className="mini-btn danger" onClick={() => removeSuggestion(sg.id)}>Delete</button>
                 </div>
