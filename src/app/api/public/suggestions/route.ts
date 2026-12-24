@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { compareSuggestions, isDiscarded, publicSuggestion } from "@/lib/public-rows";
-import { bad, cleanStr, contentLengthExceeds, getProjectSafe, graphemeLength, isJsonContentType, isRecord, isValidEmail, json, looksSpam, normalizeEmail, rateLimit } from "@/lib/public-api";
+import { bad, cleanStr, cleanTitle, contentLengthExceeds, getProjectSafe, graphemeLength, isJsonContentType, isRecord, isValidEmail, json, looksSpam, normalizeEmail, rateLimit } from "@/lib/public-api";
 
 export async function GET(req: NextRequest) {
   const limited = rateLimit(req, "sugg_read", 120, 60_000);
@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
   const project = lookup.project;
   if (!project) return bad("unknown_project", 404);
 
-  const title = cleanStr(body.title, 140);
+  const title = cleanTitle(body.title, 140);
   const description = cleanStr(body.description, 2000);
   // Never truncate an email into a different address: validate the
   // full value or reject it.

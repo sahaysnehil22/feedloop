@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   cleanStr,
+  cleanTitle,
   looksSpam,
   rateLimitBucket,
   RATE_BUCKET_MAX,
@@ -430,4 +431,12 @@ test("looksSpam sees through leetspeak banned terms", () => {
   // Digits inside ordinary words are not leetspeak spam.
   assert.equal(looksSpam("Add 2fa login and oauth2 support"), false);
   assert.equal(looksSpam("Export to mp3 and h264"), false);
+});
+
+test("cleanTitle collapses embedded newlines and tabs to one line", () => {
+  // cleanStr keeps \n/\t for descriptions; a title carrying them
+  // rendered as a multi-line card and broke similar-title matching.
+  assert.equal(cleanTitle("dark\nmode\t please", 140), "dark mode please");
+  assert.equal(cleanTitle("  spaced   out  ", 140), "spaced out");
+  assert.equal(cleanTitle(undefined, 140), "");
 });

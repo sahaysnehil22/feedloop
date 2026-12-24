@@ -165,6 +165,16 @@ export function cleanStr(v: unknown, max: number): string {
 }
 
 /**
+ * One-line title: cleanStr plus whitespace collapsing. Titles are
+ * rendered as single-line cards and matched against similar ideas,
+ * so an embedded newline/tab (paste from a doc) must not survive;
+ * descriptions keep their line breaks via cleanStr.
+ */
+export function cleanTitle(v: unknown, max: number): string {
+  return cleanStr(typeof v === "string" ? v.replace(/\s+/g, " ") : v, max);
+}
+
+/**
  * Visible character count, consistent with cleanStr's cap. The
  * suggestion title minimum used String.length (UTF-16 units), so a
  * two-emoji title measured 4 and passed the minimum of 3.
