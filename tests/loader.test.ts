@@ -156,3 +156,15 @@ test("loader stacks a second project's pill above the first", () => {
   const single = runLoader({});
   assert.match(single.appended[0].style.cssText, /bottom:20px;/);
 });
+
+test("loader trims a whitespace-padded key from the snippet", () => {
+  // A key pasted with surrounding spaces failed the server key
+  // pattern, so the board showed "broken" for a correct snippet.
+  const { appended, fetches } = runLoader({
+    attrs: { "data-feedloop-key": "  pk_0123456789abcdef  " },
+  });
+  assert.equal(appended.length, 1);
+  assert.equal(appended[0].attrs["data-feedloop-pill"], "pk_0123456789abcdef");
+  assert.match(fetches[0], /key=pk_0123456789abcdef$/);
+});
+

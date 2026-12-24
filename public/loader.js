@@ -4,7 +4,9 @@
   "use strict";
   var script = document.currentScript || document.querySelector('script[data-feedloop-key]');
   if (!script) return;
-  var key = script.getAttribute("data-feedloop-key");
+  // Trim: a key pasted with surrounding spaces failed the server
+  // key pattern and the board showed "broken" for a good snippet.
+  var key = (script.getAttribute("data-feedloop-key") || "").trim();
   if (!key) {
     console.warn("[feedloop] Missing data-feedloop-key attribute.");
     return;
