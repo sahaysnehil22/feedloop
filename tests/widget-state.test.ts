@@ -260,3 +260,9 @@ test("parseVoted drops prototype-polluting keys", () => {
     { "real-id": true }
   );
 });
+
+test("normalizeWidgetCfg caps the project name on grapheme boundaries", () => {
+  const cfg = normalizeWidgetCfg({ name: "a".repeat(79) + "👨‍👩‍👧‍👦" + "overflow" });
+  assert.equal(cfg.name.endsWith("👨‍👩‍👧‍👦"), true);
+  assert.equal(cfg.name.isWellFormed(), true);
+});

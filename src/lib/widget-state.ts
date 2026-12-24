@@ -259,7 +259,13 @@ export function normalizeWidgetCfg(raw: unknown): WidgetCfg {
     theme: r.theme === "dark" ? "dark" : "light",
     language: normalizeLang(typeof r.language === "string" ? r.language : null),
     hide_badge: r.hide_badge === true,
-    name: typeof r.name === "string" && r.name.trim() ? r.name.trim().slice(0, 80) : "Feedback",
+    // Grapheme cap, not slice(0, 80): UTF-16 slicing cut an emoji
+    // at the boundary into a lone surrogate in the widget header
+    // (project.ts already caps this way server-side).
+    name:
+      typeof r.name === "string" && r.name.trim()
+        ? capGraphemes(r.name.trim(), 80)
+        : "Feedback",
   };
 }
 
@@ -273,4 +279,12 @@ export function submitSucceeded(ok: boolean, payload: unknown): boolean {
   if (!ok) return false;
   if (typeof payload !== "object" || payload === null) return false;
   return !(payload as Record<string, unknown>).error;
+}
+
+function capGraphemes(text: string, max: number): string {
+  const Segmenter = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter;
+  const parts = Segmenter
+    ? Array.from(new Segmenter(undefined, { granularity: "grapheme" }).segment(text), (x) => x.segment)
+    : Array.from(text);
+  return parts.slice(0, max).join("");
 }
