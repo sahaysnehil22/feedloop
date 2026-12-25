@@ -8,9 +8,9 @@
  * votes value made the sort comparator return NaN, which leaves
  * ordering undefined. Pure and Firebase-free so it is unit-testable.
  */
-import { toISO } from "./time.ts";
+import { compareISOAsc, toISO } from "./time.ts";
 import { cleanStr } from "./public-api-helpers.ts";
-import { STATUSES, type Status } from "./types.ts";
+import { STATUSES, type InternalNote, type Status } from "./types.ts";
 
 export interface PublicSuggestion {
   id: string;
@@ -146,4 +146,41 @@ export function isPublished(entry: PublicChangelogEntry, now: number = Date.now(
  */
 export function canLinkToChangelog(status: Status): boolean {
   return status !== "discarded";
+}
+
+/**
+ * One internal note from a raw Firestore document, capped like the
+ * note form (2000 graphemes): a hand-edited megabyte body rendered
+ * whole in the dashboard notes box.
+ */
+export function publicNote(
+  id: string,
+  suggestionId: string,
+  data: Record<string, unknown>
+): InternalNote {
+  return {
+    id,
+    suggestion_id: suggestionId,
+    body: cappedText(data.body, 2000),
+    created_at: toISO(data.created_at),
+  };
+}
+
+/**
+ * Fetched notes merged with any added locally while the fetch was
+ * in flight, oldest first. Replacing the list with the fetch
+ * result dropped a just-added note; keeping only the local list
+ * hid every existing note behind a count of one.
+ */
+export function mergeNotes(
+  fetched: InternalNote[],
+  local: InternalNote[] | undefined
+): InternalNote[] {
+  const byId = new Map<string, InternalNote>();
+  for (const n of fetched) byId.set(n.id, n);
+  for (const n of local ?? []) if (!byId.has(n.id)) byId.set(n.id, n);
+  return [...byId.values()].sort((a, b) => {
+    const byDate = compareISOAsc(a.created_at, b.created_at);
+    return byDate !== 0 ? byDate : a.id.localeCompare(b.id);
+  });
 }

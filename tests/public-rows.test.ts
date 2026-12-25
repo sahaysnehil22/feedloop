@@ -136,3 +136,26 @@ test("status normalisation tolerates hand-edited case and padding", () => {
   assert.equal(isDiscarded({ status: " discarded " }), true);
   assert.equal(isDiscarded({ status: "open" }), false);
 });
+
+import { mergeNotes, publicNote } from "../src/lib/public-rows.ts";
+
+test("publicNote caps hand-edited bodies and mergeNotes keeps local adds", () => {
+  // A megabyte hand-edited note body rendered whole in the
+  // dashboard; adding a note while the list was still loading
+  // created a one-item list, so existing notes never appeared
+  // (or the fetch landed after and the new note vanished).
+  const note = publicNote("n1", "s1", { body: "x".repeat(5000), created_at: "2026-01-01T00:00:00Z" });
+  assert.equal(note.body.length, 2000);
+  assert.equal(note.suggestion_id, "s1");
+  assert.equal(publicNote("n2", "s1", { body: 42 }).body, "");
+  const fetched = [
+    { id: "a", suggestion_id: "s1", body: "old", created_at: "2026-01-01T00:00:00.000Z" },
+    { id: "b", suggestion_id: "s1", body: "older", created_at: "2025-12-31T00:00:00.000Z" },
+  ];
+  const local = [
+    { id: "c", suggestion_id: "s1", body: "just added", created_at: "2026-01-02T00:00:00.000Z" },
+    { id: "a", suggestion_id: "s1", body: "old", created_at: "2026-01-01T00:00:00.000Z" },
+  ];
+  assert.deepEqual(mergeNotes(fetched, local).map((n) => n.id), ["b", "a", "c"]);
+  assert.deepEqual(mergeNotes(fetched, undefined).map((n) => n.id), ["b", "a"]);
+});

@@ -15,11 +15,11 @@ import {
   where,
   writeBatch,
 } from "firebase/firestore";
-import { firebaseAuth, firebaseDb, appUrl, toISO } from "@/lib/firebase";
-import { compareISOAsc, formatDateLabel, formatDateTimeLabel } from "@/lib/time";
+import { firebaseAuth, firebaseDb, appUrl } from "@/lib/firebase";
+import { formatDateLabel, formatDateTimeLabel } from "@/lib/time";
 import { installSnippet, normalizeProject } from "@/lib/project";
 import { chunked, FIRESTORE_BATCH_LIMIT, FIRESTORE_IN_LIMIT } from "@/lib/batch";
-import { canLinkToChangelog, compareChangelog, compareSuggestions, publicChangelogEntry, publicSuggestion } from "@/lib/public-rows";
+import { canLinkToChangelog, compareChangelog, compareSuggestions, mergeNotes, publicChangelogEntry, publicNote, publicSuggestion } from "@/lib/public-rows";
 import { ROADMAP_STATUSES, STATUSES, type ChangelogEntry, type InternalNote, type Project, type Status, type Suggestion } from "@/lib/types";
 
 type Tab = "suggestions" | "roadmap" | "changelog" | "settings";
@@ -53,6 +53,7 @@ export default function ProjectDetail() {
   const [saved, setSaved] = useState(false);
   const publishInFlight = useRef(false);
   const noteInFlight = useRef<Set<string>>(new Set());
+  const notesLoaded = useRef<Set<string>>(new Set());
   const [deleteConfirm, setDeleteConfirm] = useState("");
 
   const load = useCallback(async () => {
@@ -149,18 +150,17 @@ export default function ProjectDetail() {
   async function toggleNotes(suggId: string) {
     const open = !openNotes[suggId];
     setOpenNotes((p) => ({ ...p, [suggId]: open }));
-    if (open && !notes[suggId]) {
+    // Loaded flag, not list presence: adding a note while the
+    // fetch is in flight creates a local list, which used to count
+    // as "loaded" and hide every existing note behind a count of 1.
+    if (open && !notesLoaded.current.has(suggId)) {
       try {
       const snap = await getDocs(
         query(collection(firebaseDb(), "internal_notes"), where("suggestion_id", "==", suggId))
       );
-      const list: InternalNote[] = snap.docs.map((d) => {
-        const data = d.data();
-        return { id: d.id, suggestion_id: suggId, body: typeof data.body === "string" ? data.body : "", created_at: toISO(data.created_at) };
-      });
-      // Invalid/missing dates last, not first ("" sorts before every ISO string).
-      list.sort((a, b) => compareISOAsc(a.created_at, b.created_at));
-      setNotes((p) => ({ ...p, [suggId]: list }));
+      const list: InternalNote[] = snap.docs.map((d) => publicNote(d.id, suggId, d.data()));
+      notesLoaded.current.add(suggId);
+      setNotes((p) => ({ ...p, [suggId]: mergeNotes(list, p[suggId]) }));
       } catch {
         setActionError("Could not load notes. Check your connection and try again.");
       }
@@ -339,7 +339,7 @@ export default function ProjectDetail() {
                     ))}
                   </select>
                   <button className="mini-btn" onClick={() => toggleNotes(sg.id)}>
-                    {notes[sg.id] ? `Notes (${notes[sg.id].length})` : "Notes"}
+                    {notesLoaded.current.has(sg.id) && notes[sg.id] ? `Notes (${notes[sg.id].length})` : "Notes"}
                   </button>
                   <button className="mini-btn danger" onClick={() => removeSuggestion(sg.id)}>Delete</button>
                 </div>
