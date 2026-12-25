@@ -193,3 +193,21 @@ test("loader pill exposes expanded state and Escape returns focus", () => {
   assert.equal(pill.attrs["aria-expanded"], "false");
   assert.equal(pill.focused, true);
 });
+
+test("loader panel can be reopened after closing", () => {
+  const { appended } = runLoader({});
+  const pill = appended[0];
+  pill.listeners["click"]();
+  const frame = appended[1];
+  assert.equal(frame.style.opacity, "1");
+  assert.equal(frame.style.pointerEvents, "auto");
+  pill.listeners["click"]();
+  assert.equal(frame.style.opacity, "0");
+  assert.equal(frame.style.pointerEvents, "none");
+  // Reopening an existing frame took the hide branch: aria-expanded
+  // said open while the panel stayed invisible and unclickable.
+  pill.listeners["click"]();
+  assert.equal(pill.attrs["aria-expanded"], "true");
+  assert.equal(frame.style.opacity, "1");
+  assert.equal(frame.style.pointerEvents, "auto");
+});

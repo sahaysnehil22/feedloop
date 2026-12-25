@@ -207,24 +207,27 @@
   }
 
   function toggle() {
+    if (!open && !frame && !document.body) return;
     open = !open;
     pill.setAttribute("aria-expanded", open ? "true" : "false");
     if (open && !frame) {
-      if (!document.body) return;
       frame = buildFrame(cfg);
       document.body.appendChild(frame);
       // Let it mount before animating in.
       requestAnimationFrame(function () {
         requestAnimationFrame(function () {
+          if (!open) return;
           frame.style.opacity = "1";
           frame.style.transform = "none";
           frame.style.pointerEvents = "auto";
         });
       });
     } else if (frame) {
-      frame.style.opacity = "0";
-      frame.style.transform = "translateY(12px) scale(.98)";
-      frame.style.pointerEvents = "none";
+      // Show as well as hide: reopening an existing frame took this
+      // branch unconditionally, so the panel could never reopen.
+      frame.style.opacity = open ? "1" : "0";
+      frame.style.transform = open ? "none" : "translateY(12px) scale(.98)";
+      frame.style.pointerEvents = open ? "auto" : "none";
     }
     if (open) frameOpened = true;
   }
