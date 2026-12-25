@@ -63,11 +63,14 @@ export function nextVoteCount(
 }
 
 export function normalizeStatus(v: unknown): Status {
-  return STATUSES.includes(v as Status) ? (v as Status) : "open";
+  // Hand-edited case/padding ("Discarded", " planned ") is the same
+  // status; falling back to "open" kept a discarded idea public.
+  const s = typeof v === "string" ? v.trim().toLowerCase() : "";
+  return STATUSES.includes(s as Status) ? (s as Status) : "open";
 }
 
 export function isDiscarded(data: Record<string, unknown>): boolean {
-  return data.status === "discarded";
+  return normalizeStatus(data.status) === "discarded";
 }
 
 export function publicSuggestion(

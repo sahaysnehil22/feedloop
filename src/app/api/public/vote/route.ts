@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { bad, contentLengthExceeds, getProjectSafe, isJsonContentType, isRecord, isValidDocId, isValidVoterId, json, parseVoteAction, rateLimit, readJsonBody, voteDocId, preflight } from "@/lib/public-api";
-import { nextVoteCount } from "@/lib/public-rows";
+import { isDiscarded, nextVoteCount } from "@/lib/public-rows";
 
 export async function POST(req: NextRequest) {
   const limited = rateLimit(req, "vote", 60, 60_000);
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
       const suggSnap = await tx.get(suggRef);
       if (!suggSnap.exists) throw new Error("unknown_suggestion");
       const sugg = suggSnap.data()!;
-      if (sugg.project_id !== project.id || sugg.status === "discarded") {
+      if (sugg.project_id !== project.id || isDiscarded(sugg)) {
         throw new Error("unknown_suggestion");
       }
       const voteSnap = await tx.get(voteRef);

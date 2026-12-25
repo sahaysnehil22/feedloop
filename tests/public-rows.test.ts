@@ -122,3 +122,17 @@ test("public rows cap hand-edited oversized text at form limits", () => {
   assert.equal([...e.title].length, 140);
   assert.equal([...e.body].length, 5000);
 });
+
+import { normalizeStatus } from "../src/lib/public-rows.ts";
+
+test("status normalisation tolerates hand-edited case and padding", () => {
+  // A console edit to "Discarded" / " planned " fell back to "open":
+  // the discarded idea stayed on the public board and votable.
+  assert.equal(normalizeStatus("Discarded"), "discarded");
+  assert.equal(normalizeStatus(" planned "), "planned");
+  assert.equal(normalizeStatus("IN_PROGRESS"), "in_progress");
+  assert.equal(normalizeStatus("bogus"), "open");
+  assert.equal(isDiscarded({ status: "Discarded" }), true);
+  assert.equal(isDiscarded({ status: " discarded " }), true);
+  assert.equal(isDiscarded({ status: "open" }), false);
+});
