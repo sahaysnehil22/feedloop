@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
-import { bad, contentLengthExceeds, getProjectSafe, isJsonContentType, isRecord, isValidDocId, isValidVoterId, json, parseVoteAction, rateLimit, readJsonBody, voteDocId } from "@/lib/public-api";
+import { bad, contentLengthExceeds, getProjectSafe, isJsonContentType, isRecord, isValidDocId, isValidVoterId, json, parseVoteAction, rateLimit, readJsonBody, voteDocId, preflight } from "@/lib/public-api";
 import { nextVoteCount } from "@/lib/public-rows";
 
 export async function POST(req: NextRequest) {
@@ -66,4 +66,8 @@ export async function POST(req: NextRequest) {
   }
 
   return json({ ok: true, votes, voted: action === "up" });
+}
+
+export function OPTIONS() {
+  return preflight();
 }

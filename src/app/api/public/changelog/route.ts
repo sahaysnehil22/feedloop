@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { compareChangelog, isPublished, publicChangelogEntry } from "@/lib/public-rows";
-import { bad, getProjectSafe, json, rateLimit } from "@/lib/public-api";
+import { bad, getProjectSafe, json, rateLimit, preflight } from "@/lib/public-api";
 
 export async function GET(req: NextRequest) {
   const limited = rateLimit(req, "changelog", 120, 60_000);
@@ -26,4 +26,8 @@ export async function GET(req: NextRequest) {
     .filter((e) => e.title.trim() !== "" && isPublished(e))
     .sort(compareChangelog);
   return json({ entries });
+}
+
+export function OPTIONS() {
+  return preflight();
 }

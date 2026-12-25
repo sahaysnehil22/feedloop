@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
-import { bad, cleanStr, getProjectSafe, json, rateLimit, similarWords, titleMatchesSimilar } from "@/lib/public-api";
+import { bad, cleanStr, getProjectSafe, json, rateLimit, similarWords, titleMatchesSimilar, preflight } from "@/lib/public-api";
 import { compareSuggestions, isDiscarded, publicSuggestion } from "@/lib/public-rows";
 
 /** Lightweight "similar ideas" lookup for the dedup prompt while typing. */
@@ -36,4 +36,8 @@ export async function GET(req: NextRequest) {
     .slice(0, 3)
     .map((s) => ({ id: s.id, title: s.title, votes: s.votes }));
   return json({ similar });
+}
+
+export function OPTIONS() {
+  return preflight();
 }

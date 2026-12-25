@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { compareSuggestions, isDiscarded, publicSuggestion } from "@/lib/public-rows";
-import { bad, cleanStr, cleanTitle, contentLengthExceeds, getProjectSafe, graphemeLength, isJsonContentType, isRecord, isValidEmail, json, looksSpam, normalizeEmail, rateLimit, readJsonBody } from "@/lib/public-api";
+import { bad, cleanStr, cleanTitle, contentLengthExceeds, getProjectSafe, graphemeLength, isJsonContentType, isRecord, isValidEmail, json, looksSpam, normalizeEmail, rateLimit, readJsonBody, preflight } from "@/lib/public-api";
 
 export async function GET(req: NextRequest) {
   const limited = rateLimit(req, "sugg_read", 120, 60_000);
@@ -100,4 +100,8 @@ export async function POST(req: NextRequest) {
     },
     201
   );
+}
+
+export function OPTIONS() {
+  return preflight();
 }

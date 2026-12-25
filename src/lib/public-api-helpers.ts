@@ -183,6 +183,21 @@ export function graphemeLength(text: string): number {
   return graphemes(text).length;
 }
 
+/**
+ * CORS headers for the public API. The embed loader runs on the
+ * customer's origin and fetches /config cross-origin from the
+ * FeedLoop origin; without Access-Control-Allow-Origin the browser
+ * blocks reading that response, so fresh config (accent, position,
+ * language) never applied on real embeds. The key is public by
+ * design and writes stay rate-limited/honeypotted, so "*" is right.
+ */
+export const PUBLIC_API_CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Max-Age": "86400",
+};
+
 /** True for a plain JSON object body (not null, an array, or a scalar). */
 export function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);

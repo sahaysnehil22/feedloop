@@ -490,3 +490,15 @@ test("readJsonBody caps the actual bytes, not just the declared length", async (
     value: { t: "caf\u00e9 \u{1f600}" },
   });
 });
+
+import { PUBLIC_API_CORS_HEADERS } from "../src/lib/public-api-helpers.ts";
+
+test("public API CORS headers allow the cross-origin loader fetch", () => {
+  // The loader runs on the customer's origin and fetches config from
+  // the FeedLoop origin; without Access-Control-Allow-Origin the
+  // browser blocks reading the response and config never applies.
+  assert.equal(PUBLIC_API_CORS_HEADERS["Access-Control-Allow-Origin"], "*");
+  assert.match(PUBLIC_API_CORS_HEADERS["Access-Control-Allow-Methods"], /GET/);
+  assert.match(PUBLIC_API_CORS_HEADERS["Access-Control-Allow-Methods"], /POST/);
+  assert.match(PUBLIC_API_CORS_HEADERS["Access-Control-Allow-Headers"], /Content-Type/i);
+});

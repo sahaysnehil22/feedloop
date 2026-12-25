@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { bad, getProjectSafe, json, rateLimit } from "@/lib/public-api";
+import { bad, getProjectSafe, json, rateLimit, preflight } from "@/lib/public-api";
 
 /** Public widget config for one project key. Cached by the loader. */
 export async function GET(req: NextRequest) {
@@ -18,4 +18,8 @@ export async function GET(req: NextRequest) {
     hide_badge: project.hide_badge,
     name: project.name,
   });
+}
+
+export function OPTIONS() {
+  return preflight();
 }

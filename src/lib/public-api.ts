@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { normalizeProject } from "@/lib/project";
 import type { Project } from "@/lib/types";
-import { checkRateLimit, clientIp, type RateBuckets } from "@/lib/public-api-helpers";
+import { checkRateLimit, clientIp, PUBLIC_API_CORS_HEADERS, type RateBuckets } from "@/lib/public-api-helpers";
 
 export { cleanStr, cleanTitle, contentLengthExceeds, graphemeLength, isJsonContentType, isRecord, isValidEmail, isValidDocId, isValidVoterId, looksSpam, normalizeEmail, parseVoteAction, readJsonBody, similarWords, titleMatchesSimilar, voteDocId } from "@/lib/public-api-helpers";
 
@@ -13,8 +13,13 @@ export function json(data: unknown, status = 200, headers?: Record<string, strin
   // own short-lived localStorage cache for config.
   return NextResponse.json(data, {
     status,
-    headers: { "Cache-Control": "no-store", ...headers },
+    headers: { "Cache-Control": "no-store", ...PUBLIC_API_CORS_HEADERS, ...headers },
   });
+}
+
+/** CORS preflight for cross-origin public API callers. */
+export function preflight() {
+  return new NextResponse(null, { status: 204, headers: PUBLIC_API_CORS_HEADERS });
 }
 
 export function bad(message: string, status = 400, headers?: Record<string, string>) {
