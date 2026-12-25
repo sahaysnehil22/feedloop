@@ -53,3 +53,20 @@ test("normalizeAppUrl repairs protocol-relative and dotted-host values", () => {
   assert.equal(normalizeAppUrl("//localhost:3000"), "http://localhost:3000");
   assert.equal(normalizeAppUrl("feedloop.example/app"), "https://feedloop.example/app");
 });
+
+test("normalizeAppUrl treats schemeless private/LAN hosts as local http", () => {
+  // Only localhost/127.x got http; a LAN dev deployment
+  // (192.168.x, 10.x, 172.16-31.x, *.local, localhost.) was
+  // repaired to https and the snippet pointed at a dead scheme.
+  assert.equal(normalizeAppUrl("192.168.1.5:3000"), "http://192.168.1.5:3000");
+  assert.equal(normalizeAppUrl("10.0.0.8:3000"), "http://10.0.0.8:3000");
+  assert.equal(normalizeAppUrl("172.20.1.2:3000"), "http://172.20.1.2:3000");
+  assert.equal(normalizeAppUrl("localhost.:3000"), "http://localhost.:3000");
+  assert.equal(normalizeAppUrl("my-mac.local:3000"), "http://my-mac.local:3000");
+  assert.equal(normalizeAppUrl("0.0.0.0:3000"), "http://0.0.0.0:3000");
+  // Public hosts still get https, including 172.x outside the
+  // private range and lookalike names.
+  assert.equal(normalizeAppUrl("172.32.1.2:3000"), "https://172.32.1.2:3000");
+  assert.equal(normalizeAppUrl("feedloop.example.com"), "https://feedloop.example.com");
+  assert.equal(normalizeAppUrl("localhost.example.com"), "https://localhost.example.com");
+});

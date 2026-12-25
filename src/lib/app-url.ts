@@ -21,7 +21,7 @@ export function normalizeAppUrl(raw: string | undefined): string {
   if (!trimmed) return FALLBACK;
   const withScheme = /^[a-z][a-z0-9+.-]*:(?![0-9])/i.test(trimmed)
     ? trimmed
-    : `${/^(localhost|127(?:\.\d{1,3}){3}|\[::1\])(:|\/|$)/i.test(trimmed) ? "http" : "https"}://${trimmed}`;
+    : `${isLocalHost(trimmed) ? "http" : "https"}://${trimmed}`;
   let url: URL;
   try {
     url = new URL(withScheme);
@@ -32,4 +32,28 @@ export function normalizeAppUrl(raw: string | undefined): string {
   if (!url.hostname) return FALLBACK;
   const path = url.pathname.replace(/\/+$/, "");
   return `${url.origin}${path}`;
+}
+
+/**
+ * Loopback / private-network / mDNS hosts serve plain http in dev;
+ * repairing them to https pointed the snippet at a dead scheme.
+ * Public hosts (including 172.x outside 172.16.0.0/12 and names
+ * merely starting with "localhost") still get https.
+ */
+function isLocalHost(schemeless: string): boolean {
+  const host = schemeless.split(/[:/]/)[0].toLowerCase();
+  if (host === "localhost" || host === "localhost." || host.endsWith(".local")) {
+    return true;
+  }
+  if (schemeless.toLowerCase().startsWith("[::1]")) return true;
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (!m) return false;
+  const [a, b] = [Number(m[1]), Number(m[2])];
+  return (
+    a === 127 ||
+    a === 10 ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    host === "0.0.0.0"
+  );
 }
