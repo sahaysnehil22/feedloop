@@ -27,9 +27,18 @@ export interface NormalizedServiceAccount {
  * shape cert() needs so wrong-shape JSON is null, not a throw.
  */
 export function normalizeServiceAccount(raw: string): NormalizedServiceAccount | null {
+  // Env pastes arrive with a BOM (Windows editors), surrounding
+  // single quotes (shell exports), or as a JSON string containing
+  // the JSON (double-encoded by some env UIs). Each made a
+  // correctly-set var answer db_error.
+  let text = raw.trim().replace(/^\ufeff/, "").trim();
+  if (text.length >= 2 && text.startsWith("'") && text.endsWith("'")) {
+    text = text.slice(1, -1).trim();
+  }
   let parsed: unknown;
   try {
-    parsed = JSON.parse(raw);
+    parsed = JSON.parse(text);
+    if (typeof parsed === "string") parsed = JSON.parse(parsed);
   } catch {
     return null;
   }
@@ -44,11 +53,17 @@ export function normalizeServiceAccount(raw: string): NormalizedServiceAccount |
   ) {
     return null;
   }
+  const projectId = creds.project_id.trim();
+  const clientEmail = creds.client_email.trim();
+  const privateKey = creds.private_key.trim();
+  // Blank fields passed the shape check and failed inside cert()
+  // with the same opaque db_error as a missing var.
+  if (!projectId || !clientEmail || !privateKey) return null;
   return {
     ...creds,
-    project_id: creds.project_id,
-    client_email: creds.client_email,
-    private_key: creds.private_key.replace(/\\n/g, "\n"),
+    project_id: projectId,
+    client_email: clientEmail,
+    private_key: privateKey.replace(/\\n/g, "\n"),
   };
 }
 

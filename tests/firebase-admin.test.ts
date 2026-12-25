@@ -29,3 +29,21 @@ test("normalizeServiceAccount repairs escaped newlines in private_key", () => {
   assert.equal(normalizeServiceAccount("not json"), null);
   assert.equal(normalizeServiceAccount(JSON.stringify({ foo: 1 })), null);
 });
+
+test("normalizeServiceAccount survives common env paste shapes", () => {
+  // A BOM from a Windows editor, surrounding quotes from a shell
+  // export, and padded fields each made a correctly-set env var
+  // answer db_error; blank fields passed shape checks to cert().
+  const good = { project_id: "p", client_email: "a@b.example", private_key: "k" };
+  assert.equal(normalizeServiceAccount("\ufeff" + JSON.stringify(good))?.project_id, "p");
+  assert.equal(normalizeServiceAccount("'" + JSON.stringify(good) + "'")?.project_id, "p");
+  assert.equal(normalizeServiceAccount('"' + JSON.stringify(good).replace(/"/g, '\\"') + '"')?.project_id, "p");
+  const padded = normalizeServiceAccount(JSON.stringify({
+    project_id: " p ", client_email: " a@b.example ", private_key: " k ",
+  }));
+  assert.equal(padded?.project_id, "p");
+  assert.equal(padded?.client_email, "a@b.example");
+  assert.equal(padded?.private_key, "k");
+  assert.equal(normalizeServiceAccount(JSON.stringify({ ...good, project_id: "  " })), null);
+  assert.equal(normalizeServiceAccount(JSON.stringify({ ...good, private_key: "" })), null);
+});
