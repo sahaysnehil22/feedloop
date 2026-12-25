@@ -250,22 +250,34 @@ export interface WidgetCfg {
  */
 export function normalizeWidgetCfg(raw: unknown): WidgetCfg {
   const r = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  // Hand-edited case/padding (" Dark ", " #0af ", hide_badge
+  // "true") is the same config; strict equality silently reverted
+  // each to the default (project.ts normalises the same way).
+  const accent = typeof r.accent_color === "string" ? r.accent_color.trim() : "";
+  const position =
+    typeof r.widget_position === "string" ? r.widget_position.trim().toLowerCase() : "";
+  const theme = typeof r.theme === "string" ? r.theme.trim().toLowerCase() : "";
+  // Strip controls/bidi overrides and collapse whitespace: the
+  // name renders as the one-line widget header.
+  const name =
+    typeof r.name === "string"
+      ? r.name
+          .replace(/\s+/g, " ")
+          .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g, "")
+          .trim()
+      : "";
   return {
-    accent_color:
-      typeof r.accent_color === "string" && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(r.accent_color)
-        ? r.accent_color
-        : "#111111",
-    widget_position: r.widget_position === "bottom-left" ? "bottom-left" : "bottom-right",
-    theme: r.theme === "dark" ? "dark" : "light",
+    accent_color: /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(accent) ? accent : "#111111",
+    widget_position: position === "bottom-left" ? "bottom-left" : "bottom-right",
+    theme: theme === "dark" ? "dark" : "light",
     language: normalizeLang(typeof r.language === "string" ? r.language : null),
-    hide_badge: r.hide_badge === true,
+    hide_badge:
+      r.hide_badge === true ||
+      (typeof r.hide_badge === "string" && r.hide_badge.trim().toLowerCase() === "true"),
     // Grapheme cap, not slice(0, 80): UTF-16 slicing cut an emoji
     // at the boundary into a lone surrogate in the widget header
     // (project.ts already caps this way server-side).
-    name:
-      typeof r.name === "string" && r.name.trim()
-        ? capGraphemes(r.name.trim(), 80)
-        : "Feedback",
+    name: name ? capGraphemes(name, 80) : "Feedback",
   };
 }
 

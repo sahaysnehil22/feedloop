@@ -293,3 +293,21 @@ test("mergeWidgetCfg keeps explicit embed overrides over fetched config", () => 
   assert.equal(mergeWidgetCfg(fetched, { theme: "solarized" }).theme, "light");
   assert.equal(mergeWidgetCfg(fetched, { accent_color: "red" }).accent_color, "#ff0000");
 });
+
+test("normalizeWidgetCfg tolerates hand-edited case, padding and string flags", () => {
+  const cfg = normalizeWidgetCfg({
+    accent_color: " #0af ",
+    widget_position: "Bottom-Left",
+    theme: " Dark ",
+    language: "es-ES",
+    hide_badge: "true",
+    name: "Evil\u202e name\nline",
+  });
+  assert.equal(cfg.accent_color, "#0af");
+  assert.equal(cfg.widget_position, "bottom-left");
+  assert.equal(cfg.theme, "dark");
+  assert.equal(cfg.language, "es");
+  assert.equal(cfg.hide_badge, true);
+  assert.equal(cfg.name, "Evil name line");
+  assert.equal(normalizeWidgetCfg({ hide_badge: "false" }).hide_badge, false);
+});
