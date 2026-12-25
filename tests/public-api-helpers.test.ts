@@ -502,3 +502,16 @@ test("public API CORS headers allow the cross-origin loader fetch", () => {
   assert.match(PUBLIC_API_CORS_HEADERS["Access-Control-Allow-Methods"], /POST/);
   assert.match(PUBLIC_API_CORS_HEADERS["Access-Control-Allow-Headers"], /Content-Type/i);
 });
+
+test("looksSpam sees through homoglyph and dot-separated banned terms", () => {
+  // Cyrillic/Greek lookalikes and dot separators are the same spam:
+  // "vi\u0430gra" (Cyrillic a), "c\u0430sin\u03bf" (Greek omicron).
+  assert.equal(looksSpam("cheap vi\u0430gra here"), true);
+  assert.equal(looksSpam("best c\u0430sin\u03bf bonuses"), true);
+  assert.equal(looksSpam("free.money now"), true);
+  assert.equal(looksSpam("crypto.giveaway inside"), true);
+  assert.equal(looksSpam("v.i.a.g.r.a cheap"), true);
+  // Ordinary dotted words and non-Latin text stay clean.
+  assert.equal(looksSpam("Add node.js support"), false);
+  assert.equal(looksSpam("\u0421\u0434\u0435\u043b\u0430\u0439 \u0442\u0451\u043c\u043d\u0443\u044e \u0442\u0435\u043c\u0443"), false);
+});

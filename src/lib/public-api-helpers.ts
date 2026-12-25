@@ -104,8 +104,9 @@ const BANNED_RES = BANNED.map(
   (w) =>
     new RegExp(
       // Separators between words are interchangeable to a spammer:
-      // "free-money" and "crypto_giveaway" evaded the \\s+ join.
-      `(?<![a-z0-9])${w.replace(/ /g, "[\\s_-]+")}(?:s)?(?![a-z0-9])`
+      // "free-money", "crypto_giveaway" and "free.money" evaded
+      // narrower joins.
+      `(?<![a-z0-9])${w.replace(/ /g, "[\\s_.-]+")}(?:s)?(?![a-z0-9])`
     )
 );
 
@@ -127,7 +128,25 @@ export function looksSpam(text: string): boolean {
   const deLeeted = t.replace(/[013457@$]/g, (c) =>
     ({ "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", $: "s" })[c] ?? c
   );
-  return BANNED_RES.some((re) => re.test(t) || re.test(deLeeted));
+  // Cyrillic/Greek homoglyphs ("vi\u0430gra", "c\u0430sin\u03bf")
+  // and dotted single letters ("v.i.a.g.r.a") are the same terms;
+  // check a normalised copy. Only the banned-term check uses it,
+  // so ordinary non-Latin suggestions are unaffected unless they
+  // spell a banned word in lookalikes.
+  const HOMOGLYPHS: Record<string, string> = {
+    "\u0430": "a", "\u0435": "e", "\u043e": "o", "\u0440": "p",
+    "\u0441": "c", "\u0443": "y", "\u0445": "x", "\u0456": "i",
+    "\u0458": "j", "\u0455": "s", "\u04bb": "h", "\u03b1": "a",
+    "\u03bf": "o", "\u03c1": "p", "\u03c4": "t", "\u03c5": "u",
+    "\u03c7": "x", "\u03b9": "i", "\u03ba": "k", "\u03bd": "v",
+  };
+  const normalised = deLeeted
+    .replace(/[\u0430\u0435\u043e\u0440\u0441\u0443\u0445\u0456\u0458\u0455\u04bb\u03b1\u03bf\u03c1\u03c4\u03c5\u03c7\u03b9\u03ba\u03bd]/g,
+      (c) => HOMOGLYPHS[c] ?? c)
+    .replace(/(?<![a-z0-9])(?:[a-z]\.){2,}[a-z](?![a-z0-9])/g, (m) =>
+      m.replace(/\./g, "")
+    );
+  return BANNED_RES.some((re) => re.test(t) || re.test(normalised));
 }
 
 /**
