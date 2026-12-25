@@ -440,3 +440,20 @@ test("cleanTitle collapses embedded newlines and tabs to one line", () => {
   assert.equal(cleanTitle("  spaced   out  ", 140), "spaced out");
   assert.equal(cleanTitle(undefined, 140), "");
 });
+
+test("clientIp validates and canonicalises IPv6 forms", () => {
+  // Any string of hex digits and colons used to bucket, so rotating
+  // ":::", "1:2:3:4:5:6:7:8:9" etc. minted fresh buckets; equivalent
+  // spellings of one address split across buckets.
+  assert.equal(clientIp(":::", null), "unknown");
+  assert.equal(clientIp("1:2:3:4:5:6:7:8:9", null), "unknown");
+  assert.equal(clientIp("12345::1", null), "unknown");
+  assert.equal(clientIp("fe80::1::2", null), "unknown");
+  assert.equal(clientIp("[fe80::1]garbage", null), "unknown");
+  assert.equal(clientIp("0:0:0:0:0:0:0:1", null), "::1");
+  assert.equal(clientIp("fe80:0001:0000:0000:0000:0000:0000:0001", null), "fe80:1::1");
+  assert.equal(clientIp("FE80:1::1", null), "fe80:1::1");
+  assert.equal(clientIp("0:0:0:0:0:ffff:203.0.113.7", null), "::ffff:203.0.113.7");
+  assert.equal(clientIp("::ffff:cb00:7107", null), "::ffff:203.0.113.7");
+  assert.equal(clientIp("2001:db8:0:1:1:1:1:1", null), "2001:db8:0:1:1:1:1:1");
+});

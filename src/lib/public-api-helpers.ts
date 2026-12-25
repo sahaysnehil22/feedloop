@@ -351,7 +351,12 @@ function normalizeIp(raw: string): string {
   if (!ip || ip === "unknown") return "";
   if (ip.startsWith("[")) {
     const end = ip.indexOf("]");
-    if (end > 0) ip = ip.slice(1, end);
+    if (end <= 0) return "";
+    // Only an optional :port may follow the bracket; "[fe80::1]x"
+    // is garbage, not an address with a suffix to ignore.
+    const rest = ip.slice(end + 1);
+    if (rest !== "" && !/^:\d+$/.test(rest)) return "";
+    ip = ip.slice(1, end);
   } else if (/^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(ip)) {
     ip = ip.slice(0, ip.lastIndexOf(":"));
   }
@@ -359,16 +364,80 @@ function normalizeIp(raw: string): string {
   // otherwise minted a fresh rate-limit bucket per request, and
   // equivalent forms (leading-zero IPv4, IPv6 zone id) split one
   // caller across buckets.
-  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip);
-  if (v4) {
-    const octets = v4.slice(1).map(Number);
-    return octets.every((o) => o <= 255) ? octets.join(".") : "";
-  }
-  if (ip.includes(":")) {
-    const bare = ip.split("%")[0];
-    return /^[0-9a-f:.]+$/.test(bare) && bare.includes(":") ? bare : "";
-  }
+  const v4 = parseIpv4(ip);
+  if (v4) return v4.join(".");
+  if (ip.includes(":")) return canonicalIpv6(ip.split("%")[0]);
   return "";
+}
+
+function parseIpv4(ip: string): number[] | null {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip);
+  if (!m) return null;
+  const octets = m.slice(1).map(Number);
+  return octets.every((o) => o <= 255) ? octets : null;
+}
+
+/**
+ * Canonical IPv6 text, or "" when invalid. The previous check
+ * accepted any hex/colon string (":::", nine groups), so rotating
+ * garbage minted buckets, and spellings like fe80:0001::1 vs
+ * fe80:1::1 split one caller across buckets. Parse to eight groups
+ * and re-emit compressed, keeping the dotted tail for the
+ * IPv4-mapped form.
+ */
+function canonicalIpv6(ip: string): string {
+  const halves = ip.split("::");
+  if (halves.length > 2) return "";
+  const parseSide = (side: string): number[] | null => {
+    if (side === "") return [];
+    const parts = side.split(":");
+    const groups: number[] = [];
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i];
+      if (part.includes(".")) {
+        // Embedded IPv4 is only legal as the final 32 bits.
+        if (i !== parts.length - 1) return null;
+        const octets = parseIpv4(part);
+        if (!octets) return null;
+        groups.push((octets[0] << 8) | octets[1], (octets[2] << 8) | octets[3]);
+      } else if (/^[0-9a-f]{1,4}$/.test(part)) {
+        groups.push(parseInt(part, 16));
+      } else {
+        return null;
+      }
+    }
+    return groups;
+  };
+  const head = parseSide(halves[0]);
+  const tail = halves.length === 2 ? parseSide(halves[1]) : [];
+  if (!head || !tail) return "";
+  let groups: number[];
+  if (halves.length === 2) {
+    // "::" must stand for at least one group of zeros.
+    if (head.length + tail.length > 7) return "";
+    groups = [...head, ...Array(8 - head.length - tail.length).fill(0), ...tail];
+  } else {
+    if (head.length !== 8) return "";
+    groups = head;
+  }
+  const mapped =
+    groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff;
+  if (mapped) {
+    return `::ffff:${groups[6] >> 8}.${groups[6] & 255}.${groups[7] >> 8}.${groups[7] & 255}`;
+  }
+  // Longest run of 2+ zero groups compresses to "::" (first wins).
+  let bestStart = -1;
+  let bestLen = 0;
+  for (let i = 0; i < 8; ) {
+    if (groups[i] !== 0) { i++; continue; }
+    let j = i;
+    while (j < 8 && groups[j] === 0) j++;
+    if (j - i > bestLen) { bestStart = i; bestLen = j - i; }
+    i = j;
+  }
+  const hex = groups.map((g) => g.toString(16));
+  if (bestLen < 2) return hex.join(":");
+  return `${hex.slice(0, bestStart).join(":")}::${hex.slice(bestStart + bestLen).join(":")}`;
 }
 
 /**
