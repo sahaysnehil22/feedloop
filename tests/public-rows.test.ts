@@ -159,3 +159,12 @@ test("publicNote caps hand-edited bodies and mergeNotes keeps local adds", () =>
   assert.deepEqual(mergeNotes(fetched, local).map((n) => n.id), ["b", "a", "c"]);
   assert.deepEqual(mergeNotes(fetched, undefined).map((n) => n.id), ["b", "a"]);
 });
+
+test("public titles collapse to one line like API-submitted titles", () => {
+  // POST titles go through cleanTitle, but a hand-edited document
+  // title with newlines/tabs was served raw as a multi-line card.
+  assert.equal(publicSuggestion("x", { title: "dark\nmode\t please" }).title, "dark mode please");
+  assert.equal(publicChangelogEntry("y", { title: "v2\nshipped" }).title, "v2 shipped");
+  // Descriptions and bodies keep their line breaks.
+  assert.equal(publicSuggestion("x", { title: "t", description: "a\nb" }).description, "a\nb");
+});

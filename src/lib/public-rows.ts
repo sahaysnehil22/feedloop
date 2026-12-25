@@ -9,7 +9,7 @@
  * ordering undefined. Pure and Firebase-free so it is unit-testable.
  */
 import { compareISOAsc, toISO } from "./time.ts";
-import { cleanStr } from "./public-api-helpers.ts";
+import { cleanStr, cleanTitle } from "./public-api-helpers.ts";
 import { STATUSES, type InternalNote, type Status } from "./types.ts";
 
 export interface PublicSuggestion {
@@ -79,7 +79,7 @@ export function publicSuggestion(
 ): PublicSuggestion {
   return {
     id,
-    title: cappedText(data.title, 140),
+    title: cleanTitle(data.title, 140),
     description: cappedText(data.description, 2000),
     status: normalizeStatus(data.status),
     votes: normalizeVotes(data.votes),
@@ -93,7 +93,7 @@ export function publicChangelogEntry(
 ): PublicChangelogEntry {
   return {
     id,
-    title: cappedText(data.title, 140),
+    title: cleanTitle(data.title, 140),
     body: cappedText(data.body, 5000),
     published_at: toISO(data.published_at),
   };
