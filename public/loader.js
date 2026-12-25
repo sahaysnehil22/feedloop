@@ -63,16 +63,25 @@
   function normalizeCfg(raw) {
     var cfg = Object.assign({}, defaults);
     if (!raw || typeof raw !== "object") return cfg;
-    if (typeof raw.accent_color === "string" && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(raw.accent_color)) {
-      cfg.accent_color = raw.accent_color;
+    // Hand-edited case/padding (" Dark ", " #0af ", hide_badge
+    // "true") is the same config the server accepts; strict
+    // equality reverted each value to the default here.
+    var accent = typeof raw.accent_color === "string" ? raw.accent_color.trim() : "";
+    if (/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(accent)) {
+      cfg.accent_color = accent;
     }
-    if (raw.widget_position === "bottom-left" || raw.widget_position === "bottom-right") {
-      cfg.widget_position = raw.widget_position;
+    var position = typeof raw.widget_position === "string"
+      ? raw.widget_position.trim().toLowerCase() : "";
+    if (position === "bottom-left" || position === "bottom-right") {
+      cfg.widget_position = position;
     }
-    if (raw.theme === "dark" || raw.theme === "light") cfg.theme = raw.theme;
+    var theme = typeof raw.theme === "string" ? raw.theme.trim().toLowerCase() : "";
+    if (theme === "dark" || theme === "light") cfg.theme = theme;
     var lang = normalizeLang(raw.language);
     if (lang) cfg.language = lang;
-    cfg.hide_badge = raw.hide_badge === true;
+    cfg.hide_badge = raw.hide_badge === true ||
+      (typeof raw.hide_badge === "string" &&
+        raw.hide_badge.trim().toLowerCase() === "true");
     return cfg;
   }
 
@@ -100,7 +109,8 @@
   function withOverrides(cfg) {
     var lang = normalizeLang(script.getAttribute("data-feedloop-lang"));
     if (lang) cfg.language = lang;
-    var theme = script.getAttribute("data-feedloop-theme");
+    var theme = (script.getAttribute("data-feedloop-theme") || "")
+      .trim().toLowerCase();
     if (theme === "dark" || theme === "light") cfg.theme = theme;
     return cfg;
   }

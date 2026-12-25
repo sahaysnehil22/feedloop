@@ -211,3 +211,30 @@ test("loader panel can be reopened after closing", () => {
   assert.equal(frame.style.opacity, "1");
   assert.equal(frame.style.pointerEvents, "auto");
 });
+
+test("loader tolerates padded/cased config values and embed attributes", () => {
+  // Same hand-edited shapes the server now accepts: the loader's
+  // own normaliser still reverted them to defaults.
+  const cache = JSON.stringify({
+    at: Date.now(),
+    cfg: {
+      accent_color: " #ffeb00 ",
+      widget_position: "Bottom-Left",
+      theme: " Dark ",
+      language: "es",
+      hide_badge: "true",
+    },
+  });
+  const { appended } = runLoader({ cache });
+  const pill = appended[0];
+  assert.match(pill.style.cssText, /background:#ffeb00;/);
+  assert.match(pill.style.cssText, /left:20px;/);
+  pill.listeners["click"]();
+  const frame = appended[1];
+  assert.match(frame.src ?? "", /theme=dark/);
+  assert.match(frame.src ?? "", /hide_badge=1/);
+  // Embed attribute with padding/case.
+  const attr = runLoader({ attrs: { "data-feedloop-theme": " Dark " } });
+  attr.appended[0].listeners["click"]();
+  assert.match(attr.appended[1].src ?? "", /theme=dark/);
+});
