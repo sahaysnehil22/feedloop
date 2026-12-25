@@ -70,3 +70,22 @@ test("installSnippet escapes the public key attribute", () => {
     '<script async src="https://feedloop.example/loader.js"\n        data-feedloop-key="pk_0123456789abcdef"></script>'
   );
 });
+
+test("normalizeProject tolerates hand-edited case, padding and string flags", () => {
+  // Console edits like theme "Dark", accent " #0af ", hide_badge
+  // "true" silently reverted to light/default/shown; a bidi override
+  // or newline in the name reached the widget header raw.
+  const p = normalizeProject("x", {
+    name: "Evil\u202e name\nline",
+    theme: " Dark ",
+    widget_position: "Bottom-Left",
+    hide_badge: "true",
+    accent_color: " #0af ",
+  });
+  assert.equal(p.theme, "dark");
+  assert.equal(p.widget_position, "bottom-left");
+  assert.equal(p.hide_badge, true);
+  assert.equal(p.accent_color, "#00aaff");
+  assert.equal(p.name, "Evil name line");
+  assert.equal(normalizeProject("x", { hide_badge: "false" }).hide_badge, false);
+});
