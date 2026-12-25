@@ -176,6 +176,10 @@ export function cleanStr(v: unknown, max: number): string {
   // and stored control bytes break downstream consumers.
   const trimmed = v
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb\u{e0001}\u{e0020}-\u{e007f}]/gu, "")
+    // Unpaired surrogates (JSON "\ud800" escapes from a visitor)
+    // are not valid Unicode scalar values; stored, they break
+    // UTF-8 encoding in Firestore writes and JSON responses.
+    .replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "")
     .trim();
   if (trimmed.length <= max) return trimmed;
   // Re-trim: the cap can land inside a run of spaces ("ab   cdef"

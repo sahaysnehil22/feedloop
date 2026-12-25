@@ -515,3 +515,13 @@ test("looksSpam sees through homoglyph and dot-separated banned terms", () => {
   assert.equal(looksSpam("Add node.js support"), false);
   assert.equal(looksSpam("\u0421\u0434\u0435\u043b\u0430\u0439 \u0442\u0451\u043c\u043d\u0443\u044e \u0442\u0435\u043c\u0443"), false);
 });
+
+test("cleanStr strips unpaired surrogates from visitor input", () => {
+  // JSON can carry "\ud800" escapes; stored lone surrogates break
+  // UTF-8 encoding downstream (Firestore writes, JSON responses).
+  assert.equal(cleanStr("hi \ud800 there", 100), "hi  there");
+  assert.equal(cleanStr("hi \udc00 there", 100), "hi  there");
+  assert.equal(cleanStr("\ud800\ud800x", 100), "x");
+  // Valid pairs (emoji) survive untouched.
+  assert.equal(cleanStr("hi \u{1f600} there", 100), "hi \u{1f600} there");
+});
