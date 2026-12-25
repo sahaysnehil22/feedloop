@@ -45,6 +45,11 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const similarSeq = useRef(0);
   const voteInFlight = useRef<Set<string>>(new Set());
+  // Latest voted map, readable synchronously: two votes on
+  // different suggestions in parallel both spread the same stale
+  // `voted` state, so the second persist erased the first flag
+  // (and a revert could resurrect the other's pre-vote state).
+  const votedRef = useRef<Record<string, boolean>>({});
   const submitInFlight = useRef(false);
   const honeypotRef = useRef<HTMLInputElement>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -75,7 +80,9 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
         setUnread(countUnread(list.map((e) => e.published_at), seen));
       } catch { /* ignore */ }
       try {
-        setVoted(parseVoted(localStorage.getItem(`feedloop_voted_${projKey}`)));
+        const stored = parseVoted(localStorage.getItem(`feedloop_voted_${projKey}`));
+        votedRef.current = stored;
+        setVoted(stored);
       } catch { /* ignore */ }
     } catch {
       setBroken(true);
@@ -108,6 +115,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
   }, [title, projKey]);
 
   function persistVoted(next: Record<string, boolean>) {
+    votedRef.current = next;
     setVoted(next);
     try { localStorage.setItem(`feedloop_voted_${projKey}`, JSON.stringify(next)); } catch { /* ignore */ }
   }
@@ -118,13 +126,13 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
     // updates race each other.
     if (voteInFlight.current.has(sugg.id)) return;
     voteInFlight.current.add(sugg.id);
-    const isVoted = !!voted[sugg.id];
+    const isVoted = !!votedRef.current[sugg.id];
     const delta = isVoted ? -1 : 1;
     // Optimistic update.
     setSuggestions((prev) =>
       prev.map((x) => (x.id === sugg.id ? { ...x, votes: applyVoteDelta(x.votes, delta) } : x))
     );
-    persistVoted({ ...voted, [sugg.id]: !isVoted });
+    persistVoted({ ...votedRef.current, [sugg.id]: !isVoted });
     try {
       const res = await fetch("/api/public/vote", {
         method: "POST",
@@ -148,7 +156,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
       setSuggestions((prev) =>
         prev.map((x) => (x.id === sugg.id ? { ...x, votes: applyVoteDelta(x.votes, -delta) } : x))
       );
-      persistVoted({ ...voted, [sugg.id]: isVoted });
+      persistVoted({ ...votedRef.current, [sugg.id]: isVoted });
       setToast({ msg: s["widget.error"], err: true });
     } finally {
       voteInFlight.current.delete(sugg.id);
@@ -268,7 +276,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
                           // "Vote instead of duplicating": if this voter
                           // already voted, toggling would remove their
                           // vote, the opposite of the prompt's intent.
-                          if (!voted[x.id]) toggleVote(x);
+                          if (!votedRef.current[x.id]) toggleVote(x);
                         }}
                       >
                         <h4>{x.title}</h4>
