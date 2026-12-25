@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { compareSuggestions, isDiscarded, publicSuggestion } from "@/lib/public-rows";
-import { bad, cleanStr, cleanTitle, contentLengthExceeds, getProjectSafe, graphemeLength, isJsonContentType, isRecord, isValidEmail, json, looksSpam, normalizeEmail, rateLimit } from "@/lib/public-api";
+import { bad, cleanStr, cleanTitle, contentLengthExceeds, getProjectSafe, graphemeLength, isJsonContentType, isRecord, isValidEmail, json, looksSpam, normalizeEmail, rateLimit, readJsonBody } from "@/lib/public-api";
 
 export async function GET(req: NextRequest) {
   const limited = rateLimit(req, "sugg_read", 120, 60_000);
@@ -37,12 +37,13 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
   if (!isJsonContentType(req.headers.get("content-type"))) return bad("bad_content_type", 415);
   if (contentLengthExceeds(req.headers.get("content-length"))) return bad("body_too_large", 413);
-  let parsed: unknown;
-  try {
-    parsed = await req.json();
-  } catch {
-    return bad("bad_json");
+  // Cap the streamed bytes too: a chunked body declares no
+  // Content-Length for the header check above to catch.
+  const bodyResult = await readJsonBody(req.body);
+  if (!bodyResult.ok) {
+    return bad(bodyResult.error, bodyResult.error === "body_too_large" ? 413 : 400);
   }
+  const parsed: unknown = bodyResult.value;
   // Valid JSON is not necessarily an object: `null`, `[]` or `"x"`
   // would throw on the first property access below.
   if (!isRecord(parsed)) return bad("bad_json");

@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
-import { bad, contentLengthExceeds, getProjectSafe, isJsonContentType, isRecord, isValidDocId, isValidVoterId, json, parseVoteAction, rateLimit, voteDocId } from "@/lib/public-api";
+import { bad, contentLengthExceeds, getProjectSafe, isJsonContentType, isRecord, isValidDocId, isValidVoterId, json, parseVoteAction, rateLimit, readJsonBody, voteDocId } from "@/lib/public-api";
 import { nextVoteCount } from "@/lib/public-rows";
 
 export async function POST(req: NextRequest) {
@@ -8,12 +8,13 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
   if (!isJsonContentType(req.headers.get("content-type"))) return bad("bad_content_type", 415);
   if (contentLengthExceeds(req.headers.get("content-length"))) return bad("body_too_large", 413);
-  let parsed: unknown;
-  try {
-    parsed = await req.json();
-  } catch {
-    return bad("bad_json");
+  // Cap the streamed bytes too: a chunked body declares no
+  // Content-Length for the header check above to catch.
+  const bodyResult = await readJsonBody(req.body);
+  if (!bodyResult.ok) {
+    return bad(bodyResult.error, bodyResult.error === "body_too_large" ? 413 : 400);
   }
+  const parsed: unknown = bodyResult.value;
   if (!isRecord(parsed)) return bad("bad_json");
   const body = parsed;
 

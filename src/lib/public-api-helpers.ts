@@ -322,6 +322,65 @@ export function contentLengthExceeds(
   return Number(v.trim()) > max;
 }
 
+export type JsonBodyResult =
+  | { ok: true; value: unknown }
+  | { ok: false; error: "body_too_large" | "bad_json" };
+
+/**
+ * Read and parse a JSON request body, capping the actual bytes.
+ * The Content-Length check alone left chunked bodies (no declared
+ * length) to req.json(), which buffers however many megabytes the
+ * sender streams before any field validation runs. Stops reading
+ * as soon as the cap is crossed; a multi-byte character split
+ * across chunks decodes via the streaming TextDecoder.
+ */
+export async function readJsonBody(
+  body:
+    | AsyncIterable<Uint8Array>
+    | ReadableStream<Uint8Array>
+    | null
+    | undefined,
+  max: number = MAX_JSON_BODY_BYTES
+): Promise<JsonBodyResult> {
+  if (!body) return { ok: false, error: "bad_json" };
+  const decoder = new TextDecoder();
+  let text = "";
+  let bytes = 0;
+  const take = (chunk: Uint8Array): boolean => {
+    bytes += chunk.byteLength;
+    if (bytes > max) return false;
+    text += decoder.decode(chunk, { stream: true });
+    return true;
+  };
+  try {
+    if (Symbol.asyncIterator in body) {
+      for await (const chunk of body as AsyncIterable<Uint8Array>) {
+        if (!take(chunk)) return { ok: false, error: "body_too_large" };
+      }
+    } else {
+      // DOM lib types lack async iteration on ReadableStream; the
+      // reader loop is the portable path for req.body.
+      const reader = (body as ReadableStream<Uint8Array>).getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value && !take(value)) {
+          await reader.cancel().catch(() => {});
+          return { ok: false, error: "body_too_large" };
+        }
+      }
+    }
+  } catch {
+    return { ok: false, error: "bad_json" };
+  }
+  text += decoder.decode();
+  try {
+    return { ok: true, value: JSON.parse(text) as unknown };
+  } catch {
+    return { ok: false, error: "bad_json" };
+  }
+}
+
 /**
  * Rate-limit identity for a request, from the proxy headers. The
  * deployment sits behind a platform proxy (Vercel/Render), which

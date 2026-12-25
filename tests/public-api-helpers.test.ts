@@ -457,3 +457,36 @@ test("clientIp validates and canonicalises IPv6 forms", () => {
   assert.equal(clientIp("::ffff:cb00:7107", null), "::ffff:203.0.113.7");
   assert.equal(clientIp("2001:db8:0:1:1:1:1:1", null), "2001:db8:0:1:1:1:1:1");
 });
+
+import { readJsonBody } from "../src/lib/public-api-helpers.ts";
+
+test("readJsonBody caps the actual bytes, not just the declared length", async () => {
+  // contentLengthExceeds only sees the header: a chunked body (no
+  // Content-Length) was buffered whole by req.json() however large.
+  async function* chunks(parts: string[]) {
+    for (const p of parts) yield new TextEncoder().encode(p);
+  }
+  assert.deepEqual(await readJsonBody(chunks(['{"a":', "1}"]), 64), {
+    ok: true,
+    value: { a: 1 },
+  });
+  assert.deepEqual(await readJsonBody(chunks(['{"a":"', "x".repeat(100), '"}']), 64), {
+    ok: false,
+    error: "body_too_large",
+  });
+  assert.deepEqual(await readJsonBody(chunks(["not json"]), 64), {
+    ok: false,
+    error: "bad_json",
+  });
+  assert.deepEqual(await readJsonBody(null, 64), { ok: false, error: "bad_json" });
+  // A multi-byte character split across chunks must survive decoding.
+  const bytes = new TextEncoder().encode('{"t":"caf\u00e9 \u{1f600}"}');
+  async function* split() {
+    yield bytes.slice(0, 9);
+    yield bytes.slice(9);
+  }
+  assert.deepEqual(await readJsonBody(split(), 64), {
+    ok: true,
+    value: { t: "caf\u00e9 \u{1f600}" },
+  });
+});
