@@ -266,3 +266,30 @@ test("normalizeWidgetCfg caps the project name on grapheme boundaries", () => {
   assert.equal(cfg.name.endsWith("👨‍👩‍👧‍👦"), true);
   assert.equal(cfg.name.isWellFormed(), true);
 });
+
+import { mergeWidgetCfg } from "../src/lib/widget-state.ts";
+
+test("mergeWidgetCfg keeps explicit embed overrides over fetched config", () => {
+  // The loader passes data-feedloop-theme/lang overrides in the
+  // iframe URL, but load() replaced the whole config with the
+  // fetched project config, so overrides flashed then reverted.
+  const fetched = {
+    accent_color: "#ff0000", widget_position: "bottom-left", theme: "light",
+    language: "en", hide_badge: true, name: "Acme",
+  };
+  const merged = mergeWidgetCfg(fetched, { theme: "dark", language: "es" });
+  assert.equal(merged.theme, "dark");
+  assert.equal(merged.language, "es");
+  assert.equal(merged.accent_color, "#ff0000");
+  assert.equal(merged.name, "Acme");
+  assert.equal(merged.hide_badge, true);
+  // Explicit hide_badge=false and no overrides at all.
+  assert.equal(mergeWidgetCfg(fetched, { hide_badge: false }).hide_badge, false);
+  assert.deepEqual(mergeWidgetCfg(fetched, {}), {
+    accent_color: "#ff0000", widget_position: "bottom-left", theme: "light",
+    language: "en", hide_badge: true, name: "Acme",
+  });
+  // Invalid override values fall back to the fetched config.
+  assert.equal(mergeWidgetCfg(fetched, { theme: "solarized" }).theme, "light");
+  assert.equal(mergeWidgetCfg(fetched, { accent_color: "red" }).accent_color, "#ff0000");
+});

@@ -270,6 +270,47 @@ export function normalizeWidgetCfg(raw: unknown): WidgetCfg {
 }
 
 /**
+ * Fetched project config with explicit embed overrides applied.
+ * The loader passes data-feedloop-theme/lang overrides in the
+ * iframe URL, but load() replaced the whole config with the
+ * fetched one, so an override flashed on first paint and then
+ * reverted to the project settings. Only fields actually present
+ * (and valid) in the override win; the rest keep fetched values.
+ */
+export function mergeWidgetCfg(
+  fetched: unknown,
+  overrides: Record<string, unknown>
+): WidgetCfg {
+  const cfg = normalizeWidgetCfg(fetched);
+  if (overrides.theme === "dark" || overrides.theme === "light") {
+    cfg.theme = overrides.theme;
+  }
+  if (
+    overrides.widget_position === "bottom-left" ||
+    overrides.widget_position === "bottom-right"
+  ) {
+    cfg.widget_position = overrides.widget_position;
+  }
+  if (
+    typeof overrides.accent_color === "string" &&
+    /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(overrides.accent_color)
+  ) {
+    cfg.accent_color = overrides.accent_color;
+  }
+  if (typeof overrides.language === "string") {
+    const primary = overrides.language.trim().toLowerCase().split(/[-_]/)[0];
+    if (primary === "en" || primary === "es") cfg.language = primary;
+  }
+  if (typeof overrides.hide_badge === "boolean") {
+    cfg.hide_badge = overrides.hide_badge;
+  }
+  if (typeof overrides.name === "string" && overrides.name.trim()) {
+    cfg.name = capGraphemes(overrides.name.trim(), 80);
+  }
+  return cfg;
+}
+
+/**
  * Whether a suggestion submit actually succeeded. The widget only
  * checked `payload.error`, so a non-2xx response with a non-JSON or
  * error-less body (proxy HTML, empty 500) cleared the form and

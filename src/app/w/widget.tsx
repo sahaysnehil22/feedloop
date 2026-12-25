@@ -5,7 +5,7 @@ import { getStrings, statusLabel, t } from "@/lib/i18n";
 import { ROADMAP_STATUSES, type ChangelogEntry, type Suggestion } from "@/lib/types";
 import { isValidVoterId, makeVoterId } from "@/lib/voter";
 import { graphemeLength } from "@/lib/public-api-helpers";
-import { applyVoteDelta, confirmedVoteCount, countUnread, formatEntryDate, matchesSearch, normalizeWidgetCfg, parseEntries, parseSeenAt, parseSimilar, parseSuggestions, parseVoted, sectionJson, submitSucceeded } from "@/lib/widget-state";
+import { applyVoteDelta, confirmedVoteCount, countUnread, formatEntryDate, matchesSearch, mergeWidgetCfg, normalizeWidgetCfg, parseEntries, parseSeenAt, parseSimilar, parseSuggestions, parseVoted, sectionJson, submitSucceeded } from "@/lib/widget-state";
 
 type Cfg = import("@/lib/widget-state").WidgetCfg;
 
@@ -66,7 +66,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
         ),
       ]);
       if (!c) { setBroken(true); return; }
-      setCfg(normalizeWidgetCfg(c));
+      setCfg(mergeWidgetCfg(c, init));
       setSuggestions(parseSuggestions(sg));
       const list: ChangelogEntry[] = parseEntries(ne);
       setEntries(list);
@@ -82,7 +82,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
     } finally {
       setLoading(false);
     }
-  }, [projKey]);
+  }, [projKey, init]);
 
   useEffect(() => { load(); }, [load]);
 
