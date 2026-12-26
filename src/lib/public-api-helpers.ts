@@ -314,7 +314,12 @@ export function isValidEmail(v: unknown): v is string {
     if (label.length > 63) return false;
     if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(label)) return false;
   }
-  return /^[A-Za-z]{2,}$/.test(labels[labels.length - 1]);
+  // Alphabetic TLD, or a punycode TLD (xn--p1ai for .рф): the
+  // alphabetic-only check rejected every internationalised domain
+  // in its stored/sent form.
+  return /^(?:[A-Za-z]{2,}|xn--[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)$/i.test(
+    labels[labels.length - 1]
+  );
 }
 
 /**

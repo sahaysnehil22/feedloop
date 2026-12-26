@@ -533,3 +533,12 @@ test("foldForSearch unifies Greek final and medial sigma", () => {
   assert.equal(foldForSearch("ΟΔΟΣ"), foldForSearch("οδοσ"));
   assert.equal(foldForSearch("ΣΣ"), "σσ");
 });
+
+test("isValidEmail accepts punycode TLDs", () => {
+  // Internationalised domains are stored/sent in punycode form; the
+  // alphabetic-TLD check rejected every xn-- TLD (e.g. .рф).
+  assert.equal(isValidEmail("a@example.xn--p1ai"), true);
+  assert.equal(isValidEmail("a@xn--e1afmkfd.xn--p1ai"), true);
+  assert.equal(isValidEmail("a@example.xn--"), false);
+  assert.equal(isValidEmail("a@example.c0m"), false);
+});
