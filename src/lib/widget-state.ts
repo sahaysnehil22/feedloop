@@ -70,13 +70,17 @@ export function countUnread(
   }).length;
 }
 
+/** Mirrors the server MAX_VOTES cap (public-rows.ts) without pulling
+ * that module into the widget bundle. */
+const MAX_VOTES = 1_000_000;
+
 /** Optimistic vote count, never below zero. */
 export function applyVoteDelta(votes: number, delta: number): number {
   // NaN votes (malformed row) propagated through Math.max and
   // rendered as "NaN" on the vote button forever.
   const base = Number.isFinite(votes) ? votes : 0;
   const step = Number.isFinite(delta) ? delta : 0;
-  return Math.max(0, base + step);
+  return Math.min(MAX_VOTES, Math.max(0, base + step));
 }
 
 /**
@@ -90,7 +94,7 @@ export function confirmedVoteCount(payload: unknown): number | null {
   const p = payload as Record<string, unknown>;
   if (p.error) return null;
   return typeof p.votes === "number" && Number.isFinite(p.votes)
-    ? Math.max(0, Math.floor(p.votes))
+    ? Math.min(MAX_VOTES, Math.max(0, Math.floor(p.votes)))
     : null;
 }
 
@@ -172,7 +176,7 @@ export function formatEntryDate(iso: string, lang: "en" | "es"): string {
 function rowVotes(v: unknown): number {
   const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v;
   return typeof n === "number" && Number.isFinite(n)
-    ? Math.max(0, Math.floor(n))
+    ? Math.min(MAX_VOTES, Math.max(0, Math.floor(n)))
     : 0;
 }
 

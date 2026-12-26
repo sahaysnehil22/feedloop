@@ -311,3 +311,16 @@ test("normalizeWidgetCfg tolerates hand-edited case, padding and string flags", 
   assert.equal(cfg.name, "Evil name line");
   assert.equal(normalizeWidgetCfg({ hide_badge: "false" }).hide_badge, false);
 });
+
+test("widget vote counts cap absurd payload values", () => {
+  // The server caps stored counts, but a proxy/hand-edited payload
+  // carrying 1e21 rendered in scientific notation on the button.
+  assert.equal(confirmedVoteCount({ votes: 1e21 }), 1_000_000);
+  assert.equal(applyVoteDelta(1e21, 1), 1_000_000);
+  assert.equal(
+    parseSuggestions({
+      suggestions: [{ id: "s1", title: "Dark mode", votes: 1e21 }],
+    })[0].votes,
+    1_000_000
+  );
+});
