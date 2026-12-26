@@ -542,3 +542,14 @@ test("isValidEmail accepts punycode TLDs", () => {
   assert.equal(isValidEmail("a@example.xn--"), false);
   assert.equal(isValidEmail("a@example.c0m"), false);
 });
+
+test("looksSpam sees separator-spelled banned terms", () => {
+  // Dotted single letters were normalised, but the same trick with
+  // underscores, hyphens or spaces sailed past.
+  assert.equal(looksSpam("v_i_a_g_r_a cheap"), true);
+  assert.equal(looksSpam("v i a g r a cheap"), true);
+  assert.equal(looksSpam("c-a-s-i-n-o bonus"), true);
+  // Ordinary spaced/hyphenated text stays clean.
+  assert.equal(looksSpam("Add a b testing for the board"), false);
+  assert.equal(looksSpam("support e-mail notifications"), false);
+});
