@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { toISO } from "../src/lib/time.ts";
+import { formatDateLabel, formatDateTimeLabel, toISO } from "../src/lib/time.ts";
 
 test("toISO converts Dates, strings and Firestore-like timestamps", () => {
   assert.equal(toISO(new Date("2026-12-18T00:00:00.000Z")), "2026-12-18T00:00:00.000Z");
@@ -87,4 +87,15 @@ test("toISO rejects impossible calendar dates instead of rolling over", () => {
   assert.equal(toISO("2026-04-31T10:00:00Z"), "");
   assert.equal(toISO("2024-02-29"), "2024-02-29T00:00:00.000Z"); // leap year
   assert.equal(toISO("2026-01-31"), "2026-01-31T00:00:00.000Z");
+});
+
+test("date labels survive an invalid locale instead of throwing", () => {
+  // toLocaleDateString throws RangeError on a malformed locale tag;
+  // one bad stored/configured locale crashed the dashboard list.
+  assert.notEqual(formatDateLabel("2026-01-15T00:00:00Z", "not a locale!!"), "");
+  assert.notEqual(
+    formatDateTimeLabel("2026-01-15T00:00:00Z", "not a locale!!"),
+    ""
+  );
+  assert.equal(formatDateLabel("garbage", "en"), "");
 });

@@ -75,18 +75,32 @@ export function compareISOAsc(a: string, b: string): number {
 export function formatDateLabel(iso: string, locale?: string): string {
   const d = new Date(iso);
   if (!iso || Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString(locale, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
+  try {
+    return d.toLocaleDateString(locale, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  } catch {
+    // Malformed locale tag: toLocaleDateString throws RangeError,
+    // which crashed the whole list over one label.
+    return d.toLocaleDateString(undefined, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  }
 }
 
 /** Date-time label; "" for missing/invalid instead of "Invalid Date". */
 export function formatDateTimeLabel(iso: string, locale?: string): string {
   const d = new Date(iso);
   if (!iso || Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString(locale);
+  try {
+    return d.toLocaleString(locale);
+  } catch {
+    return d.toLocaleString(undefined);
+  }
 }
 
 function isRealCalendarDay(year: number, month: number, day: number): boolean {
