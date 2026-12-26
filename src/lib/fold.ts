@@ -23,6 +23,9 @@ const NON_DECOMPOSING: Record<string, string> = {
   ŋ: "n",
   ħ: "h",
   ŧ: "t",
+  // Greek final sigma: toLowerCase produces ς word-finally and σ
+  // elsewhere, so "ΟΔΟΣ" and "οδοσ" folded to different strings.
+  ς: "σ",
 };
 
 export function foldForSearch(text: string): string {
@@ -33,5 +36,5 @@ export function foldForSearch(text: string): string {
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
-    .replace(/[ßæœøđðłþıŋħŧ]/g, (c) => NON_DECOMPOSING[c] ?? c);
+    .replace(/[ßæœøđðłþıŋħŧς]/g, (c) => NON_DECOMPOSING[c] ?? c);
 }

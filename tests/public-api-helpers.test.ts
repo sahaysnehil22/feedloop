@@ -525,3 +525,11 @@ test("cleanStr strips unpaired surrogates from visitor input", () => {
   // Valid pairs (emoji) survive untouched.
   assert.equal(cleanStr("hi \u{1f600} there", 100), "hi \u{1f600} there");
 });
+
+test("foldForSearch unifies Greek final and medial sigma", () => {
+  // toLowerCase maps word-final Σ to ς but medial Σ to σ, so a title
+  // in caps ("ΟΔΟΣ") folded differently from the same word typed in
+  // lowercase with a medial sigma and search missed it.
+  assert.equal(foldForSearch("ΟΔΟΣ"), foldForSearch("οδοσ"));
+  assert.equal(foldForSearch("ΣΣ"), "σσ");
+});
