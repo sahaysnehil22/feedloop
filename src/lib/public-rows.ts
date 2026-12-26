@@ -40,10 +40,15 @@ function cappedText(v: unknown, max: number): string {
   return cleanStr(text(v), max);
 }
 
+/** No board has more voters than this; caps hand-edited absurdity. */
+export const MAX_VOTES = 1_000_000;
+
 export function normalizeVotes(v: unknown): number {
   const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v;
   if (typeof n !== "number" || !Number.isFinite(n)) return 0;
-  return Math.max(0, Math.floor(n));
+  // A hand-edited 1e21 was served raw and rendered in scientific
+  // notation on the vote button.
+  return Math.min(MAX_VOTES, Math.max(0, Math.floor(n)));
 }
 
 /**
@@ -58,7 +63,7 @@ export function nextVoteCount(
   hasVoted: boolean
 ): number {
   const current = normalizeVotes(stored);
-  if (action === "up") return hasVoted ? current : current + 1;
+  if (action === "up") return hasVoted ? current : Math.min(MAX_VOTES, current + 1);
   return hasVoted ? Math.max(0, current - 1) : current;
 }
 

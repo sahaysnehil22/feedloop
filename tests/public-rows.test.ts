@@ -168,3 +168,13 @@ test("public titles collapse to one line like API-submitted titles", () => {
   // Descriptions and bodies keep their line breaks.
   assert.equal(publicSuggestion("x", { title: "t", description: "a\nb" }).description, "a\nb");
 });
+
+test("normalizeVotes caps absurd stored counts", () => {
+  // A hand-edited 1e21 was served raw and rendered in scientific
+  // notation on the vote button; no board has that many voters.
+  assert.equal(normalizeVotes(1e21), 1_000_000);
+  assert.equal(normalizeVotes("999999999"), 1_000_000);
+  assert.equal(normalizeVotes(999_999), 999_999);
+  assert.equal(nextVoteCount(1e21, "up", false), 1_000_000);
+  assert.equal(nextVoteCount(1e21, "down", true), 999_999);
+});
