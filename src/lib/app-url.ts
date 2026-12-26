@@ -41,7 +41,15 @@ export function normalizeAppUrl(raw: string | undefined): string {
  * merely starting with "localhost") still get https.
  */
 function isLocalHost(schemeless: string): boolean {
-  const host = schemeless.split(/[:/]/)[0].toLowerCase();
+  // Let the URL parser canonicalise first: browsers resolve the
+  // loopback shorthands 127.1, 0x7f000001 and 2130706433 to
+  // 127.0.0.1, which a dotted-quad regex on the raw text missed.
+  let host = schemeless.split(/[:/]/)[0].toLowerCase();
+  try {
+    host = new URL(`http://${schemeless}`).hostname.toLowerCase();
+  } catch {
+    // Unparseable: fall through with the raw host text.
+  }
   if (host === "localhost" || host === "localhost." || host.endsWith(".local")) {
     return true;
   }

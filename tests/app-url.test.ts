@@ -70,3 +70,13 @@ test("normalizeAppUrl treats schemeless private/LAN hosts as local http", () => 
   assert.equal(normalizeAppUrl("feedloop.example.com"), "https://feedloop.example.com");
   assert.equal(normalizeAppUrl("localhost.example.com"), "https://localhost.example.com");
 });
+
+test("normalizeAppUrl repairs schemeless loopback shorthand to http", () => {
+  // Browsers resolve 127.1 / 0x7f000001 / 2130706433 to 127.0.0.1,
+  // but the dotted-quad check missed them and repaired to https,
+  // pointing the install snippet at a dead scheme in dev.
+  assert.equal(normalizeAppUrl("127.1:3000"), "http://127.0.0.1:3000");
+  assert.equal(normalizeAppUrl("0x7f000001:3000"), "http://127.0.0.1:3000");
+  assert.equal(normalizeAppUrl("2130706433:3000"), "http://127.0.0.1:3000");
+  assert.equal(normalizeAppUrl("example.com"), "https://example.com");
+});
