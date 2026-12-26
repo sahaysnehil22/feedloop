@@ -11,6 +11,7 @@ interface El {
   listeners: Record<string, () => void>;
   type?: string;
   title?: string;
+  contentWindow?: unknown;
   src?: string;
   innerHTML?: string;
   setAttribute(k: string, v: string): void;
@@ -58,9 +59,15 @@ function runLoader(opts: {
     createElement: () => { const el = makeEl(); created.push(el); return el; },
     addEventListener: (k: string, fn: (e?: unknown) => void) => { docListeners[k] = fn; },
   };
+  const winListeners: Record<string, (e?: unknown) => void> = {};
   const sandbox = {
     document: documentStub,
-    window: { location: { href: "https://customer.example/page" } },
+    window: {
+      location: { href: "https://customer.example/page" },
+      addEventListener: (k: string, fn: (e?: unknown) => void) => {
+        winListeners[k] = fn;
+      },
+    },
     localStorage: {
       getItem: () => opts.cache ?? null,
       setItem: () => {},
@@ -74,7 +81,7 @@ function runLoader(opts: {
     URL,
   };
   vm.runInNewContext(loaderSrc, sandbox);
-  return { appended, created, docListeners, fetches, documentStub };
+  return { appended, created, docListeners, fetches, documentStub, winListeners };
 }
 
 test("loader mounts after DOMContentLoaded when pasted in <head>", () => {
@@ -237,4 +244,29 @@ test("loader tolerates padded/cased config values and embed attributes", () => {
   const attr = runLoader({ attrs: { "data-feedloop-theme": " Dark " } });
   attr.appended[0].listeners["click"]();
   assert.match(attr.appended[1].src ?? "", /theme=dark/);
+});
+
+
+test("loader closes on Escape message from its own frame only", () => {
+  // Once the user clicks into the iframe, Escape keydowns go to the
+  // frame document and never reach the parent loader, so the panel
+  // could not be closed with Escape. The widget posts a message;
+  // the loader must honour it only from its own frame.
+  const { appended, created, winListeners } = runLoader({});
+  const pill = appended[0];
+  pill.listeners["click"]();
+  const frame = created.find((el) => el.title?.includes("feedback"))!;
+  assert.equal(pill.attrs["aria-expanded"], "true");
+  frame.contentWindow = { marker: "frame" };
+  // A message from some other window must not close the panel.
+  winListeners["message"]({
+    data: { type: "feedloop:close" },
+    source: { marker: "other" },
+  });
+  assert.equal(pill.attrs["aria-expanded"], "true");
+  winListeners["message"]({
+    data: { type: "feedloop:close" },
+    source: frame.contentWindow,
+  });
+  assert.equal(pill.attrs["aria-expanded"], "false");
 });

@@ -257,7 +257,18 @@
     document.addEventListener("DOMContentLoaded", mount);
   }
 
-  // Close the panel with Escape.
+  // Close the panel with Escape. Keydowns inside the iframe never
+  // reach this document, so the widget posts feedloop:close; honour
+  // it only from our own frame (any window can postMessage here).
+  if (window.addEventListener) {
+    window.addEventListener("message", function (e) {
+      if (!open || !frame || e.source !== frame.contentWindow) return;
+      if (e.data && e.data.type === "feedloop:close") {
+        toggle();
+        if (pill.focus) pill.focus();
+      }
+    });
+  }
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && open) {
       toggle();

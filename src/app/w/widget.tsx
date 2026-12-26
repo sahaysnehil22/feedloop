@@ -93,6 +93,19 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
 
   useEffect(() => { load(); }, [load]);
 
+  // Escape closes the panel: keydowns inside this iframe never
+  // reach the parent loader, so ask it to close via postMessage.
+  // The loader verifies the message source is its own frame.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        window.parent.postMessage({ type: "feedloop:close" }, "*");
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
   useEffect(() => {
     if (searchTimer.current) clearTimeout(searchTimer.current);
     // Sequence guard: clearing the timer does not cancel a fetch
