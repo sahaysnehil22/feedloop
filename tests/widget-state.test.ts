@@ -324,3 +324,30 @@ test("widget vote counts cap absurd payload values", () => {
     1_000_000
   );
 });
+
+test("widget row parsers cap row counts and text lengths", () => {
+  // The server limits lists (200 suggestions / 50 entries / 3
+  // similar) and caps text, but the widget trusted the payload: a
+  // proxy or hand-edited response with 10k rows of 50k-char titles
+  // froze the embed on the customer's page.
+  const many = Array.from({ length: 300 }, (_, i) => ({
+    id: `s${i}`,
+    title: "x".repeat(500),
+    description: "y".repeat(5000),
+  }));
+  const suggestions = parseSuggestions({ suggestions: many });
+  assert.equal(suggestions.length, 200);
+  assert.equal(suggestions[0].title.length, 140);
+  assert.equal(suggestions[0].description.length, 2000);
+  const entries = parseEntries({
+    entries: many.map((r) => ({ ...r, body: "z".repeat(9000) })),
+  });
+  assert.equal(entries.length, 50);
+  assert.equal(entries[0].body.length, 5000);
+  const similar = parseSimilar(
+    { similar: many.map((r, i) => ({ ...r, title: `idea ${i} ${r.title}` })) },
+    "unrelated"
+  );
+  assert.equal(similar.length, 10);
+  assert.equal(similar[0].title.length, 140);
+});

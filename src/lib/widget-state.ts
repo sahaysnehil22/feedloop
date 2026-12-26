@@ -157,7 +157,10 @@ export function parseSimilar(payload: unknown, typedTitle: string): SimilarRow[]
     if (foldedTitle === typed || seenTitles.has(foldedTitle)) continue;
     seen.add(r.id);
     seenTitles.add(foldedTitle);
-    out.push({ id: r.id, title: r.title, votes: rowVotes(r.votes) });
+    out.push({ id: r.id, title: capGraphemes(r.title, 140), votes: rowVotes(r.votes) });
+    // Server returns at most 3; cap defensively so a malformed
+    // payload cannot render an unbounded list in the embed.
+    if (out.length >= 10) break;
   }
   return out;
 }
@@ -202,12 +205,17 @@ export function parseSuggestions(payload: unknown): Suggestion[] {
     out.push({
       id: r.id,
       project_id: typeof r.project_id === "string" ? r.project_id : "",
-      title: r.title,
-      description: typeof r.description === "string" ? r.description : "",
+      // Mirror the server caps (public-rows.ts): title 140,
+      // description 2000. The widget trusted payload lengths.
+      title: capGraphemes(r.title, 140),
+      description:
+        typeof r.description === "string" ? capGraphemes(r.description, 2000) : "",
       status: STATUSES.includes(r.status as Status) ? (r.status as Status) : "open",
       votes: rowVotes(r.votes),
       created_at: typeof r.created_at === "string" ? r.created_at : "",
     });
+    // Server lists at most 200; bound rendering work in the embed.
+    if (out.length >= 200) break;
   }
   return out;
 }
@@ -228,11 +236,13 @@ export function parseEntries(payload: unknown): ChangelogEntry[] {
     out.push({
       id: r.id,
       project_id: typeof r.project_id === "string" ? r.project_id : "",
-      title: r.title,
-      body: typeof r.body === "string" ? r.body : "",
+      title: capGraphemes(r.title, 140),
+      body: typeof r.body === "string" ? capGraphemes(r.body, 5000) : "",
       suggestion_id: typeof r.suggestion_id === "string" ? r.suggestion_id : null,
       published_at: typeof r.published_at === "string" ? r.published_at : "",
     });
+    // Server lists at most 50 changelog entries.
+    if (out.length >= 50) break;
   }
   return out;
 }
