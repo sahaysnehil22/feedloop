@@ -36,12 +36,20 @@ export function parseVoted(raw: string | null): Record<string, boolean> {
       return {};
     }
     const out: Record<string, boolean> = {};
+    let kept = 0;
     for (const [k, v] of Object.entries(parsed)) {
       // "__proto__" assignment is a silent no-op on a plain object
       // and "constructor" shadows the prototype lookup the widget
       // relies on; neither is a real suggestion id.
       if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
-      if (v === true) out[k] = true;
+      // Suggestion ids are short; a corrupted map with tens of
+      // thousands of entries (or giant keys) was kept whole and
+      // re-serialised on every vote.
+      if (k.length > 128) continue;
+      if (v === true) {
+        out[k] = true;
+        if (++kept >= 1000) break;
+      }
     }
     return out;
   } catch {

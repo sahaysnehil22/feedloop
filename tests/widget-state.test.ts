@@ -351,3 +351,16 @@ test("widget row parsers cap row counts and text lengths", () => {
   assert.equal(similar.length, 10);
   assert.equal(similar[0].title.length, 140);
 });
+
+test("parseVoted caps entry count and key length", () => {
+  // Corrupted/hand-edited localStorage with tens of thousands of
+  // entries was parsed and kept whole on every widget load.
+  const many = Object.fromEntries(
+    Array.from({ length: 5000 }, (_, i) => [`s${i}`, true])
+  );
+  assert.equal(Object.keys(parseVoted(JSON.stringify(many))).length, 1000);
+  const longKey = "x".repeat(500);
+  assert.deepEqual(parseVoted(JSON.stringify({ [longKey]: true, ok: true })), {
+    ok: true,
+  });
+});
