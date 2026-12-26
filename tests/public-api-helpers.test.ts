@@ -553,3 +553,15 @@ test("looksSpam sees separator-spelled banned terms", () => {
   assert.equal(looksSpam("Add a b testing for the board"), false);
   assert.equal(looksSpam("support e-mail notifications"), false);
 });
+
+test("normalizeEmail punycodes internationalised domains", () => {
+  // A voter typing a@münchen.de was rejected as bad_email: the
+  // domain-label check is ASCII-only. Normalising to the punycode
+  // form (what DNS/mail actually use) makes it valid and canonical,
+  // so the unicode and punycode spellings are one recipient.
+  assert.equal(normalizeEmail("User@München.de"), "user@xn--mnchen-3ya.de");
+  assert.equal(isValidEmail(normalizeEmail("a@münchen.de")), true);
+  assert.equal(normalizeEmail("User@Example.COM"), "user@example.com");
+  assert.equal(normalizeEmail("not-an-email"), "not-an-email");
+  assert.equal(normalizeEmail(42), "");
+});

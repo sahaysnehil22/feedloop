@@ -565,5 +565,18 @@ export function voteDocId(suggestionId: string, voterId: string): string | null 
  * isValidEmail's job; this only normalises.
  */
 export function normalizeEmail(v: unknown): string {
-  return typeof v === "string" ? v.trim().toLowerCase() : "";
+  if (typeof v !== "string") return "";
+  const email = v.trim().toLowerCase();
+  const at = email.lastIndexOf("@");
+  if (at <= 0 || at === email.length - 1) return email;
+  // Internationalised domains (a@münchen.de) were rejected by the
+  // ASCII domain-label check; the punycode form is what DNS/mail
+  // use, and canonicalising here makes the unicode and punycode
+  // spellings one recipient. URL's hostname parser does IDNA.
+  try {
+    const domain = new URL(`http://${email.slice(at + 1)}`).hostname;
+    return domain ? `${email.slice(0, at)}@${domain}` : email;
+  } catch {
+    return email;
+  }
 }
