@@ -54,7 +54,10 @@
   function normalizeLang(v) {
     if (typeof v !== "string") return null;
     var primary = v.trim().toLowerCase().split(/[-_]/)[0];
-    return primary === "es" ? "es" : primary === "en" ? "en" : null;
+    // Language names too ("spanish" / "español"), mirroring types.ts.
+    if (primary === "es" || primary === "spanish" ||
+        primary === "español" || primary === "castellano") return "es";
+    return primary === "en" || primary === "english" ? "en" : null;
   }
 
   // Config comes from localStorage cache or the network; never trust

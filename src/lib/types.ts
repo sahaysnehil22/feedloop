@@ -55,7 +55,12 @@ export function normalizeLang(v: unknown): Lang {
   // param (?lang=es&lang=en) as an array, and v.trim threw on it.
   const primary =
     typeof v === "string" ? v.trim().toLowerCase().split(/[-_]/)[0] : "";
-  return primary === "es" ? "es" : "en";
+  // Language names too: embedders write data-feedloop-lang="spanish"
+  // and hand-edited settings hold "español"; both fell back to English.
+  if (primary === "es" || primary === "spanish" || primary === "español" || primary === "castellano") {
+    return "es";
+  }
+  return "en";
 }
 
 /**

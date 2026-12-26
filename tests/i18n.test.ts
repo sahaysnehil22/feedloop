@@ -53,3 +53,12 @@ test("getStrings and statusLabel survive bogus lang/status values", () => {
   assert.equal(statusLabel("en", "bogus" as never), "Open");
   assert.equal(statusLabel("es", "bogus" as never), "Abierta");
 });
+
+test("normalizeLang accepts language names, not just tags", () => {
+  // Embedders write data-feedloop-lang="spanish" / project settings
+  // hold "español"; both silently fell back to English.
+  assert.equal(normalizeLang("spanish"), "es");
+  assert.equal(normalizeLang("Español"), "es");
+  assert.equal(normalizeLang("castellano"), "es");
+  assert.equal(normalizeLang("english"), "en");
+});
