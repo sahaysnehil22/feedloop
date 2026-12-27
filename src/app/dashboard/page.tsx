@@ -8,6 +8,7 @@ import {
   collection,
   getDocs,
   query,
+  serverTimestamp,
   where,
 } from "firebase/firestore";
 import { firebaseAuth, firebaseDb, newPublicKey } from "@/lib/firebase";
@@ -88,7 +89,9 @@ export default function DashboardHome() {
         theme: "light",
         language: "en",
         hide_badge: false,
-        created_at: new Date(),
+        // Server clock: a fast owner clock dated projects in
+        // the future and pinned them atop the list.
+        created_at: serverTimestamp(),
       });
       setName("");
       router.push(`/dashboard/${ref.id}`);

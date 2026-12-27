@@ -11,6 +11,7 @@ import {
   getDoc,
   getDocs,
   query,
+  serverTimestamp,
   updateDoc,
   where,
   writeBatch,
@@ -254,7 +255,7 @@ export default function ProjectDetail() {
       suggestion_id: suggId,
       author_id: user.uid,
       body,
-      created_at: new Date(),
+      created_at: serverTimestamp(),
     });
     // mergeNotes keeps date order (a future-dated note stays
     // last) instead of blind append.
@@ -294,7 +295,10 @@ export default function ProjectDetail() {
       title,
       body,
       suggestion_id: link,
-      published_at: now,
+      // Server clock: a fast owner clock dated the entry in the
+      // future, and the widget hides future entries as
+      // unpublished, so the update silently never appeared.
+      published_at: serverTimestamp(),
     });
     // Sorted insert, not prepend: a future-dated entry must stay
     // above a just-published one until its date arrives.
