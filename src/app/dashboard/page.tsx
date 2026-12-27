@@ -119,7 +119,7 @@ export default function DashboardHome() {
     }
   }
 
-  if (loading) return <div className="dash-wrap"><p>Loading…</p></div>;
+  if (loading) return <div className="dash-wrap"><p role="status">Loading…</p></div>;
 
   return (
     <div className="dash-wrap">
@@ -129,12 +129,13 @@ export default function DashboardHome() {
         <button className="mini-btn" disabled={signingOut} onClick={doSignOut}>{signingOut ? "Signing out…" : "Sign out"}</button>
       </div>
 
-      {error && <div className="toast err">{error}</div>}
+      {error && <div className="toast err" role="alert">{error}</div>}
 
       <div className="card" style={{ marginBottom: 24 }}>
         <form onSubmit={create} style={{ display: "flex", gap: 10 }}>
           <input
             className="input"
+            aria-label="New project name"
             placeholder="My awesome product"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -157,7 +158,7 @@ export default function DashboardHome() {
                 <code style={{ fontSize: 12 }}>{p.public_key || "no public key"}</code>
               </div>
               <div className="row">
-                <a className="btn btn-sm" href={`/dashboard/${p.id}`}>Open</a>
+                <a className="btn btn-sm" aria-label={`Open ${p.name || "untitled project"}`} href={`/dashboard/${p.id}`}>Open</a>
               </div>
             </div>
           ))}

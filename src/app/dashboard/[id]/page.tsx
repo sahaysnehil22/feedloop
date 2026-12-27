@@ -408,12 +408,12 @@ export default function ProjectDetail() {
   if (loadError) {
     return (
       <div className="dash-wrap">
-        <div className="toast err">{loadError}</div>
+        <div className="toast err" role="alert">{loadError}</div>
         <p><a href="/dashboard">← All projects</a></p>
       </div>
     );
   }
-  if (loading || !project) return <div className="dash-wrap"><p>Loading…</p></div>;
+  if (loading || !project) return <div className="dash-wrap"><p role="status">Loading…</p></div>;
 
   const snippet = installSnippet(appUrl(), project.public_key);
   const linkable = suggestions.filter((x) => canLinkToChangelog(x.status));
