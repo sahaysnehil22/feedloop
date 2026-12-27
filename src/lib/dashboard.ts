@@ -13,3 +13,12 @@ export function compareProjects(a: Project, b: Project): number {
   }
   return a.id.localeCompare(b.id);
 }
+
+/**
+ * Danger-zone confirmation. Paste padding is trimmed (a trailing
+ * space left the button disabled with no hint why) but the word
+ * stays case-sensitive so autocapitalised typing is deliberate.
+ */
+export function isDeleteConfirmed(v: string): boolean {
+  return v.trim() === "DELETE";
+}

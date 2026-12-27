@@ -33,3 +33,15 @@ test("compareProjects is newest first, undated last, id breaks ties", () => {
     ["c", "a", "b", "y", "z"]
   );
 });
+
+import { isDeleteConfirmed } from "../src/lib/dashboard.ts";
+
+test("isDeleteConfirmed trims paste padding but stays case-sensitive", () => {
+  // A pasted "DELETE " (trailing space) left the button disabled
+  // with no hint why; lowercase must still not arm deletion.
+  assert.equal(isDeleteConfirmed("DELETE"), true);
+  assert.equal(isDeleteConfirmed("  DELETE\n"), true);
+  assert.equal(isDeleteConfirmed("delete"), false);
+  assert.equal(isDeleteConfirmed("DE LETE"), false);
+  assert.equal(isDeleteConfirmed(""), false);
+});

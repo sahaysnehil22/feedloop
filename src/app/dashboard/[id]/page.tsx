@@ -20,6 +20,7 @@ import { formatDateLabel, formatDateTimeLabel } from "@/lib/time";
 import { installSnippet, normalizeProject, normalizeSettings } from "@/lib/project";
 import { chunked, FIRESTORE_BATCH_LIMIT, FIRESTORE_IN_LIMIT } from "@/lib/batch";
 import { canLinkToChangelog, compareChangelog, compareSuggestions, mergeNotes, publicChangelogEntry, publicNote, publicSuggestion } from "@/lib/public-rows";
+import { isDeleteConfirmed } from "@/lib/dashboard";
 import { ROADMAP_STATUSES, STATUSES, type ChangelogEntry, type InternalNote, type Project, type Status, type Suggestion } from "@/lib/types";
 
 type Tab = "suggestions" | "roadmap" | "changelog" | "settings";
@@ -58,6 +59,8 @@ export default function ProjectDetail() {
   const noteInFlight = useRef<Set<string>>(new Set());
   const notesLoaded = useRef<Set<string>>(new Set());
   const [deleteConfirm, setDeleteConfirm] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const deleteInFlight = useRef(false);
 
   const load = useCallback(async () => {
     const db = firebaseDb();
@@ -275,7 +278,11 @@ export default function ProjectDetail() {
   }
 
   async function deleteProject() {
-    if (deleteConfirm !== "DELETE") return;
+    // Double-click ran two concurrent chunked deletions; the
+    // loser could surface an error after the winner navigated away.
+    if (!isDeleteConfirmed(deleteConfirm) || deleteInFlight.current) return;
+    deleteInFlight.current = true;
+    setDeleting(true);
     setActionError("");
     try {
     const db = firebaseDb();
@@ -297,6 +304,9 @@ export default function ProjectDetail() {
     router.push("/dashboard");
     } catch {
       setActionError("Could not delete the project. Check your connection and try again.");
+    } finally {
+      deleteInFlight.current = false;
+      setDeleting(false);
     }
   }
 
@@ -509,11 +519,16 @@ export default function ProjectDetail() {
                 className="input"
                 style={{ maxWidth: 220 }}
                 placeholder="Type DELETE to confirm"
+                aria-label="Type DELETE to confirm project deletion"
+                autoCapitalize="characters"
+                autoCorrect="off"
+                spellCheck={false}
+                disabled={deleting}
                 value={deleteConfirm}
                 onChange={(e) => setDeleteConfirm(e.target.value)}
               />
-              <button className="mini-btn danger" disabled={deleteConfirm !== "DELETE"} onClick={deleteProject}>
-                Delete project
+              <button className="mini-btn danger" disabled={!isDeleteConfirmed(deleteConfirm) || deleting} onClick={deleteProject}>
+                {deleting ? "Deleting…" : "Delete project"}
               </button>
             </div>
           </div>
