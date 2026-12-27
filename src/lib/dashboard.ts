@@ -22,3 +22,27 @@ export function compareProjects(a: Project, b: Project): number {
 export function isDeleteConfirmed(v: string): boolean {
   return v.trim() === "DELETE";
 }
+
+/**
+ * Latest-wins sequencing for per-row async actions: begin()
+ * returns a token, and only the newest token for a key may apply
+ * its result. Rapid status changes resolved out of order and the
+ * older response overwrote the newer choice in local state.
+ */
+export function createLatestWins(): {
+  begin: (key: string) => number;
+  isLatest: (key: string, token: number) => boolean;
+} {
+  const current = new Map<string, number>();
+  let next = 0;
+  return {
+    begin(key) {
+      next += 1;
+      current.set(key, next);
+      return next;
+    },
+    isLatest(key, token) {
+      return current.get(key) === token;
+    },
+  };
+}

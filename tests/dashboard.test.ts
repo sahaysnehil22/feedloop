@@ -45,3 +45,18 @@ test("isDeleteConfirmed trims paste padding but stays case-sensitive", () => {
   assert.equal(isDeleteConfirmed("DE LETE"), false);
   assert.equal(isDeleteConfirmed(""), false);
 });
+
+import { createLatestWins } from "../src/lib/dashboard.ts";
+
+test("createLatestWins only lets the newest attempt per key apply", () => {
+  // Rapid status changes resolved out of order and the older
+  // response overwrote the newer choice in local state.
+  const seq = createLatestWins();
+  const first = seq.begin("s1");
+  const second = seq.begin("s1");
+  const other = seq.begin("s2");
+  assert.equal(seq.isLatest("s1", first), false);
+  assert.equal(seq.isLatest("s1", second), true);
+  assert.equal(seq.isLatest("s2", other), true);
+  assert.equal(seq.isLatest("missing", first), false);
+});

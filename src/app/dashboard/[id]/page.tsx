@@ -20,7 +20,7 @@ import { formatDateLabel, formatDateTimeLabel } from "@/lib/time";
 import { installSnippet, normalizeProject, normalizeSettings } from "@/lib/project";
 import { chunked, FIRESTORE_BATCH_LIMIT, FIRESTORE_IN_LIMIT } from "@/lib/batch";
 import { canLinkToChangelog, compareChangelog, compareSuggestions, mergeNotes, publicChangelogEntry, publicNote, publicSuggestion, resolveNewsLink } from "@/lib/public-rows";
-import { isDeleteConfirmed } from "@/lib/dashboard";
+import { createLatestWins, isDeleteConfirmed } from "@/lib/dashboard";
 import { cleanStr, cleanTitle } from "@/lib/public-api-helpers";
 import { ROADMAP_STATUSES, STATUSES, type ChangelogEntry, type InternalNote, type Project, type Status, type Suggestion } from "@/lib/types";
 
@@ -60,6 +60,7 @@ export default function ProjectDetail() {
   const noteInFlight = useRef<Set<string>>(new Set());
   const notesLoaded = useRef<Set<string>>(new Set());
   const notesFetching = useRef<Set<string>>(new Set());
+  const statusSeq = useRef(createLatestWins());
   const [deleteConfirm, setDeleteConfirm] = useState("");
   const [deleting, setDeleting] = useState(false);
   const deleteInFlight = useRef(false);
@@ -121,10 +122,22 @@ export default function ProjectDetail() {
 
   async function setStatus(suggId: string, status: Status) {
     setActionError("");
+    const token = statusSeq.current.begin(suggId);
+    const prev = suggestions.find((x) => x.id === suggId)?.status;
+    // Optimistic: roadmap double-click read the pre-move status
+    // twice and moved one stage instead of two. Latest-wins
+    // keeps an out-of-order response from overwriting a newer
+    // choice; a failed newest attempt rolls back.
+    setSuggestions((p) => p.map((x) => (x.id === suggId ? { ...x, status } : x)));
     try {
       await updateDoc(doc(firebaseDb(), "suggestions", suggId), { status });
-      setSuggestions((p) => p.map((x) => (x.id === suggId ? { ...x, status } : x)));
     } catch {
+      if (!statusSeq.current.isLatest(suggId, token)) return;
+      if (prev) {
+        setSuggestions((p) =>
+          p.map((x) => (x.id === suggId && x.status === status ? { ...x, status: prev } : x))
+        );
+      }
       setActionError("Could not update the status. Check your connection and try again.");
     }
   }
