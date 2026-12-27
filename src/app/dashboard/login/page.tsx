@@ -58,18 +58,30 @@ export default function LoginPage() {
         <p className="sub">
           {mode === "in" ? "Sign in to manage your feedback boards." : "Create your account to get started."}
         </p>
-        {error && <div className="toast err">{error}</div>}
+        {error && <div className="toast err" role="alert">{error}</div>}
         <form onSubmit={submit}>
-          <label className="lbl">Email</label>
+          <label className="lbl" htmlFor="login-email">Email</label>
           <input
+            id="login-email"
             className="input" type="email" required value={email}
             onChange={(e) => setEmail(e.target.value)} autoComplete="email"
+            autoCapitalize="none" autoCorrect="off" spellCheck={false}
           />
-          <label className="lbl">Password</label>
+          <label className="lbl" htmlFor="login-password">Password</label>
           <input
+            id="login-password"
             className="input" type="password" required value={password}
+            // Firebase's 6-character minimum only surfaced after a
+            // round-trip; state it up front on sign-up.
+            minLength={mode === "up" ? 6 : undefined}
+            aria-describedby={mode === "up" ? "login-password-hint" : undefined}
             onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "in" ? "current-password" : "new-password"}
           />
+          {mode === "up" && (
+            <p id="login-password-hint" className="sub" style={{ marginTop: 6 }}>
+              At least 6 characters.
+            </p>
+          )}
           <div style={{ height: 18 }} />
           <button className="btn btn-accent" style={{ width: "100%" }} disabled={busy}>
             {busy ? "…" : mode === "in" ? "Sign in" : "Create account"}
