@@ -40,3 +40,14 @@ test("authErrorMessage covers credential variants and config failures", () => {
   assert.match(authErrorMessage({ code: "auth/invalid-api-key" }), /not enabled|configuration/i);
   assert.match(authErrorMessage({ code: "auth/quota-exceeded" }), /too many|wait/i);
 });
+
+import { isUnknownAccountError } from "../src/lib/auth-errors.ts";
+
+test("isUnknownAccountError hides account existence on password reset", () => {
+  // The reset flow must answer identically whether or not the
+  // email has an account, like the credential message does.
+  assert.equal(isUnknownAccountError({ code: "auth/user-not-found" }), true);
+  assert.equal(isUnknownAccountError({ code: "auth/invalid-credential" }), true);
+  assert.equal(isUnknownAccountError({ code: "auth/invalid-email" }), false);
+  assert.equal(isUnknownAccountError(null), false);
+});

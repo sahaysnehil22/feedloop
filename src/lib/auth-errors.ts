@@ -4,11 +4,24 @@
  * looks broken and reveals whether an email has an account.
  * Credential failures deliberately share one message.
  */
+function authErrorCode(err: unknown): string {
+  return typeof err === "object" && err !== null && "code" in err
+    ? String((err as { code: unknown }).code)
+    : "";
+}
+
+/**
+ * True when the failure only means "no such account". Password
+ * reset treats it as success so the response never reveals
+ * whether an email is registered.
+ */
+export function isUnknownAccountError(err: unknown): boolean {
+  const code = authErrorCode(err);
+  return code === "auth/user-not-found" || code === "auth/invalid-credential";
+}
+
 export function authErrorMessage(err: unknown): string {
-  const code =
-    typeof err === "object" && err !== null && "code" in err
-      ? String((err as { code: unknown }).code)
-      : "";
+  const code = authErrorCode(err);
   switch (code) {
     case "auth/invalid-credential":
     case "auth/invalid-login-credentials":

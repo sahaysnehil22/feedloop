@@ -5,16 +5,18 @@ import { useRouter } from "next/navigation";
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
 } from "firebase/auth";
 import { firebaseAuth } from "@/lib/firebase";
-import { authErrorMessage } from "@/lib/auth-errors";
+import { authErrorMessage, isUnknownAccountError } from "@/lib/auth-errors";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [mode, setMode] = useState<"in" | "up">("in");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const router = useRouter();
 
@@ -32,6 +34,7 @@ export default function LoginPage() {
     // The disabled button does not stop Enter-key resubmits.
     if (busy) return;
     setError("");
+    setNotice("");
     setBusy(true);
     try {
       const auth = firebaseAuth();
@@ -51,6 +54,33 @@ export default function LoginPage() {
     }
   }
 
+  async function resetPassword() {
+    // There was no reset path at all: a forgotten password locked
+    // the owner out of their boards permanently. The answer is
+    // identical whether or not the email has an account.
+    if (busy) return;
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setError("Enter your email above, then choose Forgot password.");
+      return;
+    }
+    setError("");
+    setNotice("");
+    setBusy(true);
+    try {
+      await sendPasswordResetEmail(firebaseAuth(), trimmedEmail);
+      setNotice("If an account exists for that email, a password reset link is on its way.");
+    } catch (err) {
+      if (isUnknownAccountError(err)) {
+        setNotice("If an account exists for that email, a password reset link is on its way.");
+      } else {
+        setError(authErrorMessage(err));
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="wrap">
       <div className="card auth-card">
@@ -59,6 +89,7 @@ export default function LoginPage() {
           {mode === "in" ? "Sign in to manage your feedback boards." : "Create your account to get started."}
         </p>
         {error && <div className="toast err" role="alert">{error}</div>}
+        {notice && <div className="toast" role="status">{notice}</div>}
         <form onSubmit={submit}>
           <label className="lbl" htmlFor="login-email">Email</label>
           <input
@@ -87,8 +118,15 @@ export default function LoginPage() {
             {busy ? "…" : mode === "in" ? "Sign in" : "Create account"}
           </button>
         </form>
+        {mode === "in" && (
+          <div className="auth-switch">
+            <button type="button" disabled={busy} onClick={resetPassword}>
+              Forgot password?
+            </button>
+          </div>
+        )}
         <div className="auth-switch">
-          <button type="button" disabled={busy} onClick={() => { setMode(mode === "in" ? "up" : "in"); setError(""); }}>
+          <button type="button" disabled={busy} onClick={() => { setMode(mode === "in" ? "up" : "in"); setError(""); setNotice(""); }}>
             {mode === "in" ? "New here? Create an account" : "Already have an account? Sign in"}
           </button>
         </div>
