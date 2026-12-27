@@ -64,10 +64,19 @@ export default function ProjectDetail() {
   const [deleteConfirm, setDeleteConfirm] = useState("");
   const [deleting, setDeleting] = useState(false);
   const deleteInFlight = useRef(false);
+  const loadGen = useRef(0);
+  const loadedUid = useRef<string | null>(null);
 
   const load = useCallback(async () => {
+    // Generation guard: navigating to another project (or an
+    // account switch) while a load is in flight let the stale
+    // load overwrite the new project, and its settings form
+    // could then save into the new project id.
+    const gen = ++loadGen.current;
+    try {
     const db = firebaseDb();
     const projSnap = await getDoc(doc(db, "projects", id));
+    if (loadGen.current !== gen) return;
     if (!projSnap.exists()) { router.push("/dashboard"); return; }
     const proj = normalizeProject(projSnap.id, projSnap.data());
     setProject(proj);
@@ -83,6 +92,7 @@ export default function ProjectDetail() {
       getDocs(query(collection(db, "suggestions"), where("project_id", "==", id))),
       getDocs(query(collection(db, "changelog_entries"), where("project_id", "==", id))),
     ]);
+    if (loadGen.current !== gen) return;
     // Same normalisation as the public API: hand-edited documents
     // must not put NaN votes or a non-string title into the dashboard
     // sort/render (the casts here trusted stored types blindly).
@@ -100,11 +110,40 @@ export default function ProjectDetail() {
     ne.sort(compareChangelog);
     setEntries(ne);
     setLoading(false);
+    } catch (err) {
+      // A superseded load's failure must not error the new page.
+      if (loadGen.current === gen) throw err;
+    }
   }, [id, router]);
+
+  // Reset per-project state the moment the id changes, before
+  // the auth callback reloads: the old project must not stay
+  // rendered (or actionable) under the new id.
+  useEffect(() => {
+    loadGen.current += 1;
+    setProject(null);
+    setSuggestions([]);
+    setEntries([]);
+    setNotes({});
+    setOpenNotes({});
+    setNoteDrafts({});
+    setNewsLink("");
+    setDeleteConfirm("");
+    setSaved(false);
+    setActionError("");
+    setLoadError("");
+    setLoading(true);
+    notesLoaded.current.clear();
+    notesFetching.current.clear();
+  }, [id]);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(firebaseAuth(), (u) => {
       if (!u) { router.push("/dashboard/login"); return; }
+      if (loadedUid.current !== u.uid) {
+        loadedUid.current = u.uid;
+        setLoading(true);
+      }
       setUser(u);
       // A permission-denied getDoc (someone else's project id, or a
       // stale link) rejected unhandled and left "Loading…" forever.
