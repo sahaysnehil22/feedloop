@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import {
@@ -22,25 +22,40 @@ export default function DashboardHome() {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
   const [user, setUser] = useState<User | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+  const loadGen = useRef(0);
+  const loadedUid = useRef<string | null>(null);
   const router = useRouter();
 
   useEffect(() => {
     const unsub = onAuthStateChanged(firebaseAuth(), async (u) => {
+      // Generation guard: a slow load for the previous account
+      // must not overwrite the current account's list, and a
+      // user switch must not flash the previous user's projects.
+      const gen = ++loadGen.current;
       if (!u) { router.push("/dashboard/login"); return; }
+      if (loadedUid.current !== u.uid) {
+        loadedUid.current = u.uid;
+        setProjects([]);
+        setError("");
+        setLoading(true);
+      }
       setUser(u);
       try {
         const snap = await getDocs(
           query(collection(firebaseDb(), "projects"), where("owner_id", "==", u.uid))
         );
+        if (loadGen.current !== gen) return;
         const list: Project[] = snap.docs.map((d) => normalizeProject(d.id, d.data()));
         list.sort(compareProjects);
         setProjects(list);
       } catch {
+        if (loadGen.current !== gen) return;
         // A rejected query (offline, rules) left the page on
         // "Loading…" forever with an unhandled rejection.
         setError("Could not load your projects. Check your connection and reload.");
       } finally {
-        setLoading(false);
+        if (loadGen.current === gen) setLoading(false);
       }
     });
     return unsub;
@@ -75,8 +90,17 @@ export default function DashboardHome() {
   }
 
   async function doSignOut() {
-    await signOut(firebaseAuth());
-    router.push("/dashboard/login");
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOut(firebaseAuth());
+      router.push("/dashboard/login");
+    } catch {
+      // Unhandled rejection left the button looking dead with no
+      // explanation while the session was still alive.
+      setError("Could not sign out. Check your connection and try again.");
+      setSigningOut(false);
+    }
   }
 
   if (loading) return <div className="dash-wrap"><p>Loading…</p></div>;
@@ -86,7 +110,7 @@ export default function DashboardHome() {
       <div className="dash-top">
         <h1>Your projects</h1>
         <span className="spacer" />
-        <button className="mini-btn" onClick={doSignOut}>Sign out</button>
+        <button className="mini-btn" disabled={signingOut} onClick={doSignOut}>{signingOut ? "Signing out…" : "Sign out"}</button>
       </div>
 
       {error && <div className="toast err">{error}</div>}
