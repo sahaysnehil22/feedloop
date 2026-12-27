@@ -12,6 +12,7 @@ import {
 } from "firebase/firestore";
 import { firebaseAuth, firebaseDb, newPublicKey } from "@/lib/firebase";
 import { normalizeProject } from "@/lib/project";
+import { compareProjects } from "@/lib/dashboard";
 import type { Project } from "@/lib/types";
 
 export default function DashboardHome() {
@@ -32,7 +33,7 @@ export default function DashboardHome() {
           query(collection(firebaseDb(), "projects"), where("owner_id", "==", u.uid))
         );
         const list: Project[] = snap.docs.map((d) => normalizeProject(d.id, d.data()));
-        list.sort((a, b) => b.created_at.localeCompare(a.created_at));
+        list.sort(compareProjects);
         setProjects(list);
       } catch {
         // A rejected query (offline, rules) left the page on
