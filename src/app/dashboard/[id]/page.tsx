@@ -51,6 +51,9 @@ export default function ProjectDetail() {
   // settings form
   const [form, setForm] = useState({ name: "", accent_color: "#111111", widget_position: "bottom-right", theme: "light", language: "en", hide_badge: false });
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const saveInFlight = useRef(false);
+  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const publishInFlight = useRef(false);
   const noteInFlight = useRef<Set<string>>(new Set());
   const notesLoaded = useRef<Set<string>>(new Set());
@@ -106,6 +109,10 @@ export default function ProjectDetail() {
     });
     return unsub;
   }, [load, router]);
+
+  useEffect(() => () => {
+    if (savedTimer.current) clearTimeout(savedTimer.current);
+  }, []);
 
   async function setStatus(suggId: string, status: Status) {
     try {
@@ -239,13 +246,24 @@ export default function ProjectDetail() {
       setActionError("Project name cannot be blank.");
       return;
     }
+    // Enter-key resubmits bypass the disabled button, and the old
+    // reload-after-save reset the form, clobbering edits typed
+    // while it was in flight (and silently kept a stale header
+    // when the reload failed).
+    if (saveInFlight.current) return;
+    saveInFlight.current = true;
+    setSaving(true);
     try {
     await updateDoc(doc(firebaseDb(), "projects", id), update);
+    setProject((p) => (p ? { ...p, ...update } : p));
     setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
-    load().catch(() => {});
+    if (savedTimer.current) clearTimeout(savedTimer.current);
+    savedTimer.current = setTimeout(() => setSaved(false), 2500);
     } catch {
       setActionError("Could not save settings. Check your connection and try again.");
+    } finally {
+      saveInFlight.current = false;
+      setSaving(false);
     }
   }
 
@@ -470,7 +488,7 @@ export default function ProjectDetail() {
                 Hide “Powered by FeedLoop” badge
               </label>
               <div style={{ height: 18 }} />
-              <button className="btn btn-accent btn-sm">Save changes</button>
+              <button className="btn btn-accent btn-sm" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button>
             </form>
           </div>
           <div className="danger-zone">
