@@ -65,6 +65,8 @@ export default function ProjectDetail() {
   const [deleteConfirm, setDeleteConfirm] = useState("");
   const [deleting, setDeleting] = useState(false);
   const deleteInFlight = useRef(false);
+  const rowDeleteInFlight = useRef<Set<string>>(new Set());
+  const [deletingRows, setDeletingRows] = useState<Set<string>>(new Set());
   const loadGen = useRef(0);
   const loadedUid = useRef<string | null>(null);
 
@@ -203,7 +205,12 @@ export default function ProjectDetail() {
   }
 
   async function removeSuggestion(suggId: string) {
+    // Double-click opened two confirms and ran concurrent child
+    // deletions for the same suggestion.
+    if (rowDeleteInFlight.current.has(suggId)) return;
     if (!confirm("Delete this suggestion?")) return;
+    rowDeleteInFlight.current.add(suggId);
+    setDeletingRows((p) => new Set(p).add(suggId));
     setActionError("");
     try {
       await deleteSuggestionChildren([suggId]);
@@ -211,6 +218,9 @@ export default function ProjectDetail() {
       setSuggestions((p) => p.filter((x) => x.id !== suggId));
     } catch {
       setActionError("Could not delete the suggestion. Check your connection and try again.");
+    } finally {
+      rowDeleteInFlight.current.delete(suggId);
+      setDeletingRows((p) => { const n = new Set(p); n.delete(suggId); return n; });
     }
   }
 
@@ -326,13 +336,19 @@ export default function ProjectDetail() {
   }
 
   async function removeEntry(entryId: string) {
+    if (rowDeleteInFlight.current.has(entryId)) return;
     if (!confirm("Delete this update?")) return;
+    rowDeleteInFlight.current.add(entryId);
+    setDeletingRows((p) => new Set(p).add(entryId));
     setActionError("");
     try {
       await deleteDoc(doc(firebaseDb(), "changelog_entries", entryId));
       setEntries((p) => p.filter((x) => x.id !== entryId));
     } catch {
       setActionError("Could not delete the update. Check your connection and try again.");
+    } finally {
+      rowDeleteInFlight.current.delete(entryId);
+      setDeletingRows((p) => { const n = new Set(p); n.delete(entryId); return n; });
     }
   }
 
@@ -462,7 +478,7 @@ export default function ProjectDetail() {
                   <button className="mini-btn" aria-expanded={!!openNotes[sg.id]} aria-label={`Notes for ${sg.title || "untitled suggestion"}`} onClick={() => toggleNotes(sg.id)}>
                     {notesLoaded.current.has(sg.id) && notes[sg.id] ? `Notes (${notes[sg.id].length})` : "Notes"}
                   </button>
-                  <button className="mini-btn danger" aria-label={`Delete suggestion ${sg.title || "(untitled)"}`} onClick={() => removeSuggestion(sg.id)}>Delete</button>
+                  <button className="mini-btn danger" disabled={deletingRows.has(sg.id)} aria-label={`Delete suggestion ${sg.title || "(untitled)"}`} onClick={() => removeSuggestion(sg.id)}>{deletingRows.has(sg.id) ? "Deleting…" : "Delete"}</button>
                 </div>
                 {openNotes[sg.id] && (
                   <div className="notes-box">
@@ -541,7 +557,7 @@ export default function ProjectDetail() {
                 </div>
                 {e.body && <p style={{ whiteSpace: "pre-wrap" }}>{e.body}</p>}
                 <div className="actions">
-                  <button className="mini-btn danger" aria-label={`Delete update ${e.title || "(untitled)"}`} onClick={() => removeEntry(e.id)}>Delete</button>
+                  <button className="mini-btn danger" disabled={deletingRows.has(e.id)} aria-label={`Delete update ${e.title || "(untitled)"}`} onClick={() => removeEntry(e.id)}>{deletingRows.has(e.id) ? "Deleting…" : "Delete"}</button>
                 </div>
               </div>
             </div>
