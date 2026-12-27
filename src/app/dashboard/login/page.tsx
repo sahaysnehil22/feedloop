@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   createUserWithEmailAndPassword,
+  onAuthStateChanged,
   signInWithEmailAndPassword,
 } from "firebase/auth";
 import { firebaseAuth } from "@/lib/firebase";
@@ -16,6 +17,15 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const router = useRouter();
+
+  // Already signed in: showing the form again let a second submit
+  // silently switch accounts instead of going to the dashboard.
+  useEffect(() => {
+    const unsub = onAuthStateChanged(firebaseAuth(), (u) => {
+      if (u) router.replace("/dashboard");
+    });
+    return unsub;
+  }, [router]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -66,7 +76,7 @@ export default function LoginPage() {
           </button>
         </form>
         <div className="auth-switch">
-          <button onClick={() => { setMode(mode === "in" ? "up" : "in"); setError(""); }}>
+          <button type="button" disabled={busy} onClick={() => { setMode(mode === "in" ? "up" : "in"); setError(""); }}>
             {mode === "in" ? "New here? Create an account" : "Already have an account? Sign in"}
           </button>
         </div>
