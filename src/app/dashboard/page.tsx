@@ -13,6 +13,7 @@ import {
 import { firebaseAuth, firebaseDb, newPublicKey } from "@/lib/firebase";
 import { normalizeProject } from "@/lib/project";
 import { compareProjects } from "@/lib/dashboard";
+import { cleanTitle } from "@/lib/public-api-helpers";
 import type { Project } from "@/lib/types";
 
 export default function DashboardHome() {
@@ -25,6 +26,7 @@ export default function DashboardHome() {
   const [signingOut, setSigningOut] = useState(false);
   const loadGen = useRef(0);
   const loadedUid = useRef<string | null>(null);
+  const createInFlight = useRef(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -63,12 +65,22 @@ export default function DashboardHome() {
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim() || creating || !user) return;
+    // Ref guard, not the creating state: two Enter presses in one
+    // tick both saw creating=false and created two projects.
+    // cleanTitle, not trim: a bidi-only name passed trim and
+    // created a project that reads back nameless everywhere.
+    const cleanName = cleanTitle(name, 80);
+    if (!user || createInFlight.current) return;
+    if (!cleanName) {
+      setError("Project name cannot be blank.");
+      return;
+    }
+    createInFlight.current = true;
     setCreating(true);
     setError("");
     try {
       const ref = await addDoc(collection(firebaseDb(), "projects"), {
-        name: name.trim(),
+        name: cleanName,
         owner_id: user.uid,
         public_key: newPublicKey(),
         accent_color: "#111111",
@@ -85,6 +97,7 @@ export default function DashboardHome() {
       // (setCreating(false) was after the await) with no explanation.
       setError("Could not create the project. Check your connection and try again.");
     } finally {
+      createInFlight.current = false;
       setCreating(false);
     }
   }
