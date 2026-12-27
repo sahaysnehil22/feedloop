@@ -557,39 +557,39 @@ export default function ProjectDetail() {
           </div>
           <div className="card">
             <h3 style={{ marginTop: 0 }}>Appearance</h3>
-            {saved && <div className="toast">Saved.</div>}
+            {saved && <div className="toast" role="status">Saved.</div>}
             <form onSubmit={saveSettings}>
-              <label className="lbl">Project name</label>
-              <input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={80} />
+              <label className="lbl" htmlFor="settings-name">Project name</label>
+              <input id="settings-name" className="input" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} maxLength={80} />
               <div className="form-row">
                 <div>
-                  <label className="lbl">Accent color</label>
-                  <input type="color" value={form.accent_color} onChange={(e) => setForm({ ...form, accent_color: e.target.value })} style={{ width: 64, height: 40 }} />
+                  <label className="lbl" htmlFor="settings-accent">Accent color</label>
+                  <input id="settings-accent" type="color" value={form.accent_color} onChange={(e) => setForm((f) => ({ ...f, accent_color: e.target.value }))} style={{ width: 64, height: 40 }} />
                 </div>
                 <div>
-                  <label className="lbl">Button position</label>
-                  <select className="select" value={form.widget_position} onChange={(e) => setForm({ ...form, widget_position: e.target.value })}>
+                  <label className="lbl" htmlFor="settings-position">Button position</label>
+                  <select id="settings-position" className="select" value={form.widget_position} onChange={(e) => setForm((f) => ({ ...f, widget_position: e.target.value }))}>
                     <option value="bottom-right">Bottom right</option>
                     <option value="bottom-left">Bottom left</option>
                   </select>
                 </div>
                 <div>
-                  <label className="lbl">Theme</label>
-                  <select className="select" value={form.theme} onChange={(e) => setForm({ ...form, theme: e.target.value })}>
+                  <label className="lbl" htmlFor="settings-theme">Theme</label>
+                  <select id="settings-theme" className="select" value={form.theme} onChange={(e) => setForm((f) => ({ ...f, theme: e.target.value }))}>
                     <option value="light">Light</option>
                     <option value="dark">Dark</option>
                   </select>
                 </div>
                 <div>
-                  <label className="lbl">Widget language</label>
-                  <select className="select" value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>
+                  <label className="lbl" htmlFor="settings-language">Widget language</label>
+                  <select id="settings-language" className="select" value={form.language} onChange={(e) => setForm((f) => ({ ...f, language: e.target.value }))}>
                     <option value="en">English</option>
                     <option value="es">Español</option>
                   </select>
                 </div>
               </div>
               <label className="check-row">
-                <input type="checkbox" checked={form.hide_badge} onChange={(e) => setForm({ ...form, hide_badge: e.target.checked })} />
+                <input type="checkbox" checked={form.hide_badge} onChange={(e) => setForm((f) => ({ ...f, hide_badge: e.target.checked }))} />
                 Hide “Powered by FeedLoop” badge
               </label>
               <div style={{ height: 18 }} />
