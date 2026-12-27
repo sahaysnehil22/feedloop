@@ -17,7 +17,7 @@ import {
 } from "firebase/firestore";
 import { firebaseAuth, firebaseDb, appUrl } from "@/lib/firebase";
 import { formatDateLabel, formatDateTimeLabel } from "@/lib/time";
-import { installSnippet, normalizeProject } from "@/lib/project";
+import { installSnippet, normalizeProject, normalizeSettings } from "@/lib/project";
 import { chunked, FIRESTORE_BATCH_LIMIT, FIRESTORE_IN_LIMIT } from "@/lib/batch";
 import { canLinkToChangelog, compareChangelog, compareSuggestions, mergeNotes, publicChangelogEntry, publicNote, publicSuggestion } from "@/lib/public-rows";
 import { ROADMAP_STATUSES, STATUSES, type ChangelogEntry, type InternalNote, type Project, type Status, type Suggestion } from "@/lib/types";
@@ -234,15 +234,13 @@ export default function ProjectDetail() {
 
   async function saveSettings(e: React.FormEvent) {
     e.preventDefault();
+    const update = normalizeSettings(form);
+    if (!update) {
+      setActionError("Project name cannot be blank.");
+      return;
+    }
     try {
-    await updateDoc(doc(firebaseDb(), "projects", id), {
-      name: form.name.trim() || project!.name,
-      accent_color: form.accent_color,
-      widget_position: form.widget_position,
-      theme: form.theme,
-      language: form.language,
-      hide_badge: form.hide_badge,
-    });
+    await updateDoc(doc(firebaseDb(), "projects", id), update);
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
     load().catch(() => {});

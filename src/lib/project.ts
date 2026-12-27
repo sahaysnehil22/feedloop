@@ -62,6 +62,50 @@ export function normalizeProject(
     created_at: toISO(data.created_at),
   };
 }
+export interface SettingsUpdate {
+  name: string;
+  accent_color: string;
+  widget_position: "bottom-right" | "bottom-left";
+  theme: "light" | "dark";
+  language: "en" | "es";
+  hide_badge: boolean;
+}
+
+/**
+ * Canonical settings payload for the dashboard save, or null when
+ * the name is blank once cleaned. Save previously wrote form
+ * values raw: a name of only bidi/zero-width characters passed
+ * trim, stored, then read back as "" everywhere, and a blank name
+ * silently kept the old one while the page showed "Saved."
+ */
+export function normalizeSettings(form: {
+  name: unknown;
+  accent_color: unknown;
+  widget_position: unknown;
+  theme: unknown;
+  language: unknown;
+  hide_badge: unknown;
+}): SettingsUpdate | null {
+  const name = cleanTitle(form.name, 80);
+  if (!name) return null;
+  const norm = normalizeProject("", {
+    name,
+    accent_color: form.accent_color,
+    widget_position: form.widget_position,
+    theme: form.theme,
+    language: form.language,
+    hide_badge: form.hide_badge,
+  });
+  return {
+    name: norm.name,
+    accent_color: norm.accent_color,
+    widget_position: norm.widget_position,
+    theme: norm.theme,
+    language: norm.language,
+    hide_badge: norm.hide_badge,
+  };
+}
+
 /**
  * Install snippet for the dashboard. The public key is interpolated
  * into an HTML attribute the owner pastes into their site, so escape

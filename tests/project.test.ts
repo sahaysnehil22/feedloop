@@ -89,3 +89,41 @@ test("normalizeProject tolerates hand-edited case, padding and string flags", ()
   assert.equal(p.name, "Evil name line");
   assert.equal(normalizeProject("x", { hide_badge: "false" }).hide_badge, false);
 });
+
+import { normalizeSettings } from "../src/lib/project.ts";
+
+test("normalizeSettings canonicalises the settings form or rejects a blank name", () => {
+  // Save wrote form values raw: a name of only bidi/zero-width
+  // characters passed trim, stored, then read back as "" in the
+  // widget header; a blank name silently kept the old one while
+  // the page still showed "Saved."
+  assert.equal(
+    normalizeSettings({
+      name: "\u202e\u200b",
+      accent_color: "#111111",
+      widget_position: "bottom-right",
+      theme: "light",
+      language: "en",
+      hide_badge: false,
+    }),
+    null
+  );
+  assert.deepEqual(
+    normalizeSettings({
+      name: "  My   App\n",
+      accent_color: " #0AF ",
+      widget_position: " Bottom-Left ",
+      theme: " Dark ",
+      language: "es-ES",
+      hide_badge: true,
+    }),
+    {
+      name: "My App",
+      accent_color: "#00AAFF",
+      widget_position: "bottom-left",
+      theme: "dark",
+      language: "es",
+      hide_badge: true,
+    }
+  );
+});
