@@ -59,6 +59,7 @@ export default function ProjectDetail() {
   const publishInFlight = useRef(false);
   const noteInFlight = useRef<Set<string>>(new Set());
   const notesLoaded = useRef<Set<string>>(new Set());
+  const notesFetching = useRef<Set<string>>(new Set());
   const [deleteConfirm, setDeleteConfirm] = useState("");
   const [deleting, setDeleting] = useState(false);
   const deleteInFlight = useRef(false);
@@ -166,7 +167,11 @@ export default function ProjectDetail() {
     // Loaded flag, not list presence: adding a note while the
     // fetch is in flight creates a local list, which used to count
     // as "loaded" and hide every existing note behind a count of 1.
-    if (open && !notesLoaded.current.has(suggId)) {
+    // Refetch on every reopen (merge keeps local additions): the
+    // loaded flag alone meant a teammate's later notes never
+    // appeared until a full page reload.
+    if (open && !notesFetching.current.has(suggId)) {
+      notesFetching.current.add(suggId);
       setActionError("");
       try {
       const snap = await getDocs(
@@ -177,6 +182,8 @@ export default function ProjectDetail() {
       setNotes((p) => ({ ...p, [suggId]: mergeNotes(list, p[suggId]) }));
       } catch {
         setActionError("Could not load notes. Check your connection and try again.");
+      } finally {
+        notesFetching.current.delete(suggId);
       }
     }
   }
