@@ -429,9 +429,9 @@ export default function ProjectDetail() {
         <code style={{ fontSize: 12, color: "var(--ink-faint)" }}>{project.public_key}</code>
       </div>
 
-      <div className="dash-tabs">
+      <div className="dash-tabs" role="tablist" aria-label="Project sections">
         {(["suggestions", "roadmap", "changelog", "settings"] as Tab[]).map((tb) => (
-          <button key={tb} className={`tab ${tab === tb ? "active" : ""}`} onClick={() => setTab(tb)}>
+          <button key={tb} id={`tab-${tb}`} role="tab" aria-selected={tab === tb} aria-controls={`panel-${tb}`} className={`tab ${tab === tb ? "active" : ""}`} onClick={() => setTab(tb)}>
             {tb === "suggestions" && `Suggestions (${suggestions.filter((x) => x.status !== "discarded").length})`}
             {tb === "roadmap" && "Roadmap"}
             {tb === "changelog" && "Changelog"}
@@ -440,10 +440,10 @@ export default function ProjectDetail() {
         ))}
       </div>
 
-      {actionError && <div className="toast err">{actionError}</div>}
+      {actionError && <div className="toast err" role="alert">{actionError}</div>}
 
       {tab === "suggestions" && (
-        <>
+        <div role="tabpanel" id="panel-suggestions" aria-labelledby="tab-suggestions">
           {suggestions.length === 0 && (
             <div className="empty">No suggestions yet. Share your install snippet (Settings tab) to start collecting feedback.</div>
           )}
@@ -454,15 +454,15 @@ export default function ProjectDetail() {
                 <h4>{sg.title}</h4>
                 {sg.description && <p>{sg.description}</p>}
                 <div className="actions">
-                  <select className="mini-select" value={sg.status} onChange={(e) => setStatus(sg.id, e.target.value as Status)}>
+                  <select className="mini-select" aria-label={`Status of ${sg.title || "untitled suggestion"}`} value={sg.status} onChange={(e) => setStatus(sg.id, e.target.value as Status)}>
                     {STATUS_ORDER.map((st) => (
                       <option key={st} value={st}>{st.replace("_", " ")}</option>
                     ))}
                   </select>
-                  <button className="mini-btn" onClick={() => toggleNotes(sg.id)}>
+                  <button className="mini-btn" aria-expanded={!!openNotes[sg.id]} aria-label={`Notes for ${sg.title || "untitled suggestion"}`} onClick={() => toggleNotes(sg.id)}>
                     {notesLoaded.current.has(sg.id) && notes[sg.id] ? `Notes (${notes[sg.id].length})` : "Notes"}
                   </button>
-                  <button className="mini-btn danger" onClick={() => removeSuggestion(sg.id)}>Delete</button>
+                  <button className="mini-btn danger" aria-label={`Delete suggestion ${sg.title || "(untitled)"}`} onClick={() => removeSuggestion(sg.id)}>Delete</button>
                 </div>
                 {openNotes[sg.id] && (
                   <div className="notes-box">
@@ -475,6 +475,7 @@ export default function ProjectDetail() {
                     <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
                       <input
                         className="input"
+                        aria-label={`New private note for ${sg.title || "untitled suggestion"}`}
                         placeholder="Write a private note for your team…"
                         maxLength={2000}
                         value={noteDrafts[sg.id] || ""}
@@ -488,11 +489,11 @@ export default function ProjectDetail() {
               </div>
             </div>
           ))}
-        </>
+        </div>
       )}
 
       {tab === "roadmap" && (
-        <div className="roadmap-cols">
+        <div className="roadmap-cols" role="tabpanel" id="panel-roadmap" aria-labelledby="tab-roadmap">
           {ROADMAP_STATUSES.map((st) => (
             <div className="roadmap-col" key={st}>
               <h3>{st.replace("_", " ")}</h3>
@@ -512,15 +513,15 @@ export default function ProjectDetail() {
       )}
 
       {tab === "changelog" && (
-        <>
+        <div role="tabpanel" id="panel-changelog" aria-labelledby="tab-changelog">
           <div className="card" style={{ marginBottom: 24 }}>
             <h3 style={{ marginTop: 0 }}>Publish an update</h3>
             <form onSubmit={publishNews}>
-              <input className="input" placeholder="What shipped?" value={newsTitle} onChange={(e) => setNewsTitle(e.target.value)} maxLength={140} />
+              <input className="input" aria-label="Update title" placeholder="What shipped?" value={newsTitle} onChange={(e) => setNewsTitle(e.target.value)} maxLength={140} />
               <div style={{ height: 10 }} />
-              <textarea className="textarea" placeholder="Tell the story…" value={newsBody} onChange={(e) => setNewsBody(e.target.value)} maxLength={5000} />
+              <textarea className="textarea" aria-label="Update details" placeholder="Tell the story…" value={newsBody} onChange={(e) => setNewsBody(e.target.value)} maxLength={5000} />
               <div style={{ height: 10 }} />
-              <select className="select" value={newsLink} onChange={(e) => setNewsLink(e.target.value)}>
+              <select className="select" aria-label="Linked suggestion" value={newsLink} onChange={(e) => setNewsLink(e.target.value)}>
                 <option value="">No suggestion — standalone update</option>
                 {linkable.map((sg) => (
                   <option key={sg.id} value={sg.id}>{sg.title}</option>
@@ -540,16 +541,16 @@ export default function ProjectDetail() {
                 </div>
                 {e.body && <p style={{ whiteSpace: "pre-wrap" }}>{e.body}</p>}
                 <div className="actions">
-                  <button className="mini-btn danger" onClick={() => removeEntry(e.id)}>Delete</button>
+                  <button className="mini-btn danger" aria-label={`Delete update ${e.title || "(untitled)"}`} onClick={() => removeEntry(e.id)}>Delete</button>
                 </div>
               </div>
             </div>
           ))}
-        </>
+        </div>
       )}
 
       {tab === "settings" && (
-        <>
+        <div role="tabpanel" id="panel-settings" aria-labelledby="tab-settings">
           <div className="card" style={{ marginBottom: 24 }}>
             <h3 style={{ marginTop: 0 }}>Install snippet</h3>
             <p style={{ color: "var(--ink-soft)", fontSize: 14 }}>Paste once, anywhere on your site.</p>
@@ -619,7 +620,7 @@ export default function ProjectDetail() {
               </button>
             </div>
           </div>
-        </>
+        </div>
       )}
     </div>
   );
