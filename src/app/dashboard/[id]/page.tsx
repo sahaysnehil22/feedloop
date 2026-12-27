@@ -496,9 +496,9 @@ export default function ProjectDetail() {
                         maxLength={2000}
                         value={noteDrafts[sg.id] || ""}
                         onChange={(e) => setNoteDrafts((p) => ({ ...p, [sg.id]: e.target.value }))}
-                        onKeyDown={(e) => { if (e.key === "Enter") addNote(sg.id); }}
+                        onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) addNote(sg.id); }}
                       />
-                      <button className="btn btn-sm" onClick={() => addNote(sg.id)}>Add</button>
+                      <button className="btn btn-sm" disabled={!cleanStr(noteDrafts[sg.id] || "", 2000)} onClick={() => addNote(sg.id)}>Add</button>
                     </div>
                   </div>
                 )}
@@ -544,7 +544,7 @@ export default function ProjectDetail() {
                 ))}
               </select>
               <div style={{ height: 14 }} />
-              <button className="btn btn-accent btn-sm" disabled={!newsTitle.trim()}>Publish</button>
+              <button className="btn btn-accent btn-sm" disabled={!cleanTitle(newsTitle, 140)}>Publish</button>
             </form>
           </div>
           {entries.length === 0 && <div className="empty">No updates published yet.</div>}

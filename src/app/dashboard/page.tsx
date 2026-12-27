@@ -141,7 +141,7 @@ export default function DashboardHome() {
             onChange={(e) => setName(e.target.value)}
             maxLength={80}
           />
-          <button className="btn btn-accent btn-sm" disabled={creating || !name.trim()}>
+          <button className="btn btn-accent btn-sm" disabled={creating || !cleanTitle(name, 80)}>
             {creating ? "…" : "New project"}
           </button>
         </form>
