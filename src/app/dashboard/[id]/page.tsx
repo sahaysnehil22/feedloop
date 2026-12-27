@@ -115,6 +115,7 @@ export default function ProjectDetail() {
   }, []);
 
   async function setStatus(suggId: string, status: Status) {
+    setActionError("");
     try {
       await updateDoc(doc(firebaseDb(), "suggestions", suggId), { status });
       setSuggestions((p) => p.map((x) => (x.id === suggId ? { ...x, status } : x)));
@@ -145,6 +146,7 @@ export default function ProjectDetail() {
 
   async function removeSuggestion(suggId: string) {
     if (!confirm("Delete this suggestion?")) return;
+    setActionError("");
     try {
       await deleteSuggestionChildren([suggId]);
       await deleteDoc(doc(firebaseDb(), "suggestions", suggId));
@@ -161,6 +163,7 @@ export default function ProjectDetail() {
     // fetch is in flight creates a local list, which used to count
     // as "loaded" and hide every existing note behind a count of 1.
     if (open && !notesLoaded.current.has(suggId)) {
+      setActionError("");
       try {
       const snap = await getDocs(
         query(collection(firebaseDb(), "internal_notes"), where("suggestion_id", "==", suggId))
@@ -179,6 +182,7 @@ export default function ProjectDetail() {
     // Enter + click (or double Enter) posted the note twice.
     if (!body || !user || noteInFlight.current.has(suggId)) return;
     noteInFlight.current.add(suggId);
+    setActionError("");
     try {
     const ref = await addDoc(collection(firebaseDb(), "internal_notes"), {
       suggestion_id: suggId,
@@ -203,6 +207,7 @@ export default function ProjectDetail() {
     // Double-click published the update twice.
     if (!newsTitle.trim() || publishInFlight.current) return;
     publishInFlight.current = true;
+    setActionError("");
     try {
     const now = new Date();
     const ref = await addDoc(collection(firebaseDb(), "changelog_entries"), {
@@ -231,6 +236,7 @@ export default function ProjectDetail() {
 
   async function removeEntry(entryId: string) {
     if (!confirm("Delete this update?")) return;
+    setActionError("");
     try {
       await deleteDoc(doc(firebaseDb(), "changelog_entries", entryId));
       setEntries((p) => p.filter((x) => x.id !== entryId));
@@ -253,6 +259,7 @@ export default function ProjectDetail() {
     if (saveInFlight.current) return;
     saveInFlight.current = true;
     setSaving(true);
+    setActionError("");
     try {
     await updateDoc(doc(firebaseDb(), "projects", id), update);
     setProject((p) => (p ? { ...p, ...update } : p));
@@ -269,6 +276,7 @@ export default function ProjectDetail() {
 
   async function deleteProject() {
     if (deleteConfirm !== "DELETE") return;
+    setActionError("");
     try {
     const db = firebaseDb();
     const [sgSnap, neSnap] = await Promise.all([
