@@ -154,6 +154,20 @@ export function canLinkToChangelog(status: Status): boolean {
 }
 
 /**
+ * The link to store at publish time. The select value can outlive
+ * its suggestion (deleted or discarded after choosing it), which
+ * published a dangling suggestion_id and then errored flipping
+ * that suggestion to launched.
+ */
+export function resolveNewsLink(
+  link: string,
+  suggestions: readonly { id: string; status: Status }[]
+): string | null {
+  const target = suggestions.find((x) => x.id === link);
+  return target && canLinkToChangelog(target.status) ? target.id : null;
+}
+
+/**
  * One internal note from a raw Firestore document, capped like the
  * note form (2000 graphemes): a hand-edited megabyte body rendered
  * whole in the dashboard notes box.

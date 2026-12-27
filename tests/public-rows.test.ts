@@ -178,3 +178,19 @@ test("normalizeVotes caps absurd stored counts", () => {
   assert.equal(nextVoteCount(1e21, "up", false), 1_000_000);
   assert.equal(nextVoteCount(1e21, "down", true), 999_999);
 });
+
+import { resolveNewsLink } from "../src/lib/public-rows.ts";
+
+test("resolveNewsLink drops stale or discarded links at publish time", () => {
+  // The select value outlived its suggestion: deleting or
+  // discarding the linked idea after choosing it published a
+  // dangling suggestion_id, then errored flipping its status.
+  const list = [
+    { id: "a", status: "planned" as const },
+    { id: "b", status: "discarded" as const },
+  ];
+  assert.equal(resolveNewsLink("a", list), "a");
+  assert.equal(resolveNewsLink("b", list), null);
+  assert.equal(resolveNewsLink("gone", list), null);
+  assert.equal(resolveNewsLink("", list), null);
+});

@@ -19,8 +19,9 @@ import { firebaseAuth, firebaseDb, appUrl } from "@/lib/firebase";
 import { formatDateLabel, formatDateTimeLabel } from "@/lib/time";
 import { installSnippet, normalizeProject, normalizeSettings } from "@/lib/project";
 import { chunked, FIRESTORE_BATCH_LIMIT, FIRESTORE_IN_LIMIT } from "@/lib/batch";
-import { canLinkToChangelog, compareChangelog, compareSuggestions, mergeNotes, publicChangelogEntry, publicNote, publicSuggestion } from "@/lib/public-rows";
+import { canLinkToChangelog, compareChangelog, compareSuggestions, mergeNotes, publicChangelogEntry, publicNote, publicSuggestion, resolveNewsLink } from "@/lib/public-rows";
 import { isDeleteConfirmed } from "@/lib/dashboard";
+import { cleanStr, cleanTitle } from "@/lib/public-api-helpers";
 import { ROADMAP_STATUSES, STATUSES, type ChangelogEntry, type InternalNote, type Project, type Status, type Suggestion } from "@/lib/types";
 
 type Tab = "suggestions" | "roadmap" | "changelog" | "settings";
@@ -207,24 +208,39 @@ export default function ProjectDetail() {
 
   async function publishNews(e: React.FormEvent) {
     e.preventDefault();
-    // Double-click published the update twice.
-    if (!newsTitle.trim() || publishInFlight.current) return;
+    // Double-click published the update twice. Canonicalise like
+    // the public rows do: a bidi/newline title stored raw, and a
+    // link whose suggestion was deleted/discarded after choosing
+    // it published a dangling suggestion_id.
+    const title = cleanTitle(newsTitle, 140);
+    const body = cleanStr(newsBody, 5000);
+    const link = resolveNewsLink(newsLink, suggestions);
+    if (!title || publishInFlight.current) return;
     publishInFlight.current = true;
     setActionError("");
+    const submitted = { title: newsTitle, body: newsBody, link: newsLink };
     try {
     const now = new Date();
     const ref = await addDoc(collection(firebaseDb(), "changelog_entries"), {
       project_id: id,
-      title: newsTitle.trim(),
-      body: newsBody.trim(),
-      suggestion_id: newsLink || null,
+      title,
+      body,
+      suggestion_id: link,
       published_at: now,
     });
-    setEntries((p) => [
-      { id: ref.id, project_id: id, title: newsTitle.trim(), body: newsBody.trim(), suggestion_id: newsLink || null, published_at: now.toISOString() },
-      ...p,
-    ]);
-    setNewsTitle(""); setNewsBody(""); setNewsLink("");
+    // Sorted insert, not prepend: a future-dated entry must stay
+    // above a just-published one until its date arrives.
+    setEntries((p) =>
+      [
+        { id: ref.id, project_id: id, title, body, suggestion_id: link, published_at: now.toISOString() },
+        ...p,
+      ].sort(compareChangelog)
+    );
+    // Only clear fields the owner has not already reused for the
+    // next update while this publish was in flight.
+    setNewsTitle((v) => (v === submitted.title ? "" : v));
+    setNewsBody((v) => (v === submitted.body ? "" : v));
+    setNewsLink((v) => (v === submitted.link ? "" : v));
     } catch {
       setActionError("Could not publish the update. Check your connection and try again.");
       return;
@@ -234,7 +250,7 @@ export default function ProjectDetail() {
     // The update is published at this point; a failed status flip
     // must not report "could not publish" (that invited a duplicate
     // publish on retry). setStatus surfaces its own error.
-    if (newsLink) await setStatus(newsLink, "launched");
+    if (link) await setStatus(link, "launched");
   }
 
   async function removeEntry(entryId: string) {
