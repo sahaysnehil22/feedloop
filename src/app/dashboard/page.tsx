@@ -152,9 +152,9 @@ export default function DashboardHome() {
         <div className="proj-grid">
           {projects.map((p) => (
             <div className="proj-card" key={p.id}>
-              <h3>{p.name}</h3>
+              <h3>{p.name || "Untitled project"}</h3>
               <div className="meta">
-                <code style={{ fontSize: 12 }}>{p.public_key}</code>
+                <code style={{ fontSize: 12 }}>{p.public_key || "no public key"}</code>
               </div>
               <div className="row">
                 <a className="btn btn-sm" href={`/dashboard/${p.id}`}>Open</a>

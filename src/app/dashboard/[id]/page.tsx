@@ -424,9 +424,9 @@ export default function ProjectDetail() {
         <a href="/dashboard" style={{ textDecoration: "none", color: "var(--ink-faint)", fontSize: 14 }}>← All projects</a>
       </div>
       <div className="dash-top" style={{ marginTop: -12 }}>
-        <h1>{project.name}</h1>
+        <h1>{project.name || "Untitled project"}</h1>
         <span className="spacer" />
-        <code style={{ fontSize: 12, color: "var(--ink-faint)" }}>{project.public_key}</code>
+        <code style={{ fontSize: 12, color: "var(--ink-faint)" }}>{project.public_key || "no public key"}</code>
       </div>
 
       <div className="dash-tabs" role="tablist" aria-label="Project sections">
@@ -451,7 +451,7 @@ export default function ProjectDetail() {
             <div className="sugg-row" key={sg.id}>
               <div className="vcount">{sg.votes}</div>
               <div className="body">
-                <h4>{sg.title}</h4>
+                <h4>{sg.title || "(untitled suggestion)"}</h4>
                 {sg.description && <p>{sg.description}</p>}
                 <div className="actions">
                   <select className="mini-select" aria-label={`Status of ${sg.title || "untitled suggestion"}`} value={sg.status} onChange={(e) => setStatus(sg.id, e.target.value as Status)}>
@@ -499,7 +499,7 @@ export default function ProjectDetail() {
               <h3>{st.replace("_", " ")}</h3>
               {suggestions.filter((x) => x.status === st).map((sg) => (
                 <div className="roadmap-card" key={sg.id}>
-                  <h4>{sg.title}</h4>
+                  <h4>{sg.title || "(untitled suggestion)"}</h4>
                   <div style={{ fontSize: 12, color: "var(--ink-faint)" }}>{sg.votes} {sg.votes === 1 ? "vote" : "votes"}</div>
                   <div className="mv">
                     <button className="mini-btn" disabled={!nextRoadmapStatus(sg.status, -1)} aria-label={`Move ${sg.title} to previous roadmap stage`} onClick={() => moveRoadmap(sg.id, -1)}>←</button>
@@ -535,7 +535,7 @@ export default function ProjectDetail() {
           {entries.map((e) => (
             <div className="sugg-row" key={e.id}>
               <div className="body">
-                <h4>{e.title}</h4>
+                <h4>{e.title || "(untitled update)"}</h4>
                 <div style={{ fontSize: 12, color: "var(--ink-faint)", marginBottom: 6 }}>
                   {formatDateLabel(e.published_at)}
                 </div>
@@ -554,6 +554,11 @@ export default function ProjectDetail() {
           <div className="card" style={{ marginBottom: 24 }}>
             <h3 style={{ marginTop: 0 }}>Install snippet</h3>
             <p style={{ color: "var(--ink-soft)", fontSize: 14 }}>Paste once, anywhere on your site.</p>
+            {!project.public_key && (
+              <div className="toast err" role="alert">
+                This project has no public key, so the snippet below will not load your board. Delete and recreate the project, or restore its public_key in Firestore.
+              </div>
+            )}
             <div className="snippet">{snippet}</div>
           </div>
           <div className="card">
