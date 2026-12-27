@@ -25,3 +25,18 @@ test("authErrorMessage falls back for unknown errors", () => {
   assert.match(authErrorMessage(null), /something went wrong/i);
   assert.match(authErrorMessage({ code: "auth/internal-error" }), /something went wrong/i);
 });
+
+test("authErrorMessage covers credential variants and config failures", () => {
+  // Newer Firebase backends report invalid-login-credentials, which
+  // fell through to "Something went wrong" instead of the shared
+  // credential message; config/storage failures told the user to
+  // retry an action that can never succeed as-is.
+  const wrong = authErrorMessage({ code: "auth/wrong-password" });
+  assert.equal(authErrorMessage({ code: "auth/invalid-login-credentials" }), wrong);
+  assert.match(authErrorMessage({ code: "auth/missing-email" }), /valid email/i);
+  assert.match(authErrorMessage({ code: "auth/missing-password" }), /password/i);
+  assert.match(authErrorMessage({ code: "auth/web-storage-unsupported" }), /browser|storage|private/i);
+  assert.match(authErrorMessage({ code: "auth/unauthorized-domain" }), /not enabled|configuration|domain/i);
+  assert.match(authErrorMessage({ code: "auth/invalid-api-key" }), /not enabled|configuration/i);
+  assert.match(authErrorMessage({ code: "auth/quota-exceeded" }), /too many|wait/i);
+});
