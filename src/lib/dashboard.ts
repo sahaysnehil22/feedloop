@@ -2,7 +2,7 @@
  * Pure dashboard state helpers, kept Firebase/React-free so the
  * ordering and guard rules are unit-testable like the public rows.
  */
-import type { Project } from "./types.ts";
+import { ROADMAP_STATUSES, type Project, type Status } from "./types.ts";
 
 /** Newest first; undated projects last; id breaks exact ties. */
 export function compareProjects(a: Project, b: Project): number {
@@ -45,4 +45,11 @@ export function createLatestWins(): {
       return current.get(key) === token;
     },
   };
+}
+
+/** Adjacent roadmap stage, or null at either end / off-roadmap. */
+export function nextRoadmapStatus(status: Status, dir: -1 | 1): Status | null {
+  const i = ROADMAP_STATUSES.indexOf(status);
+  if (i === -1) return null;
+  return ROADMAP_STATUSES[i + dir] ?? null;
 }

@@ -60,3 +60,15 @@ test("createLatestWins only lets the newest attempt per key apply", () => {
   assert.equal(seq.isLatest("s2", other), true);
   assert.equal(seq.isLatest("missing", first), false);
 });
+
+import { nextRoadmapStatus } from "../src/lib/dashboard.ts";
+
+test("nextRoadmapStatus stops at both roadmap ends", () => {
+  // The move buttons stayed enabled at the ends and silently did
+  // nothing, which reads as a broken click.
+  assert.equal(nextRoadmapStatus("planned", -1), null);
+  assert.equal(nextRoadmapStatus("planned", 1), "in_progress");
+  assert.equal(nextRoadmapStatus("in_progress", -1), "planned");
+  assert.equal(nextRoadmapStatus("launched", 1), null);
+  assert.equal(nextRoadmapStatus("open", 1), null);
+});

@@ -20,7 +20,7 @@ import { formatDateLabel, formatDateTimeLabel } from "@/lib/time";
 import { installSnippet, normalizeProject, normalizeSettings } from "@/lib/project";
 import { chunked, FIRESTORE_BATCH_LIMIT, FIRESTORE_IN_LIMIT } from "@/lib/batch";
 import { canLinkToChangelog, compareChangelog, compareSuggestions, mergeNotes, publicChangelogEntry, publicNote, publicSuggestion, resolveNewsLink } from "@/lib/public-rows";
-import { createLatestWins, isDeleteConfirmed } from "@/lib/dashboard";
+import { createLatestWins, isDeleteConfirmed, nextRoadmapStatus } from "@/lib/dashboard";
 import { cleanStr, cleanTitle } from "@/lib/public-api-helpers";
 import { ROADMAP_STATUSES, STATUSES, type ChangelogEntry, type InternalNote, type Project, type Status, type Suggestion } from "@/lib/types";
 
@@ -358,8 +358,7 @@ export default function ProjectDetail() {
   function moveRoadmap(suggId: string, dir: -1 | 1) {
     const sugg = suggestions.find((x) => x.id === suggId);
     if (!sugg) return;
-    const i = ROADMAP_STATUSES.indexOf(sugg.status as Status);
-    const next = ROADMAP_STATUSES[i + dir];
+    const next = nextRoadmapStatus(sugg.status, dir);
     if (next) setStatus(suggId, next);
   }
 
@@ -457,10 +456,10 @@ export default function ProjectDetail() {
               {suggestions.filter((x) => x.status === st).map((sg) => (
                 <div className="roadmap-card" key={sg.id}>
                   <h4>{sg.title}</h4>
-                  <div style={{ fontSize: 12, color: "var(--ink-faint)" }}>{sg.votes} votes</div>
+                  <div style={{ fontSize: 12, color: "var(--ink-faint)" }}>{sg.votes} {sg.votes === 1 ? "vote" : "votes"}</div>
                   <div className="mv">
-                    <button className="mini-btn" aria-label={`Move ${sg.title} to previous roadmap stage`} onClick={() => moveRoadmap(sg.id, -1)}>←</button>
-                    <button className="mini-btn" aria-label={`Move ${sg.title} to next roadmap stage`} onClick={() => moveRoadmap(sg.id, 1)}>→</button>
+                    <button className="mini-btn" disabled={!nextRoadmapStatus(sg.status, -1)} aria-label={`Move ${sg.title} to previous roadmap stage`} onClick={() => moveRoadmap(sg.id, -1)}>←</button>
+                    <button className="mini-btn" disabled={!nextRoadmapStatus(sg.status, 1)} aria-label={`Move ${sg.title} to next roadmap stage`} onClick={() => moveRoadmap(sg.id, 1)}>→</button>
                   </div>
                 </div>
               ))}
