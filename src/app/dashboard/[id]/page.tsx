@@ -182,7 +182,10 @@ export default function ProjectDetail() {
   }
 
   async function addNote(suggId: string) {
-    const body = (noteDrafts[suggId] || "").trim();
+    const draft = noteDrafts[suggId] || "";
+    // Canonicalise like publicNote reads it back: control/bidi
+    // characters stored raw rendered in the notes box.
+    const body = cleanStr(draft, 2000);
     // Enter + click (or double Enter) posted the note twice.
     if (!body || !user || noteInFlight.current.has(suggId)) return;
     noteInFlight.current.add(suggId);
@@ -194,11 +197,17 @@ export default function ProjectDetail() {
       body,
       created_at: new Date(),
     });
+    // mergeNotes keeps date order (a future-dated note stays
+    // last) instead of blind append.
     setNotes((p) => ({
       ...p,
-      [suggId]: [...(p[suggId] || []), { id: ref.id, suggestion_id: suggId, body, created_at: new Date().toISOString() }],
+      [suggId]: mergeNotes(
+        [{ id: ref.id, suggestion_id: suggId, body, created_at: new Date().toISOString() }],
+        p[suggId]
+      ),
     }));
-    setNoteDrafts((p) => ({ ...p, [suggId]: "" }));
+    // Do not wipe a follow-up note typed while this one saved.
+    setNoteDrafts((p) => (p[suggId] === draft ? { ...p, [suggId]: "" } : p));
     } catch {
       setActionError("Could not add the note. Check your connection and try again.");
     } finally {
