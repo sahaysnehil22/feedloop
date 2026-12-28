@@ -32,6 +32,11 @@ export function authErrorMessage(err: unknown): string {
       return "An account with this email already exists. Try signing in.";
     case "auth/weak-password":
       return "Password is too weak — use at least 6 characters.";
+    case "auth/password-does-not-meet-requirements":
+      // Projects with a Firebase password policy report this
+      // instead of weak-password; the exact rules are the
+      // project's, so point at length/mix without inventing them.
+      return "Password does not meet the requirements — use a longer password with a mix of letters, numbers and symbols.";
     case "auth/invalid-email":
     case "auth/missing-email":
       return "Enter a valid email address.";

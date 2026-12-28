@@ -51,3 +51,17 @@ test("isUnknownAccountError hides account existence on password reset", () => {
   assert.equal(isUnknownAccountError({ code: "auth/invalid-email" }), false);
   assert.equal(isUnknownAccountError(null), false);
 });
+
+test("authErrorMessage maps the password-policy failure", () => {
+  // Projects with a Firebase password policy report
+  // password-does-not-meet-requirements, not weak-password; it
+  // fell through to "Something went wrong" on sign-up.
+  assert.match(
+    authErrorMessage({ code: "auth/password-does-not-meet-requirements" }),
+    /password/i
+  );
+  assert.doesNotMatch(
+    authErrorMessage({ code: "auth/password-does-not-meet-requirements" }),
+    /something went wrong/i
+  );
+});
