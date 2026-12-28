@@ -594,3 +594,15 @@ test("clientIp buckets IPv4-mapped IPv6 with the plain IPv4 form", () => {
   assert.equal(clientIp("::ffff:0102:0304", null), "1.2.3.4");
   assert.equal(clientIp("[::ffff:1.2.3.4]:443", null), "1.2.3.4");
 });
+
+test("cleanTitle strips blank filler characters that fake a title", () => {
+  // Hangul/braille blank fillers render as nothing but counted as
+  // graphemes, so three of them passed the 3-character title
+  // minimum and posted a blank card; a project name of fillers
+  // likewise read back nameless.
+  assert.equal(cleanTitle("\u3164\u3164\u3164", 140), "");
+  assert.equal(cleanTitle("\u2800\u2800Dark\u2800mode", 140), "Dark mode");
+  assert.equal(cleanTitle("\uffa0\uffa0\uffa0", 140), "");
+  // Combining grapheme joiner is invisible everywhere, not just titles.
+  assert.equal(cleanStr("a\u034fb", 140), "ab");
+});

@@ -178,7 +178,7 @@ export function cleanStr(v: unknown, max: number): string {
   // U+202E renders reversed on the board ("hello\u202egnp.exe"),
   // and stored control bytes break downstream consumers.
   const trimmed = v
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb\u{e0001}\u{e0020}-\u{e007f}]/gu, "")
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2065\u2066-\u2069\ufeff\ufff0-\ufff8\ufff9-\ufffb\u{e0001}\u{e0020}-\u{e007f}]/gu, "")
     // Unpaired surrogates (JSON "\ud800" escapes from a visitor)
     // are not valid Unicode scalar values; stored, they break
     // UTF-8 encoding in Firestore writes and JSON responses.
@@ -197,7 +197,16 @@ export function cleanStr(v: unknown, max: number): string {
  * descriptions keep their line breaks via cleanStr.
  */
 export function cleanTitle(v: unknown, max: number): string {
-  return cleanStr(typeof v === "string" ? v.replace(/\s+/g, " ") : v, max);
+  // Blank fillers (Hangul/braille/Khmer fillers, halfwidth filler)
+  // render as nothing but count as graphemes: three of them passed
+  // the title minimum and posted a blank card. They separate words
+  // visually, so they become a space before collapsing, not a join.
+  return cleanStr(
+    typeof v === "string"
+      ? v.replace(/[\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0]/g, " ").replace(/\s+/g, " ")
+      : v,
+    max
+  );
 }
 
 /**
