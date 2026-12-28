@@ -572,9 +572,14 @@ export function normalizeEmail(v: unknown): string {
   // Internationalised domains (a@münchen.de) were rejected by the
   // ASCII domain-label check; the punycode form is what DNS/mail
   // use, and canonicalising here makes the unicode and punycode
-  // spellings one recipient. URL's hostname parser does IDNA.
+  // spellings one recipient. URL's hostname parser does IDNA, but
+  // it also silently drops a port/path/query ("a@example.com:25"
+  // became the valid a@example.com), so only a bare domain may go
+  // through it; anything else stays as-is for isValidEmail to reject.
+  const rawDomain = email.slice(at + 1).replace(/\.$/, "");
+  if (/[\s/?#:%[\]\\]/.test(rawDomain)) return email;
   try {
-    const domain = new URL(`http://${email.slice(at + 1)}`).hostname;
+    const domain = new URL(`http://${rawDomain}`).hostname;
     return domain ? `${email.slice(0, at)}@${domain}` : email;
   } catch {
     return email;

@@ -565,3 +565,15 @@ test("normalizeEmail punycodes internationalised domains", () => {
   assert.equal(normalizeEmail("not-an-email"), "not-an-email");
   assert.equal(normalizeEmail(42), "");
 });
+
+test("normalizeEmail does not strip a port or path into a valid address", () => {
+  // URL hostname parsing silently dropped ":25" / "/path", turning
+  // an invalid address into a different, valid one that the route
+  // then stored as the close-the-loop recipient.
+  assert.equal(isValidEmail(normalizeEmail("a@example.com:25")), false);
+  assert.equal(isValidEmail(normalizeEmail("a@example.com/path")), false);
+  assert.equal(isValidEmail(normalizeEmail("a@example.com?x=1")), false);
+  // A trailing root dot is the same domain, not a different address.
+  assert.equal(normalizeEmail("User@Example.com."), "user@example.com");
+  assert.equal(isValidEmail(normalizeEmail("a@example.com.")), true);
+});
