@@ -577,3 +577,12 @@ test("normalizeEmail does not strip a port or path into a valid address", () => 
   assert.equal(normalizeEmail("User@Example.com."), "user@example.com");
   assert.equal(isValidEmail(normalizeEmail("a@example.com.")), true);
 });
+
+test("voteDocId rejects joins that land on Firestore's reserved pattern", () => {
+  // Each part passed its own validation ("__abc" is a legal doc id,
+  // "xyz__" a legal voter id), but the join "__abc_xyz__" matches
+  // the reserved __.*__ pattern and doc() threw outside the vote
+  // route's transaction try/catch.
+  assert.equal(voteDocId("__abc", "xyz__"), null);
+  assert.equal(voteDocId("__abc", "v_xyz"), "__abc_v_xyz");
+});

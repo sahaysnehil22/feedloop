@@ -555,6 +555,9 @@ function canonicalIpv6(ip: string): string {
  */
 export function voteDocId(suggestionId: string, voterId: string): string | null {
   const id = `${suggestionId}_${voterId}`;
+  // The join itself can land on the reserved __.*__ pattern even
+  // when each part is legal alone ("__abc" + "xyz__").
+  if (/^__.*__$/.test(id)) return null;
   return new TextEncoder().encode(id).length <= 1500 ? id : null;
 }
 
