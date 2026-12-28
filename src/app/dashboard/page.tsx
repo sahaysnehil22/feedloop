@@ -28,6 +28,7 @@ export default function DashboardHome() {
   const loadGen = useRef(0);
   const loadedUid = useRef<string | null>(null);
   const createInFlight = useRef(false);
+  const signOutInFlight = useRef(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -106,7 +107,10 @@ export default function DashboardHome() {
   }
 
   async function doSignOut() {
-    if (signingOut) return;
+    // Ref guard like create: a double-click in one tick both saw
+    // signingOut=false and fired two sign-outs.
+    if (signOutInFlight.current) return;
+    signOutInFlight.current = true;
     setSigningOut(true);
     try {
       await signOut(firebaseAuth());
@@ -115,6 +119,7 @@ export default function DashboardHome() {
       // Unhandled rejection left the button looking dead with no
       // explanation while the session was still alive.
       setError("Could not sign out. Check your connection and try again.");
+      signOutInFlight.current = false;
       setSigningOut(false);
     }
   }

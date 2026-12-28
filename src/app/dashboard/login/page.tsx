@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   createUserWithEmailAndPassword,
@@ -18,6 +18,10 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  // Ref guard, not the busy state: two submits in one tick both
+  // saw busy=false (state had not flushed) and fired two auth
+  // calls; every other guarded action here already uses a ref.
+  const busyRef = useRef(false);
   const router = useRouter();
 
   // Already signed in: showing the form again let a second submit
@@ -32,7 +36,8 @@ export default function LoginPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     // The disabled button does not stop Enter-key resubmits.
-    if (busy) return;
+    if (busyRef.current) return;
+    busyRef.current = true;
     setError("");
     setNotice("");
     setBusy(true);
@@ -50,6 +55,7 @@ export default function LoginPage() {
     } catch (err) {
       setError(authErrorMessage(err));
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
@@ -58,12 +64,13 @@ export default function LoginPage() {
     // There was no reset path at all: a forgotten password locked
     // the owner out of their boards permanently. The answer is
     // identical whether or not the email has an account.
-    if (busy) return;
+    if (busyRef.current) return;
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
       setError("Enter your email above, then choose Forgot password.");
       return;
     }
+    busyRef.current = true;
     setError("");
     setNotice("");
     setBusy(true);
@@ -77,6 +84,7 @@ export default function LoginPage() {
         setError(authErrorMessage(err));
       }
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
