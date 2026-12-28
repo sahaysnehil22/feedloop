@@ -266,6 +266,18 @@ const SIMILAR_STOPWORDS = new Set([
   // keyword slots out: "I want dark mode" searched want+dark+mode.
   "want", "need", "would", "like", "make", "using", "used", "able",
   "gustaria", "necesito", "pueda",
+  // Generic question/function words, same crowding: "can we get
+  // dark mode" searched can+get+dark+mode, "how does export work"
+  // searched how+does+export+work.
+  "can", "could", "should", "how", "does", "did", "has", "have", "had",
+  "was", "were", "are", "get", "got", "will", "when", "where", "what",
+  "why", "who", "which", "there", "their", "they", "them", "then",
+  "than", "into", "from", "your", "our", "also", "just", "more",
+  "most", "some", "any", "all", "not", "but", "very", "much", "many",
+  "como", "cuando", "donde", "puedo", "puedes", "puede", "esto",
+  "esta", "este", "estos", "estas", "eso", "esa", "mas", "muy",
+  "tambien", "pero", "porque", "sin", "sobre", "entre", "hasta",
+  "desde", "tiene", "tienen", "hay",
 ]);
 
 /**

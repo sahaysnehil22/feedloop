@@ -606,3 +606,12 @@ test("cleanTitle strips blank filler characters that fake a title", () => {
   // Combining grapheme joiner is invisible everywhere, not just titles.
   assert.equal(cleanStr("a\u034fb", 140), "ab");
 });
+
+test("similarWords drops generic question words, not just request verbs", () => {
+  // "can we get dark mode" searched can+get+dark+mode and
+  // "how does export work" searched how+does+export+work: the
+  // generic words match half the board and crowd the five slots.
+  assert.deepEqual(similarWords("can we get dark mode please"), ["dark", "mode"]);
+  assert.deepEqual(similarWords("how does export work"), ["export", "work"]);
+  assert.deepEqual(similarWords("como puedo exportar datos"), ["exportar", "datos"]);
+});
