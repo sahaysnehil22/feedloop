@@ -385,7 +385,11 @@ export function getStrings(lang: Lang): Strings {
 
 export function t(lang: Lang, key: keyof Strings): string {
   const d = getStrings(lang);
-  return d[key] ?? en[key] ?? key;
+  // Own-property check like getStrings: d["constructor"] inherits
+  // Object's constructor, so ?? never fell back and the caller
+  // rendered a function instead of a string.
+  if (Object.hasOwn(d, key)) return d[key];
+  return Object.hasOwn(en, key) ? en[key] : key;
 }
 
 export function statusLabel(lang: Lang, s: Status): string {

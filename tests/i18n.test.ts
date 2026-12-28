@@ -68,3 +68,13 @@ test("statusLabel canonicalises status case and separators", () => {
   assert.equal(statusLabel("es", "in-progress" as never), "En progreso");
   assert.equal(statusLabel("en", "bogus" as never), "Open");
 });
+
+import { t } from "../src/lib/i18n.ts";
+
+test("t falls back for prototype keys instead of returning a function", () => {
+  // d["constructor"] inherits Object's constructor, so the ??
+  // fallback never fired and a bogus key rendered a function.
+  assert.equal(t("en", "constructor" as never), "constructor");
+  assert.equal(t("es", "toString" as never), "toString");
+  assert.equal(t("es", "widget.vote"), "Votar");
+});
