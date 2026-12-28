@@ -36,6 +36,7 @@ function runLoader(opts: {
   cache?: string | null;
   body?: boolean;
   existingPillKey?: string;
+  existingPillStyle?: Record<string, string>;
 }) {
   const appended: El[] = [];
   const docListeners: Record<string, (e?: unknown) => void> = {};
@@ -49,7 +50,11 @@ function runLoader(opts: {
   script.src = "https://feedloop.example/loader.js";
   const body = opts.body === false ? null : { appendChild: (el: El) => appended.push(el) };
   const existing = opts.existingPillKey
-    ? [Object.assign(makeEl(), { attrs: { "data-feedloop-pill": opts.existingPillKey } })]
+    ? [Object.assign(makeEl(), {
+        attrs: { "data-feedloop-pill": opts.existingPillKey },
+        // A real loader pill carries its side in style.left/right.
+        style: opts.existingPillStyle ?? { right: "20px" },
+      })]
     : [];
   const documentStub = {
     currentScript: script,
@@ -278,4 +283,17 @@ test("loader accepts an alpha-hex accent by dropping alpha", () => {
   });
   const { appended } = runLoader({ cache });
   assert.match(appended[0].style.cssText, /background:#112233;/);
+});
+
+test("loader does not stack above a pill on the opposite side", () => {
+  // Stack offset counted every existing pill, so a bottom-right
+  // embed floated 48px up just because another project sat
+  // bottom-left, where nothing was in its way.
+  const { appended } = runLoader({
+    existingPillKey: "pk_otherproject0000",
+    existingPillStyle: { left: "20px" },
+  });
+  assert.match(appended[0].style.cssText, /bottom:20px;/);
+  appended[0].listeners["click"]();
+  assert.match(appended[1].style.cssText, /bottom:70px;/);
 });

@@ -18,8 +18,19 @@
   }
   // A second project on the same page stacked its pill (and frame)
   // exactly on top of the first, making one of them unreachable.
-  // Offset each additional embed above the previous ones.
-  var stackOffset = existing.length * 48;
+  // Offset each additional embed above the previous ones on the
+  // same side only: a bottom-left pill is not in a bottom-right
+  // pill's way, but counting it floated the new pill 48px up.
+  function stackOffsetFor(sideName) {
+    var pills = document.querySelectorAll("[data-feedloop-pill]");
+    var count = 0;
+    for (var j = 0; j < pills.length; j++) {
+      if (pills[j] === pill) continue;
+      var pillSide = pills[j].style && pills[j].style.left === "20px" ? "left" : "right";
+      if (pillSide === sideName) count++;
+    }
+    return count * 48;
+  }
   var scriptOrigin = new URL(script.src, window.location.href).origin;
   // Only an absolute http(s) API base may override the script origin:
   // a schemeless value would fetch from the host page's origin, and
@@ -122,6 +133,7 @@
 
   var cfg = withOverrides(readCache() || normalizeCfg(null));
   var side = cfg.widget_position === "bottom-left" ? "left" : "right";
+  var stackOffset = stackOffsetFor(side);
 
   // Fetch fresh config in the background; apply when it arrives.
   fetch(api + "/api/public/config?key=" + encodeURIComponent(key))
@@ -205,6 +217,11 @@
   function apply(c) {
     cfg = c;
     side = c.widget_position === "bottom-left" ? "left" : "right";
+    // Fresh config can move the pill to the other side; the stack
+    // offset must follow or it floats above empty space (or lands
+    // on the pill already sitting on the new side).
+    stackOffset = stackOffsetFor(side);
+    pill.style.bottom = 20 + stackOffset + "px";
     pill.style.background = c.accent_color || defaults.accent_color;
     pill.style.color = pillTextColor(c.accent_color || defaults.accent_color);
     pill.style.left = side === "left" ? "20px" : "auto";
@@ -216,6 +233,7 @@
       // src would discard a half-typed suggestion. The widget
       // fetches fresh config itself on load anyway.
       if (!frameOpened) frame.src = frameUrl(c);
+      frame.style.bottom = 70 + stackOffset + "px";
       frame.style.left = side === "left" ? "20px" : "auto";
       frame.style.right = side === "right" ? "20px" : "auto";
     }
