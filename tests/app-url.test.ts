@@ -80,3 +80,18 @@ test("normalizeAppUrl repairs schemeless loopback shorthand to http", () => {
   assert.equal(normalizeAppUrl("2130706433:3000"), "http://127.0.0.1:3000");
   assert.equal(normalizeAppUrl("example.com"), "https://example.com");
 });
+
+test("normalizeAppUrl treats link-local, CGNAT and private IPv6 hosts as local", () => {
+  // isLocalHost covered RFC1918 + loopback, but a dev box reached
+  // over Tailscale (100.64/10), link-local (169.254/16) or a
+  // private IPv6 literal was repaired to https and the snippet
+  // pointed at a dead scheme.
+  assert.equal(normalizeAppUrl("100.64.1.2:3000"), "http://100.64.1.2:3000");
+  assert.equal(normalizeAppUrl("100.127.1.2:3000"), "http://100.127.1.2:3000");
+  assert.equal(normalizeAppUrl("169.254.1.2:3000"), "http://169.254.1.2:3000");
+  assert.equal(normalizeAppUrl("[fd00::1]:3000"), "http://[fd00::1]:3000");
+  assert.equal(normalizeAppUrl("[fe80::1]:3000"), "http://[fe80::1]:3000");
+  // Just outside those ranges stays public https.
+  assert.equal(normalizeAppUrl("100.128.1.2:3000"), "https://100.128.1.2:3000");
+  assert.equal(normalizeAppUrl("[2001:db8::1]:3000"), "https://[2001:db8::1]:3000");
+});

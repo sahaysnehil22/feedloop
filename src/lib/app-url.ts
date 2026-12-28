@@ -54,6 +54,13 @@ function isLocalHost(schemeless: string): boolean {
     return true;
   }
   if (schemeless.toLowerCase().startsWith("[::1]")) return true;
+  // Private IPv6 literals: unique-local fc00::/7 and link-local
+  // fe80::/10 are LAN addresses like 192.168/16, not public https.
+  const v6 = /^\[([0-9a-f:]+)\]/.exec(schemeless.toLowerCase());
+  if (v6) {
+    const first = parseInt(v6[1].split(":")[0] || "0", 16);
+    return (first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80;
+  }
   const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
   if (!m) return false;
   const [a, b] = [Number(m[1]), Number(m[2])];
@@ -62,6 +69,9 @@ function isLocalHost(schemeless: string): boolean {
     a === 10 ||
     (a === 172 && b >= 16 && b <= 31) ||
     (a === 192 && b === 168) ||
+    // Link-local and CGNAT (Tailscale) dev hosts serve plain http.
+    (a === 169 && b === 254) ||
+    (a === 100 && b >= 64 && b <= 127) ||
     host === "0.0.0.0"
   );
 }
