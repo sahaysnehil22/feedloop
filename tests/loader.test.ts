@@ -270,3 +270,12 @@ test("loader closes on Escape message from its own frame only", () => {
   });
   assert.equal(pill.attrs["aria-expanded"], "false");
 });
+
+test("loader accepts an alpha-hex accent by dropping alpha", () => {
+  const cache = JSON.stringify({
+    at: Date.now(),
+    cfg: { accent_color: "#11223344", theme: "light", language: "en" },
+  });
+  const { appended } = runLoader({ cache });
+  assert.match(appended[0].style.cssText, /background:#112233;/);
+});

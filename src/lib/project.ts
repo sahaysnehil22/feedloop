@@ -11,7 +11,7 @@ import { toISO } from "./time.ts";
 import { cleanTitle } from "./public-api-helpers.ts";
 
 export const DEFAULT_ACCENT = "#111111";
-const ACCENT_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+const ACCENT_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
 export function normalizeAccent(v: unknown): string {
   const accent = typeof v === "string" ? v.trim() : "";
@@ -19,9 +19,12 @@ export function normalizeAccent(v: unknown): string {
   // Expand #rgb to #rrggbb: the dashboard colour input only accepts
   // the long form, so a stored #0af rendered as black there and
   // saving settings silently overwrote the accent with #000000.
-  return accent.length === 4
-    ? `#${[...accent.slice(1)].map((c) => c + c).join("")}`
-    : accent;
+  // Alpha forms (#rgba / #rrggbbaa) drop the alpha channel for the
+  // same reason instead of reverting the whole colour to default.
+  if (accent.length === 4 || accent.length === 5) {
+    return `#${[...accent.slice(1, 4)].map((c) => c + c).join("")}`;
+  }
+  return accent.slice(0, 7);
 }
 
 export function normalizeProject(

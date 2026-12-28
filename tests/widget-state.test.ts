@@ -448,3 +448,11 @@ test("parseSuggestions canonicalises status case and separators", () => {
   });
   assert.deepEqual(rows.map((r) => r.status), ["planned", "in_progress", "open"]);
 });
+
+test("widget config accepts alpha-hex accents by dropping alpha", () => {
+  assert.equal(normalizeWidgetCfg({ accent_color: "#11223344" }).accent_color, "#112233");
+  assert.equal(
+    mergeWidgetCfg({ accent_color: "#ff0000" }, { accent_color: "#1234" }).accent_color,
+    "#123"
+  );
+});

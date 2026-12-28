@@ -314,7 +314,7 @@ export function normalizeWidgetCfg(raw: unknown): WidgetCfg {
   const theme = typeof r.theme === "string" ? r.theme.trim().toLowerCase() : "";
   const name = typeof r.name === "string" ? cleanWidgetName(r.name) : "";
   return {
-    accent_color: /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(accent) ? accent : "#111111",
+    accent_color: normalizeAccentColor(accent) ?? "#111111",
     widget_position: position === "bottom-left" ? "bottom-left" : "bottom-right",
     theme: theme === "dark" ? "dark" : "light",
     language: normalizeLang(typeof r.language === "string" ? r.language : null),
@@ -354,9 +354,8 @@ export function mergeWidgetCfg(
   }
   const accent =
     typeof overrides.accent_color === "string" ? overrides.accent_color.trim() : "";
-  if (/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(accent)) {
-    cfg.accent_color = accent;
-  }
+  const accentColor = normalizeAccentColor(accent);
+  if (accentColor) cfg.accent_color = accentColor;
   if (typeof overrides.language === "string") {
     const primary = overrides.language.trim().toLowerCase().split(/[-_]/)[0];
     if (primary === "en" || primary === "english") cfg.language = "en";
@@ -414,4 +413,13 @@ function capGraphemes(text: string, max: number): string {
     ? Array.from(new Segmenter(undefined, { granularity: "grapheme" }).segment(text), (x) => x.segment)
     : Array.from(text);
   return parts.slice(0, max).join("");
+}
+
+/** Hex accent without alpha (#rgba/#rrggbbaa drop it), or null. */
+function normalizeAccentColor(accent: string): string | null {
+  if (!/^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(accent)) {
+    return null;
+  }
+  // Keep the short form the widget already rendered; only alpha goes.
+  return accent.length === 5 ? accent.slice(0, 4) : accent.slice(0, 7);
 }

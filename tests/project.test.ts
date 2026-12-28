@@ -127,3 +127,12 @@ test("normalizeSettings canonicalises the settings form or rejects a blank name"
     }
   );
 });
+
+test("normalizeAccent drops the alpha channel instead of the colour", () => {
+  // A hand-edited #rrggbbaa / #rgba accent is a real colour, but
+  // the 3/6-digit check reverted it to the default black; the
+  // dashboard colour input cannot represent alpha, so drop it.
+  assert.equal(normalizeAccent("#11223344"), "#112233");
+  assert.equal(normalizeAccent("#1234"), "#112233");
+  assert.equal(normalizeAccent("#112233"), "#112233");
+});
