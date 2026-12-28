@@ -131,6 +131,29 @@ export async function sectionJson<T = Record<string, unknown>>(
   }
 }
 
+
+/**
+ * Row text from the payload, cleaned like the server cleans it
+ * (public-api-helpers cleanStr/cleanTitle): the widget defence
+ * trusted payload text itself, so a bidi override in a title
+ * rendered the card reversed and control bytes reached the DOM.
+ * Kept local so the widget bundle does not pull in the API helpers.
+ */
+function stripInvisible(text: string): string {
+  return text
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2065\u2066-\u2069\ufeff\ufff0-\ufffb\u{e0001}\u{e0020}-\u{e007f}]/gu, "")
+    .replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "");
+}
+
+function cleanRowTitle(text: string, max: number): string {
+  const oneLine = stripInvisible(text.replace(/\s+/g, " ")).trim();
+  return capGraphemes(oneLine, max).trimEnd();
+}
+
+function cleanRowBody(text: string, max: number): string {
+  return capGraphemes(stripInvisible(text).trim(), max).trimEnd();
+}
+
 export interface SimilarRow {
   id: string;
   title: string;
@@ -159,13 +182,16 @@ export function parseSimilar(payload: unknown, typedTitle: string): SimilarRow[]
     const r = row as Record<string, unknown>;
     if (typeof r.id !== "string" || typeof r.title !== "string") continue;
     // Blank rows render as empty clickable cards, and a duplicated
-    // id breaks React keys and double-renders the same idea.
-    if (!r.id.trim() || !r.title.trim() || seen.has(r.id)) continue;
-    const foldedTitle = foldForSearch(r.title.trim()).replace(/\s+/g, " ");
+    // id breaks React keys and double-renders the same idea. Ids
+    // are trimmed: a padded id sent back on vote missed its doc.
+    const id = r.id.trim();
+    const title = cleanRowTitle(r.title, 140);
+    if (!id || !title || seen.has(id)) continue;
+    const foldedTitle = foldForSearch(title).replace(/\s+/g, " ");
     if (foldedTitle === typed || seenTitles.has(foldedTitle)) continue;
-    seen.add(r.id);
+    seen.add(id);
     seenTitles.add(foldedTitle);
-    out.push({ id: r.id, title: capGraphemes(r.title, 140), votes: rowVotes(r.votes) });
+    out.push({ id, title, votes: rowVotes(r.votes) });
     // Server returns at most 3; cap defensively so a malformed
     // payload cannot render an unbounded list in the embed.
     if (out.length >= 10) break;
@@ -207,20 +233,22 @@ export function parseSuggestions(payload: unknown): Suggestion[] {
   for (const row of rows) {
     if (typeof row !== "object" || row === null) continue;
     const r = row as Record<string, unknown>;
-    if (typeof r.id !== "string" || !r.id.trim() || seen.has(r.id)) continue;
-    if (typeof r.title !== "string" || !r.title.trim()) continue;
-    seen.add(r.id);
+    if (typeof r.id !== "string" || typeof r.title !== "string") continue;
+    const id = r.id.trim();
+    const title = cleanRowTitle(r.title, 140);
+    if (!id || !title || seen.has(id)) continue;
+    seen.add(id);
     out.push({
-      id: r.id,
-      project_id: typeof r.project_id === "string" ? r.project_id : "",
+      id,
+      project_id: typeof r.project_id === "string" ? r.project_id.trim() : "",
       // Mirror the server caps (public-rows.ts): title 140,
       // description 2000. The widget trusted payload lengths.
-      title: capGraphemes(r.title, 140),
+      title,
       description:
-        typeof r.description === "string" ? capGraphemes(r.description, 2000) : "",
+        typeof r.description === "string" ? cleanRowBody(r.description, 2000) : "",
       status: STATUSES.includes(r.status as Status) ? (r.status as Status) : "open",
       votes: rowVotes(r.votes),
-      created_at: typeof r.created_at === "string" ? r.created_at : "",
+      created_at: typeof r.created_at === "string" ? r.created_at.trim() : "",
     });
     // Server lists at most 200; bound rendering work in the embed.
     if (out.length >= 200) break;
@@ -238,16 +266,21 @@ export function parseEntries(payload: unknown): ChangelogEntry[] {
   for (const row of rows) {
     if (typeof row !== "object" || row === null) continue;
     const r = row as Record<string, unknown>;
-    if (typeof r.id !== "string" || !r.id.trim() || seen.has(r.id)) continue;
-    if (typeof r.title !== "string" || !r.title.trim()) continue;
-    seen.add(r.id);
+    if (typeof r.id !== "string" || typeof r.title !== "string") continue;
+    const id = r.id.trim();
+    const title = cleanRowTitle(r.title, 140);
+    if (!id || !title || seen.has(id)) continue;
+    seen.add(id);
     out.push({
-      id: r.id,
-      project_id: typeof r.project_id === "string" ? r.project_id : "",
-      title: capGraphemes(r.title, 140),
-      body: typeof r.body === "string" ? capGraphemes(r.body, 5000) : "",
-      suggestion_id: typeof r.suggestion_id === "string" ? r.suggestion_id : null,
-      published_at: typeof r.published_at === "string" ? r.published_at : "",
+      id,
+      project_id: typeof r.project_id === "string" ? r.project_id.trim() : "",
+      title,
+      body: typeof r.body === "string" ? cleanRowBody(r.body, 5000) : "",
+      suggestion_id:
+        typeof r.suggestion_id === "string" && r.suggestion_id.trim()
+          ? r.suggestion_id.trim()
+          : null,
+      published_at: typeof r.published_at === "string" ? r.published_at.trim() : "",
     });
     // Server lists at most 50 changelog entries.
     if (out.length >= 50) break;

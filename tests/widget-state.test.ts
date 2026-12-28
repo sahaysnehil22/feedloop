@@ -393,3 +393,38 @@ test("mergeWidgetCfg canonicalises overrides like normalizeWidgetCfg does", () =
   assert.equal(mergeWidgetCfg(fetched, { hide_badge: "1" }).hide_badge, true);
   assert.equal(mergeWidgetCfg({ ...fetched, language: "es" }, { language: "fr" }).language, "es");
 });
+
+test("widget row parsers trim ids/dates and strip bidi/control text", () => {
+  // The server cleans titles, but the widget defence trusted the
+  // payload text itself: a bidi override in a title rendered the
+  // card reversed, and a padded id was sent back on vote and
+  // missed the suggestion document.
+  const rows = parseSuggestions({
+    suggestions: [{
+      id: " s1 ", project_id: " p1 ", title: " \u202eDark mode ",
+      description: "line\u0007bell", status: "planned", votes: 2,
+      created_at: " 2026-12-01T00:00:00.000Z ",
+    }],
+  });
+  assert.equal(rows[0].id, "s1");
+  assert.equal(rows[0].project_id, "p1");
+  assert.equal(rows[0].title, "Dark mode");
+  assert.equal(rows[0].description, "linebell");
+  assert.equal(rows[0].created_at, "2026-12-01T00:00:00.000Z");
+  const entries = parseEntries({
+    entries: [{
+      id: " e1 ", title: "\u202eShipped", body: "ok\u200b",
+      suggestion_id: " s1 ", published_at: " 2026-12-01T00:00:00.000Z ",
+    }],
+  });
+  assert.equal(entries[0].id, "e1");
+  assert.equal(entries[0].title, "Shipped");
+  assert.equal(entries[0].body, "ok");
+  assert.equal(entries[0].suggestion_id, "s1");
+  const similar = parseSimilar(
+    { similar: [{ id: " s2 ", title: " \u202eDark mode ", votes: 1 }] },
+    "unrelated"
+  );
+  assert.equal(similar[0].id, "s2");
+  assert.equal(similar[0].title, "Dark mode");
+});
