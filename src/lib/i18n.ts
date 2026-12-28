@@ -1,4 +1,4 @@
-import { STATUSES, type Lang, type Status } from "./types.ts";
+import { canonicalStatus, type Lang, type Status } from "./types.ts";
 
 export { normalizeLang } from "./types.ts";
 
@@ -391,7 +391,7 @@ export function t(lang: Lang, key: keyof Strings): string {
 export function statusLabel(lang: Lang, s: Status): string {
   // Unknown statuses normalise to "open" everywhere else; here the
   // raw key ("status.bogus") was rendered in the widget.
-  const status = STATUSES.includes(s) ? s : "open";
+  const status = canonicalStatus(s) ?? "open";
   return t(lang, `status.${status}` as keyof Strings);
 }
 

@@ -10,7 +10,7 @@
  */
 import { compareISOAsc, toISO } from "./time.ts";
 import { cleanStr, cleanTitle } from "./public-api-helpers.ts";
-import { STATUSES, type InternalNote, type Status } from "./types.ts";
+import { canonicalStatus, type InternalNote, type Status } from "./types.ts";
 
 export interface PublicSuggestion {
   id: string;
@@ -68,10 +68,10 @@ export function nextVoteCount(
 }
 
 export function normalizeStatus(v: unknown): Status {
-  // Hand-edited case/padding ("Discarded", " planned ") is the same
-  // status; falling back to "open" kept a discarded idea public.
-  const s = typeof v === "string" ? v.trim().toLowerCase() : "";
-  return STATUSES.includes(s as Status) ? (s as Status) : "open";
+  // Hand-edited case/padding/separators ("Discarded", " planned ",
+  // "in-progress") are the same status; falling back to "open"
+  // kept a discarded idea public and emptied roadmap columns.
+  return canonicalStatus(v) ?? "open";
 }
 
 export function isDiscarded(data: Record<string, unknown>): boolean {

@@ -7,7 +7,7 @@
  */
 
 import { foldForSearch } from "./fold.ts";
-import { normalizeLang, STATUSES, type ChangelogEntry, type Lang, type Status, type Suggestion } from "./types.ts";
+import { canonicalStatus, normalizeLang, type ChangelogEntry, type Lang, type Suggestion } from "./types.ts";
 
 /**
  * Board search: accent-insensitive title/description match. Every
@@ -246,7 +246,7 @@ export function parseSuggestions(payload: unknown): Suggestion[] {
       title,
       description:
         typeof r.description === "string" ? cleanRowBody(r.description, 2000) : "",
-      status: STATUSES.includes(r.status as Status) ? (r.status as Status) : "open",
+      status: canonicalStatus(r.status) ?? "open",
       votes: rowVotes(r.votes),
       created_at: typeof r.created_at === "string" ? r.created_at.trim() : "",
     });

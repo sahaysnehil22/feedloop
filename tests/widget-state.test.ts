@@ -437,3 +437,14 @@ test("submitSucceeded rejects an explicit ok:false payload", () => {
   assert.equal(submitSucceeded(true, { ok: true }), true);
   assert.equal(submitSucceeded(true, { ok: true, suggestion: { id: "s1" } }), true);
 });
+
+test("parseSuggestions canonicalises status case and separators", () => {
+  const rows = parseSuggestions({
+    suggestions: [
+      { id: "a", title: "One", status: " Planned " },
+      { id: "b", title: "Two", status: "in-progress" },
+      { id: "c", title: "Three", status: "bogus" },
+    ],
+  });
+  assert.deepEqual(rows.map((r) => r.status), ["planned", "in_progress", "open"]);
+});

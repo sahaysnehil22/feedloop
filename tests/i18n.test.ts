@@ -62,3 +62,9 @@ test("normalizeLang accepts language names, not just tags", () => {
   assert.equal(normalizeLang("castellano"), "es");
   assert.equal(normalizeLang("english"), "en");
 });
+
+test("statusLabel canonicalises status case and separators", () => {
+  assert.equal(statusLabel("en", " Planned " as never), "Planned");
+  assert.equal(statusLabel("es", "in-progress" as never), "En progreso");
+  assert.equal(statusLabel("en", "bogus" as never), "Open");
+});

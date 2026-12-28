@@ -73,3 +73,15 @@ export function firstSearchParam(
 ): string | undefined {
   return Array.isArray(v) ? v[0] : v;
 }
+
+/**
+ * Canonical status from an untrusted value, or null. Hand-edited
+ * documents use the natural spellings ("in-progress", "In
+ * Progress", " Planned "); strict equality fell back to "open"
+ * and the idea vanished from its roadmap column.
+ */
+export function canonicalStatus(v: unknown): Status | null {
+  if (typeof v !== "string") return null;
+  const s = v.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  return STATUSES.includes(s as Status) ? (s as Status) : null;
+}

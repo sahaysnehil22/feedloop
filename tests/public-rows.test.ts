@@ -194,3 +194,13 @@ test("resolveNewsLink drops stale or discarded links at publish time", () => {
   assert.equal(resolveNewsLink("gone", list), null);
   assert.equal(resolveNewsLink("", list), null);
 });
+
+test("normalizeStatus accepts separator variants of in_progress", () => {
+  // Hand-edited console values use the natural spellings
+  // "in-progress" / "in progress"; both fell back to "open" and
+  // the idea vanished from the roadmap column.
+  assert.equal(normalizeStatus("in-progress"), "in_progress");
+  assert.equal(normalizeStatus("In Progress"), "in_progress");
+  assert.equal(normalizeStatus(" planned "), "planned");
+  assert.equal(normalizeStatus("bogus"), "open");
+});
