@@ -279,23 +279,13 @@ export function normalizeWidgetCfg(raw: unknown): WidgetCfg {
   const position =
     typeof r.widget_position === "string" ? r.widget_position.trim().toLowerCase() : "";
   const theme = typeof r.theme === "string" ? r.theme.trim().toLowerCase() : "";
-  // Strip controls/bidi overrides and collapse whitespace: the
-  // name renders as the one-line widget header.
-  const name =
-    typeof r.name === "string"
-      ? r.name
-          .replace(/\s+/g, " ")
-          .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g, "")
-          .trim()
-      : "";
+  const name = typeof r.name === "string" ? cleanWidgetName(r.name) : "";
   return {
     accent_color: /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(accent) ? accent : "#111111",
     widget_position: position === "bottom-left" ? "bottom-left" : "bottom-right",
     theme: theme === "dark" ? "dark" : "light",
     language: normalizeLang(typeof r.language === "string" ? r.language : null),
-    hide_badge:
-      r.hide_badge === true ||
-      (typeof r.hide_badge === "string" && r.hide_badge.trim().toLowerCase() === "true"),
+    hide_badge: parseHideBadge(r.hide_badge) ?? false,
     // Grapheme cap, not slice(0, 80): UTF-16 slicing cut an emoji
     // at the boundary into a lone surrogate in the widget header
     // (project.ts already caps this way server-side).
@@ -316,32 +306,59 @@ export function mergeWidgetCfg(
   overrides: Record<string, unknown>
 ): WidgetCfg {
   const cfg = normalizeWidgetCfg(fetched);
-  if (overrides.theme === "dark" || overrides.theme === "light") {
-    cfg.theme = overrides.theme;
+  // Canonicalise overrides the same way normalizeWidgetCfg does:
+  // strict comparison lost hand-written iframe-URL overrides
+  // (?theme=Dark&lang=spanish&hide_badge=true) to the fetched config.
+  const theme =
+    typeof overrides.theme === "string" ? overrides.theme.trim().toLowerCase() : "";
+  if (theme === "dark" || theme === "light") cfg.theme = theme;
+  const position =
+    typeof overrides.widget_position === "string"
+      ? overrides.widget_position.trim().toLowerCase()
+      : "";
+  if (position === "bottom-left" || position === "bottom-right") {
+    cfg.widget_position = position;
   }
-  if (
-    overrides.widget_position === "bottom-left" ||
-    overrides.widget_position === "bottom-right"
-  ) {
-    cfg.widget_position = overrides.widget_position;
-  }
-  if (
-    typeof overrides.accent_color === "string" &&
-    /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(overrides.accent_color)
-  ) {
-    cfg.accent_color = overrides.accent_color;
+  const accent =
+    typeof overrides.accent_color === "string" ? overrides.accent_color.trim() : "";
+  if (/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(accent)) {
+    cfg.accent_color = accent;
   }
   if (typeof overrides.language === "string") {
     const primary = overrides.language.trim().toLowerCase().split(/[-_]/)[0];
-    if (primary === "en" || primary === "es") cfg.language = primary;
+    if (primary === "en" || primary === "english") cfg.language = "en";
+    if (
+      primary === "es" || primary === "spanish" ||
+      primary === "español" || primary === "castellano"
+    ) {
+      cfg.language = "es";
+    }
   }
-  if (typeof overrides.hide_badge === "boolean") {
-    cfg.hide_badge = overrides.hide_badge;
-  }
-  if (typeof overrides.name === "string" && overrides.name.trim()) {
-    cfg.name = capGraphemes(overrides.name.trim(), 80);
+  const hideBadge = parseHideBadge(overrides.hide_badge);
+  if (hideBadge !== null) cfg.hide_badge = hideBadge;
+  if (typeof overrides.name === "string") {
+    const name = cleanWidgetName(overrides.name);
+    if (name) cfg.name = capGraphemes(name, 80);
   }
   return cfg;
+}
+
+/** One-line header name: controls/bidi stripped, whitespace collapsed. */
+function cleanWidgetName(name: string): string {
+  return name
+    .replace(/\s+/g, " ")
+    .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g, "")
+    .trim();
+}
+
+/** Boolean flag in boolean or string ("true"/"1"/"false"/"0") form. */
+function parseHideBadge(v: unknown): boolean | null {
+  if (typeof v === "boolean") return v;
+  if (typeof v !== "string") return null;
+  const s = v.trim().toLowerCase();
+  if (s === "true" || s === "1") return true;
+  if (s === "false" || s === "0") return false;
+  return null;
 }
 
 /**

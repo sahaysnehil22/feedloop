@@ -364,3 +364,32 @@ test("parseVoted caps entry count and key length", () => {
     ok: true,
   });
 });
+
+test("mergeWidgetCfg canonicalises overrides like normalizeWidgetCfg does", () => {
+  // normalizeWidgetCfg tolerates " Dark ", " #0af ", hide_badge
+  // "true" and language names, but the override merge compared
+  // strictly, so a hand-written iframe URL (?theme=Dark&lang=spanish
+  // &hide_badge=true) silently lost every override to fetched config.
+  const fetched = {
+    accent_color: "#ff0000", widget_position: "bottom-right", theme: "light",
+    language: "en", hide_badge: false, name: "Acme",
+  };
+  const merged = mergeWidgetCfg(fetched, {
+    theme: " Dark ",
+    widget_position: "Bottom-Left",
+    accent_color: " #0af ",
+    language: "spanish",
+    hide_badge: "true",
+    name: " Evil\u202e Co ",
+  });
+  assert.equal(merged.theme, "dark");
+  assert.equal(merged.widget_position, "bottom-left");
+  assert.equal(merged.accent_color, "#0af");
+  assert.equal(merged.language, "es");
+  assert.equal(merged.hide_badge, true);
+  assert.equal(merged.name, "Evil Co");
+  // The loader's hide_badge=1 spelling works as an override too,
+  // and an unsupported language is not an override for English.
+  assert.equal(mergeWidgetCfg(fetched, { hide_badge: "1" }).hide_badge, true);
+  assert.equal(mergeWidgetCfg({ ...fetched, language: "es" }, { language: "fr" }).language, "es");
+});
