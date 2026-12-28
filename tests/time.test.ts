@@ -99,3 +99,14 @@ test("date labels survive an invalid locale instead of throwing", () => {
   );
   assert.equal(formatDateLabel("garbage", "en"), "");
 });
+
+test("toISO rejects impossible slash/dot dates instead of rolling over", () => {
+  // The calendar-day guard only matched ISO dashes; a hand-edited
+  // "2026/02/30" still rolled to Mar 2 via the Date parser.
+  assert.equal(toISO("2026/02/30"), "");
+  assert.equal(toISO("2026.02.30"), "");
+  assert.equal(toISO("02/30/2026"), "");
+  // Real dates in those shapes still canonicalise.
+  assert.notEqual(toISO("2026/02/27"), "");
+  assert.notEqual(toISO("02/27/2026"), "");
+});

@@ -23,6 +23,12 @@ export function toISO(v: unknown): string {
     if (isoDay && !isRealCalendarDay(+isoDay[1], +isoDay[2], +isoDay[3])) {
       return "";
     }
+    // Same rollover via the slash/dot shapes the Date parser also
+    // accepts ("2026/02/30", "02/30/2026" both became Mar 2).
+    const ymd = /^(\d{4})[/.](\d{1,2})[/.](\d{1,2})(?=$|[T ])/.exec(trimmed);
+    if (ymd && !isRealCalendarDay(+ymd[1], +ymd[2], +ymd[3])) return "";
+    const mdy = /^(\d{1,2})[/.](\d{1,2})[/.](\d{4})(?=$|[T ])/.exec(trimmed);
+    if (mdy && !isRealCalendarDay(+mdy[3], +mdy[1], +mdy[2])) return "";
     return validISO(new Date(trimmed));
   }
   if (v instanceof Date) return validISO(v);
