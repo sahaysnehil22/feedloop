@@ -93,6 +93,12 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
 
   useEffect(() => { load(); }, [load]);
 
+  // The iframe document inherits the root layout's lang="en"; a
+  // Spanish board was read aloud with English pronunciation rules.
+  useEffect(() => {
+    document.documentElement.lang = cfg.language;
+  }, [cfg.language]);
+
   // Escape closes the panel: keydowns inside this iframe never
   // reach the parent loader, so ask it to close via postMessage.
   // The loader verifies the message source is its own frame.

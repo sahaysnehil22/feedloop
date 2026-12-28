@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getStrings, normalizeLang, type Strings } from "@/lib/i18n";
 import { appUrl } from "@/lib/firebase";
 import type { Lang } from "@/lib/types";
+import LangSync from "./lang-sync";
 
 const FEAT_ICONS = ["◈", "⧉", "✎", "☰", "↗", "◉"];
 const POWER_TAGS = ["landing.power.addon", "landing.power.included", "landing.power.included"] as const;
@@ -31,6 +32,7 @@ export default async function Landing({
 
   return (
     <>
+      <LangSync lang={lang} />
       <nav className="nav">
         <div className="wrap nav-inner">
           <a className="brand" href={`/${lang}`}>
