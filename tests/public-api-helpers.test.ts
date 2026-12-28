@@ -421,7 +421,7 @@ test("clientIp rejects non-IP garbage and unifies equivalent forms", () => {
   assert.equal(clientIp("999.1.1.1", null), "unknown");
   assert.equal(clientIp("203.000.113.007", null), "203.0.113.7");
   assert.equal(clientIp("fe80::1%eth0", null), "fe80::1");
-  assert.equal(clientIp("::ffff:203.0.113.7", null), "::ffff:203.0.113.7");
+  assert.equal(clientIp("::ffff:203.0.113.7", null), "203.0.113.7");
 });
 
 test("looksSpam sees through leetspeak banned terms", () => {
@@ -453,8 +453,8 @@ test("clientIp validates and canonicalises IPv6 forms", () => {
   assert.equal(clientIp("0:0:0:0:0:0:0:1", null), "::1");
   assert.equal(clientIp("fe80:0001:0000:0000:0000:0000:0000:0001", null), "fe80:1::1");
   assert.equal(clientIp("FE80:1::1", null), "fe80:1::1");
-  assert.equal(clientIp("0:0:0:0:0:ffff:203.0.113.7", null), "::ffff:203.0.113.7");
-  assert.equal(clientIp("::ffff:cb00:7107", null), "::ffff:203.0.113.7");
+  assert.equal(clientIp("0:0:0:0:0:ffff:203.0.113.7", null), "203.0.113.7");
+  assert.equal(clientIp("::ffff:cb00:7107", null), "203.0.113.7");
   assert.equal(clientIp("2001:db8:0:1:1:1:1:1", null), "2001:db8:0:1:1:1:1:1");
 });
 
@@ -585,4 +585,12 @@ test("voteDocId rejects joins that land on Firestore's reserved pattern", () => 
   // route's transaction try/catch.
   assert.equal(voteDocId("__abc", "xyz__"), null);
   assert.equal(voteDocId("__abc", "v_xyz"), "__abc_v_xyz");
+});
+
+test("clientIp buckets IPv4-mapped IPv6 with the plain IPv4 form", () => {
+  // The same caller arriving as ::ffff:1.2.3.4 and as 1.2.3.4 got
+  // two rate-limit buckets, doubling every limit.
+  assert.equal(clientIp("::ffff:1.2.3.4", null), "1.2.3.4");
+  assert.equal(clientIp("::ffff:0102:0304", null), "1.2.3.4");
+  assert.equal(clientIp("[::ffff:1.2.3.4]:443", null), "1.2.3.4");
 });

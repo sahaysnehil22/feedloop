@@ -528,7 +528,9 @@ function canonicalIpv6(ip: string): string {
   const mapped =
     groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff;
   if (mapped) {
-    return `::ffff:${groups[6] >> 8}.${groups[6] & 255}.${groups[7] >> 8}.${groups[7] & 255}`;
+    // Plain IPv4, not ::ffff:a.b.c.d: the same caller in the two
+    // spellings must share one rate-limit bucket.
+    return `${groups[6] >> 8}.${groups[6] & 255}.${groups[7] >> 8}.${groups[7] & 255}`;
   }
   // Longest run of 2+ zero groups compresses to "::" (first wins).
   let bestStart = -1;
