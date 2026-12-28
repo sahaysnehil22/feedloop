@@ -403,7 +403,9 @@ function parseHideBadge(v: unknown): boolean | null {
 export function submitSucceeded(ok: boolean, payload: unknown): boolean {
   if (!ok) return false;
   if (typeof payload !== "object" || payload === null) return false;
-  return !(payload as Record<string, unknown>).error;
+  const p = payload as Record<string, unknown>;
+  // An explicit ok:false is a failure even without an error field.
+  return !p.error && p.ok !== false;
 }
 
 function capGraphemes(text: string, max: number): string {

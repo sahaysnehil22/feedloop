@@ -428,3 +428,12 @@ test("widget row parsers trim ids/dates and strip bidi/control text", () => {
   assert.equal(similar[0].id, "s2");
   assert.equal(similar[0].title, "Dark mode");
 });
+
+test("submitSucceeded rejects an explicit ok:false payload", () => {
+  // Only payload.error was checked, so a 200 { ok: false } from a
+  // proxy/other endpoint cleared the form and showed "thanks" for
+  // a suggestion that was never stored.
+  assert.equal(submitSucceeded(true, { ok: false }), false);
+  assert.equal(submitSucceeded(true, { ok: true }), true);
+  assert.equal(submitSucceeded(true, { ok: true, suggestion: { id: "s1" } }), true);
+});
