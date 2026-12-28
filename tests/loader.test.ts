@@ -37,11 +37,13 @@ function runLoader(opts: {
   body?: boolean;
   existingPillKey?: string;
   existingPillStyle?: Record<string, string>;
+  fetchJson?: unknown;
 }) {
   const appended: El[] = [];
   const docListeners: Record<string, (e?: unknown) => void> = {};
   const created: El[] = [];
   const fetches: string[] = [];
+  const cacheWrites: string[] = [];
   const script = makeEl();
   script.attrs = {
     "data-feedloop-key": "pk_0123456789abcdef",
@@ -75,18 +77,22 @@ function runLoader(opts: {
     },
     localStorage: {
       getItem: () => opts.cache ?? null,
-      setItem: () => {},
+      setItem: (_k: string, v: string) => { cacheWrites.push(v); },
     },
     fetch: (url: string) => {
       fetches.push(url);
-      return Promise.resolve({ ok: false, json: () => Promise.resolve(null) });
+      return Promise.resolve(
+        opts.fetchJson === undefined
+          ? { ok: false, json: () => Promise.resolve(null) }
+          : { ok: true, json: () => Promise.resolve(opts.fetchJson) }
+      );
     },
     requestAnimationFrame: (fn: () => void) => fn(),
     console,
     URL,
   };
   vm.runInNewContext(loaderSrc, sandbox);
-  return { appended, created, docListeners, fetches, documentStub, winListeners };
+  return { appended, created, docListeners, fetches, documentStub, winListeners, cacheWrites };
 }
 
 test("loader mounts after DOMContentLoaded when pasted in <head>", () => {
@@ -296,4 +302,26 @@ test("loader does not stack above a pill on the opposite side", () => {
   assert.match(appended[0].style.cssText, /bottom:20px;/);
   appended[0].listeners["click"]();
   assert.match(appended[1].style.cssText, /bottom:70px;/);
+});
+
+test("loader ignores a malformed 200 config instead of clobbering cache", async () => {
+  // A proxy/error JSON body with a 200 normalised to all-defaults,
+  // overwrote the good cached config and reset the pill; only a
+  // body carrying at least one known config field may apply.
+  const cache = JSON.stringify({
+    at: Date.now(),
+    cfg: { accent_color: "#ff0000", theme: "dark", language: "es" },
+  });
+  const bad = runLoader({ cache, fetchJson: { error: "upstream" } });
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(bad.cacheWrites.length, 0);
+  assert.match(bad.appended[0].style.cssText, /background:#ff0000;/);
+  assert.equal(bad.appended[0].style.background, undefined);
+  const good = runLoader({
+    cache,
+    fetchJson: { accent_color: "#00aa00", theme: "light", language: "en" },
+  });
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(good.cacheWrites.length, 1);
+  assert.equal(good.appended[0].style.background, "#00aa00");
 });

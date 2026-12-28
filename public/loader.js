@@ -139,7 +139,14 @@
   fetch(api + "/api/public/config?key=" + encodeURIComponent(key))
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (fresh) {
-      if (fresh && typeof fresh === "object") {
+      // A malformed 200 body (proxy/error JSON) normalised to
+      // all-defaults, overwrote the good cached config and reset
+      // the pill. Only a body carrying a known config field applies.
+      var known = ["accent_color", "widget_position", "theme", "language", "hide_badge", "name"];
+      if (
+        fresh && typeof fresh === "object" &&
+        known.some(function (k) { return k in fresh; })
+      ) {
         writeCache(normalizeCfg(fresh));
         apply(withOverrides(normalizeCfg(fresh)));
       }
