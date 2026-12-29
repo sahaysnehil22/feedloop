@@ -316,7 +316,10 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
                         className="sugg"
                         key={x.id}
                         onClick={() => {
-                          setShowForm(false); setTitle(""); setSimilar([]);
+                          // Clear the whole draft, not just the title:
+                          // reopening showed the abandoned description
+                          // and email under a blank title.
+                          setShowForm(false); setTitle(""); setDesc(""); setEmail(""); setSimilar([]);
                           // "Vote instead of duplicating": if this voter
                           // already voted, toggling would remove their
                           // vote, the opposite of the prompt's intent.
