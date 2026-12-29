@@ -325,3 +325,18 @@ test("loader ignores a malformed 200 config instead of clobbering cache", async 
   assert.equal(good.cacheWrites.length, 1);
   assert.equal(good.appended[0].style.background, "#00aa00");
 });
+
+test("loader closed frame is visibility:hidden, not just transparent", () => {
+  // opacity:0 + pointer-events:none still left the iframe in
+  // the host page's tab order: keyboard users tabbed into an
+  // invisible widget. visibility:hidden removes it from both.
+  const { appended } = runLoader({});
+  const pill = appended[0];
+  pill.listeners["click"]();
+  const frame = appended[1];
+  assert.equal(frame.style.visibility, "visible");
+  pill.listeners["click"]();
+  assert.equal(frame.style.visibility, "hidden");
+  pill.listeners["click"]();
+  assert.equal(frame.style.visibility, "visible");
+});

@@ -215,8 +215,8 @@
       "border:1px solid " + (dark ? "#2c2a27" : "#e8e3d9") + ";border-radius:20px;" +
       "background:" + (dark ? "#1e1d1b" : "#ffffff") + ";" +
       "box-shadow:0 18px 60px rgba(0,0,0,.28);" +
-      "opacity:0;transform:translateY(12px) scale(.98);pointer-events:none;" +
-      "transition:opacity .2s ease,transform .22s cubic-bezier(.34,1.3,.64,1);";
+      "opacity:0;visibility:hidden;transform:translateY(12px) scale(.98);pointer-events:none;" +
+      "transition:opacity .2s ease,transform .22s cubic-bezier(.34,1.3,.64,1),visibility .2s;";
     f.setAttribute("data-theme", dark ? "dark" : "light");
     return f;
   }
@@ -257,6 +257,7 @@
       requestAnimationFrame(function () {
         requestAnimationFrame(function () {
           if (!open) return;
+          frame.style.visibility = "visible";
           frame.style.opacity = "1";
           frame.style.transform = "none";
           frame.style.pointerEvents = "auto";
@@ -265,6 +266,10 @@
     } else if (frame) {
       // Show as well as hide: reopening an existing frame took this
       // branch unconditionally, so the panel could never reopen.
+      // visibility, not just opacity: a transparent frame stayed
+      // in the host page tab order and keyboard users landed in
+      // an invisible widget.
+      frame.style.visibility = open ? "visible" : "hidden";
       frame.style.opacity = open ? "1" : "0";
       frame.style.transform = open ? "none" : "translateY(12px) scale(.98)";
       frame.style.pointerEvents = open ? "auto" : "none";
