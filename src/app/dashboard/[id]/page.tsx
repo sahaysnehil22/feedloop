@@ -130,7 +130,15 @@ export default function ProjectDetail() {
     setNotes({});
     setOpenNotes({});
     setNoteDrafts({});
+    // The whole changelog draft, not just its link: a title/body
+    // typed for the previous project stayed in the form and could
+    // be published into this one. Tab and settings form reset too,
+    // so the new project never opens on the old one's Settings.
+    setNewsTitle("");
+    setNewsBody("");
     setNewsLink("");
+    setTab("suggestions");
+    setForm({ name: "", accent_color: "#111111", widget_position: "bottom-right", theme: "light", language: "en", hide_badge: false });
     setDeleteConfirm("");
     setSaved(false);
     setActionError("");
