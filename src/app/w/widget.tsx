@@ -277,6 +277,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
                 <input
                   className="input"
                   placeholder={s["widget.title.ph"]}
+                  aria-label={s["widget.title.ph"]}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   maxLength={140}
@@ -308,6 +309,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
                 <textarea
                   className="textarea"
                   placeholder={s["widget.desc.ph"]}
+                  aria-label={s["widget.desc.ph"]}
                   value={desc}
                   onChange={(e) => setDesc(e.target.value)}
                   maxLength={2000}
@@ -316,6 +318,8 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
                 <input
                   className="input"
                   placeholder={s["widget.email.ph"]}
+                  aria-label={s["widget.email.ph"]}
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   type="email"
@@ -343,7 +347,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
                   <button
                     className={`vote-btn ${voted[x.id] ? "on" : ""}`}
                     onClick={() => toggleVote(x)}
-                    aria-label={voted[x.id] ? s["widget.voted"] : s["widget.vote"]}
+                    aria-label={`${voted[x.id] ? s["widget.voted"] : s["widget.vote"]}: ${x.title}`}
                     aria-pressed={!!voted[x.id]}
                     style={voted[x.id] ? { background: cfg.accent_color, borderColor: cfg.accent_color } : undefined}
                   >
