@@ -188,14 +188,15 @@ export default function ProjectDetail() {
     return () => window.removeEventListener("beforeunload", warn);
   }, []);
 
-  function switchTab(next: Tab) {
+  function switchTab(next: Tab): boolean {
     // Leaving Settings with unsaved edits: warn instead of
     // silently keeping a form the owner thinks was saved.
     if (tab === "settings" && next !== "settings" && dirty &&
         !confirm("You have unsaved settings changes. Leave without saving?")) {
-      return;
+      return false;
     }
     setTab(next);
+    return true;
   }
 
   async function copySnippet(text: string) {
@@ -515,8 +516,9 @@ export default function ProjectDetail() {
             const next = nextTabIndex(i, all.length, e.key);
             if (next === null) return;
             e.preventDefault();
-            switchTab(all[next]);
-            document.getElementById(`tab-${all[next]}`)?.focus();
+            if (switchTab(all[next])) {
+              document.getElementById(`tab-${all[next]}`)?.focus();
+            }
           }}>
             {tb === "suggestions" && `Suggestions (${suggestions.filter((x) => x.status !== "discarded").length})`}
             {tb === "roadmap" && "Roadmap"}
