@@ -21,7 +21,7 @@ import { formatDateLabel, formatDateTimeLabel } from "@/lib/time";
 import { installSnippet, normalizeProject, normalizeSettings } from "@/lib/project";
 import { chunked, FIRESTORE_BATCH_LIMIT, FIRESTORE_IN_LIMIT } from "@/lib/batch";
 import { canLinkToChangelog, compareChangelog, compareSuggestions, mergeNotes, publicChangelogEntry, publicNote, publicSuggestion, resolveNewsLink } from "@/lib/public-rows";
-import { copyText, createLatestWins, isDeleteConfirmed, nextRoadmapStatus } from "@/lib/dashboard";
+import { copyText, createLatestWins, isDeleteConfirmed, nextRoadmapStatus, nextTabIndex } from "@/lib/dashboard";
 import { cleanStr, cleanTitle } from "@/lib/public-api-helpers";
 import { ROADMAP_STATUSES, STATUSES, type ChangelogEntry, type InternalNote, type Project, type Status, type Suggestion } from "@/lib/types";
 
@@ -486,8 +486,14 @@ export default function ProjectDetail() {
       </div>
 
       <div className="dash-tabs" role="tablist" aria-label="Project sections">
-        {(["suggestions", "roadmap", "changelog", "settings"] as Tab[]).map((tb) => (
-          <button key={tb} id={`tab-${tb}`} role="tab" aria-selected={tab === tb} aria-controls={`panel-${tb}`} className={`tab ${tab === tb ? "active" : ""}`} onClick={() => setTab(tb)}>
+        {(["suggestions", "roadmap", "changelog", "settings"] as Tab[]).map((tb, i, all) => (
+          <button key={tb} id={`tab-${tb}`} role="tab" aria-selected={tab === tb} aria-controls={`panel-${tb}`} tabIndex={tab === tb ? 0 : -1} className={`tab ${tab === tb ? "active" : ""}`} onClick={() => setTab(tb)} onKeyDown={(e) => {
+            const next = nextTabIndex(i, all.length, e.key);
+            if (next === null) return;
+            e.preventDefault();
+            setTab(all[next]);
+            document.getElementById(`tab-${all[next]}`)?.focus();
+          }}>
             {tb === "suggestions" && `Suggestions (${suggestions.filter((x) => x.status !== "discarded").length})`}
             {tb === "roadmap" && "Roadmap"}
             {tb === "changelog" && "Changelog"}

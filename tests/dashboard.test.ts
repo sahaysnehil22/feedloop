@@ -96,3 +96,17 @@ test("copyText prefers async clipboard, falls back when it rejects or is absent"
     false
   );
 });
+
+import { nextTabIndex } from "../src/lib/dashboard.ts";
+
+test("nextTabIndex wraps arrows and honours Home/End", () => {
+  // role=tab without the APG keyboard pattern: arrow keys did
+  // nothing and every tab was its own Tab stop.
+  assert.equal(nextTabIndex(0, 4, "ArrowRight"), 1);
+  assert.equal(nextTabIndex(3, 4, "ArrowRight"), 0);
+  assert.equal(nextTabIndex(0, 4, "ArrowLeft"), 3);
+  assert.equal(nextTabIndex(2, 4, "Home"), 0);
+  assert.equal(nextTabIndex(1, 4, "End"), 3);
+  assert.equal(nextTabIndex(1, 4, "Tab"), null);
+  assert.equal(nextTabIndex(0, 0, "ArrowRight"), null);
+});
