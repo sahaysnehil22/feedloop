@@ -308,3 +308,25 @@ label.lbl { display: block; font-size: 12.5px; font-weight: 600; font-family: va
   .hero { padding: 60px 0 44px; }
   .section { padding: 56px 0; }
 }
+
+/* Keyboard focus must be visible on every control, not just
+   inputs: buttons/links/tabs relied on the browser default,
+   which the button resets above made inconsistent. */
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.input:focus-visible, .textarea:focus-visible, .select:focus-visible {
+  outline: none;
+}
+
+/* Honour reduced-motion: smooth scrolling, hover lifts and
+   transitions are decoration, not information. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+  .btn:hover { transform: none; }
+}
