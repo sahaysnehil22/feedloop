@@ -18,6 +18,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   // Ref guard, not the busy state: two submits in one tick both
   // saw busy=false (state had not flushed) and fired two auth
   // calls; every other guarded action here already uses a ref.
@@ -109,13 +110,18 @@ export default function LoginPage() {
           <label className="lbl" htmlFor="login-password">Password</label>
           <input
             id="login-password"
-            className="input" type="password" required value={password}
+            className="input" type={showPassword ? "text" : "password"} required value={password}
             // Firebase's 6-character minimum only surfaced after a
             // round-trip; state it up front on sign-up.
             minLength={mode === "up" ? 6 : undefined}
             aria-describedby={mode === "up" ? "login-password-hint" : undefined}
             onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "in" ? "current-password" : "new-password"}
           />
+          <div className="auth-switch" style={{ textAlign: "left", marginTop: 6 }}>
+            <button type="button" aria-pressed={showPassword} onClick={() => setShowPassword((v) => !v)}>
+              {showPassword ? "Hide password" : "Show password"}
+            </button>
+          </div>
           {mode === "up" && (
             <p id="login-password-hint" className="sub" style={{ marginTop: 6 }}>
               At least 6 characters.
@@ -134,7 +140,7 @@ export default function LoginPage() {
           </div>
         )}
         <div className="auth-switch">
-          <button type="button" disabled={busy} onClick={() => { setMode(mode === "in" ? "up" : "in"); setError(""); setNotice(""); }}>
+          <button type="button" disabled={busy} onClick={() => { setMode(mode === "in" ? "up" : "in"); setShowPassword(false); setError(""); setNotice(""); }}>
             {mode === "in" ? "New here? Create an account" : "Already have an account? Sign in"}
           </button>
         </div>
