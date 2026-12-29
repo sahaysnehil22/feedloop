@@ -21,7 +21,7 @@ import { formatDateLabel, formatDateTimeLabel } from "@/lib/time";
 import { installSnippet, normalizeProject, normalizeSettings } from "@/lib/project";
 import { chunked, FIRESTORE_BATCH_LIMIT, FIRESTORE_IN_LIMIT } from "@/lib/batch";
 import { canLinkToChangelog, compareChangelog, compareSuggestions, mergeNotes, publicChangelogEntry, publicNote, publicSuggestion, resolveNewsLink } from "@/lib/public-rows";
-import { createLatestWins, isDeleteConfirmed, nextRoadmapStatus } from "@/lib/dashboard";
+import { copyText, createLatestWins, isDeleteConfirmed, nextRoadmapStatus } from "@/lib/dashboard";
 import { cleanStr, cleanTitle } from "@/lib/public-api-helpers";
 import { ROADMAP_STATUSES, STATUSES, type ChangelogEntry, type InternalNote, type Project, type Status, type Suggestion } from "@/lib/types";
 
@@ -62,6 +62,8 @@ export default function ProjectDetail() {
   const notesLoaded = useRef<Set<string>>(new Set());
   const notesFetching = useRef<Set<string>>(new Set());
   const statusSeq = useRef(createLatestWins());
+  const [copied, setCopied] = useState(false);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState("");
   const [deleting, setDeleting] = useState(false);
   const deleteInFlight = useRef(false);
@@ -141,6 +143,7 @@ export default function ProjectDetail() {
     setForm({ name: "", accent_color: "#111111", widget_position: "bottom-right", theme: "light", language: "en", hide_badge: false });
     setDeleteConfirm("");
     setSaved(false);
+    setCopied(false);
     setActionError("");
     setLoadError("");
     setLoading(true);
@@ -168,7 +171,36 @@ export default function ProjectDetail() {
 
   useEffect(() => () => {
     if (savedTimer.current) clearTimeout(savedTimer.current);
+    if (copiedTimer.current) clearTimeout(copiedTimer.current);
   }, []);
+
+  async function copySnippet(text: string) {
+    const ok = await copyText(text, {
+      writeText: navigator.clipboard?.writeText?.bind(navigator.clipboard),
+      // Legacy path for insecure origins / denied permission:
+      // select from a temporary textarea and execCommand("copy").
+      fallbackCopy: (t) => {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          return document.execCommand("copy");
+        } finally {
+          ta.remove();
+        }
+      },
+    });
+    if (ok) {
+      setCopied(true);
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
+      copiedTimer.current = setTimeout(() => setCopied(false), 2000);
+    } else {
+      setActionError("Could not copy the snippet. Select it and copy manually.");
+    }
+  }
 
   async function setStatus(suggId: string, status: Status) {
     setActionError("");
@@ -584,6 +616,13 @@ export default function ProjectDetail() {
               </div>
             )}
             <div className="snippet">{snippet}</div>
+            <div style={{ height: 12 }} />
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => copySnippet(snippet)}>
+              {copied ? "Copied" : "Copy snippet"}
+            </button>
+            <span role="status" aria-live="polite" style={{ marginLeft: 10, fontSize: 13, color: "var(--ink-soft)" }}>
+              {copied ? "Snippet copied to clipboard." : ""}
+            </span>
           </div>
           <div className="card">
             <h3 style={{ marginTop: 0 }}>Appearance</h3>

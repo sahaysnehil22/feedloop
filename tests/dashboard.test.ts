@@ -72,3 +72,27 @@ test("nextRoadmapStatus stops at both roadmap ends", () => {
   assert.equal(nextRoadmapStatus("launched", 1), null);
   assert.equal(nextRoadmapStatus("open", 1), null);
 });
+
+import { copyText } from "../src/lib/dashboard.ts";
+
+test("copyText prefers async clipboard, falls back when it rejects or is absent", async () => {
+  // navigator.clipboard is undefined on insecure origins and
+  // rejects without permission; the snippet had no copy path at
+  // all, so owners hand-selected a multi-line block.
+  const seen: string[] = [];
+  assert.equal(await copyText("s", { writeText: async (t) => { seen.push(t); } }), true);
+  assert.deepEqual(seen, ["s"]);
+  assert.equal(
+    await copyText("s", {
+      writeText: async () => { throw new Error("denied"); },
+      fallbackCopy: (t) => t === "s",
+    }),
+    true
+  );
+  assert.equal(await copyText("s", { fallbackCopy: () => false }), false);
+  assert.equal(await copyText("s", {}), false);
+  assert.equal(
+    await copyText("s", { fallbackCopy: () => { throw new Error("no"); } }),
+    false
+  );
+});

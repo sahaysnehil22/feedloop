@@ -53,3 +53,32 @@ export function nextRoadmapStatus(status: Status, dir: -1 | 1): Status | null {
   if (i === -1) return null;
   return ROADMAP_STATUSES[i + dir] ?? null;
 }
+
+/**
+ * Copy text, async Clipboard API first, legacy fallback second.
+ * navigator.clipboard only exists in secure contexts and can
+ * reject on permission, so a copy button that only calls it
+ * silently does nothing on http dashboards / older browsers.
+ * Dependencies are injected so both paths are unit-testable.
+ */
+export async function copyText(
+  text: string,
+  env: {
+    writeText?: (t: string) => Promise<void>;
+    fallbackCopy?: (t: string) => boolean;
+  }
+): Promise<boolean> {
+  if (env.writeText) {
+    try {
+      await env.writeText(text);
+      return true;
+    } catch {
+      /* fall through to the legacy path */
+    }
+  }
+  try {
+    return env.fallbackCopy ? env.fallbackCopy(text) : false;
+  } catch {
+    return false;
+  }
+}
