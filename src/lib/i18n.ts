@@ -127,6 +127,7 @@ const en = {
   "widget.powered": "Powered by FeedLoop",
   "widget.thanks": "Thanks! Your idea is live.",
   "widget.error": "Something went wrong. Try again.",
+  "widget.retry": "Try again",
   "widget.roadmap.empty": "Nothing here yet.",
   // Statuses
   "status.open": "Open",
@@ -314,6 +315,7 @@ const es: Strings = {
   "widget.powered": "Con la tecnología de FeedLoop",
   "widget.thanks": "¡Gracias! Tu idea ya está publicada.",
   "widget.error": "Algo salió mal. Inténtalo de nuevo.",
+  "widget.retry": "Intentar de nuevo",
   "widget.roadmap.empty": "Nada por aquí todavía.",
   "status.open": "Abierta",
   "status.planned": "Planeado",

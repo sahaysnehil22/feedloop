@@ -57,6 +57,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
 
   const load = useCallback(async () => {
     setLoading(true);
+    setBroken(false);
     try {
       // Only config is essential: a suggestions/changelog failure
       // (e.g. a non-JSON 500, where .json() rejects) degrades that
@@ -231,6 +232,9 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
       <div className="widget-shell" data-theme={cfg.theme}>
         <div className="widget-body">
           <div className="toast err" role="alert">{s["widget.broken"]}</div>
+          <button className="btn btn-ghost btn-sm" disabled={loading} onClick={() => load()}>
+            {loading ? s["widget.loading"] : s["widget.retry"]}
+          </button>
         </div>
       </div>
     );
