@@ -340,3 +340,14 @@ test("loader closed frame is visibility:hidden, not just transparent", () => {
   pill.listeners["click"]();
   assert.equal(frame.style.visibility, "visible");
 });
+
+test("loader pill text picks the higher-contrast colour (WCAG)", () => {
+  // Gamma-encoded luminance put white text on #3b82f6 (3.7:1,
+  // fails AA for 12px bold); dark text there is 5.1:1.
+  const cache = JSON.stringify({
+    at: Date.now(),
+    cfg: { accent_color: "#3b82f6", theme: "light", language: "en" },
+  });
+  const { appended } = runLoader({ cache });
+  assert.match(appended[0].style.cssText, /background:#3b82f6;color:#111111;/);
+});

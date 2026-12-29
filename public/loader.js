@@ -154,15 +154,21 @@
     .catch(function () {});
 
   // White pill text is unreadable on a light accent (yellow/white
-  // brand colours); pick dark text by relative luminance.
+  // brand colours); pick whichever of dark/white has the higher
+  // WCAG contrast ratio. Gamma-encoded luminance put white on
+  // #3b82f6 at 3.7:1, below AA for 12px bold text.
   function pillTextColor(accent) {
     var hex = accent.replace("#", "");
     if (hex.length === 3) hex = hex.split("").map(function (c) { return c + c; }).join("");
-    var r = parseInt(hex.slice(0, 2), 16) / 255;
-    var g = parseInt(hex.slice(2, 4), 16) / 255;
-    var b = parseInt(hex.slice(4, 6), 16) / 255;
-    var lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    return lum > 0.6 ? "#111111" : "#fff";
+    function channel(i) {
+      var v = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    }
+    var lum = 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
+    // #111111 luminance is ~0.0055; white is 1.
+    var darkContrast = (lum + 0.05) / 0.0555;
+    var whiteContrast = 1.05 / (lum + 0.05);
+    return darkContrast >= whiteContrast ? "#111111" : "#fff";
   }
 
   var pill = document.createElement("button");
