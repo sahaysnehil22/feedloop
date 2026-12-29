@@ -95,6 +95,14 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
 
   useEffect(() => { load(); }, [load]);
 
+  // Toasts never cleared: a "thanks" (or an old error) stayed
+  // pinned above the board for the whole session.
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 5000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
   // The iframe document inherits the root layout's lang="en"; a
   // Spanish board was read aloud with English pronunciation rules.
   useEffect(() => {
