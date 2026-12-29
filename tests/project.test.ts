@@ -136,3 +136,19 @@ test("normalizeAccent drops the alpha channel instead of the colour", () => {
   assert.equal(normalizeAccent("#1234"), "#112233");
   assert.equal(normalizeAccent("#112233"), "#112233");
 });
+
+import { settingsDirty } from "../src/lib/project.ts";
+
+test("settingsDirty compares canonical form, not raw keystrokes", () => {
+  // Leaving Settings (tab switch, back link, reload) silently
+  // discarded edits. Padding/case-only differences that save
+  // would canonicalise away must not warn, real edits must.
+  const project = {
+    name: "My App", accent_color: "#00aaff", widget_position: "bottom-left" as const,
+    theme: "dark" as const, language: "es" as const, hide_badge: true,
+  };
+  assert.equal(settingsDirty({ ...project, name: "  My App  ", accent_color: "#00AAFF" }, project), false);
+  assert.equal(settingsDirty({ ...project, name: "Other" }, project), true);
+  assert.equal(settingsDirty({ ...project, hide_badge: false }, project), true);
+  assert.equal(settingsDirty({ ...project, name: "" }, project), true);
+});

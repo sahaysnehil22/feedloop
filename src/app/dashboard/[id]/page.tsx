@@ -18,7 +18,7 @@ import {
 } from "firebase/firestore";
 import { firebaseAuth, firebaseDb, appUrl } from "@/lib/firebase";
 import { formatDateLabel, formatDateTimeLabel } from "@/lib/time";
-import { installSnippet, normalizeProject, normalizeSettings } from "@/lib/project";
+import { installSnippet, normalizeProject, normalizeSettings, settingsDirty } from "@/lib/project";
 import { chunked, FIRESTORE_BATCH_LIMIT, FIRESTORE_IN_LIMIT } from "@/lib/batch";
 import { canLinkToChangelog, compareChangelog, compareSuggestions, mergeNotes, publicChangelogEntry, publicNote, publicSuggestion, resolveNewsLink } from "@/lib/public-rows";
 import { copyText, createLatestWins, isDeleteConfirmed, nextRoadmapStatus, nextTabIndex } from "@/lib/dashboard";
@@ -173,6 +173,30 @@ export default function ProjectDetail() {
     if (savedTimer.current) clearTimeout(savedTimer.current);
     if (copiedTimer.current) clearTimeout(copiedTimer.current);
   }, []);
+
+  const dirty = project ? settingsDirty(form, project) : false;
+  const dirtyRef = useRef(false);
+  dirtyRef.current = dirty;
+
+  // Reload / tab close with unsaved settings edits discarded
+  // them silently; the browser prompt is the only guard there.
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (dirtyRef.current) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, []);
+
+  function switchTab(next: Tab) {
+    // Leaving Settings with unsaved edits: warn instead of
+    // silently keeping a form the owner thinks was saved.
+    if (tab === "settings" && next !== "settings" && dirty &&
+        !confirm("You have unsaved settings changes. Leave without saving?")) {
+      return;
+    }
+    setTab(next);
+  }
 
   async function copySnippet(text: string) {
     const ok = await copyText(text, {
@@ -487,11 +511,11 @@ export default function ProjectDetail() {
 
       <div className="dash-tabs" role="tablist" aria-label="Project sections">
         {(["suggestions", "roadmap", "changelog", "settings"] as Tab[]).map((tb, i, all) => (
-          <button key={tb} id={`tab-${tb}`} role="tab" aria-selected={tab === tb} aria-controls={`panel-${tb}`} tabIndex={tab === tb ? 0 : -1} className={`tab ${tab === tb ? "active" : ""}`} onClick={() => setTab(tb)} onKeyDown={(e) => {
+          <button key={tb} id={`tab-${tb}`} role="tab" aria-selected={tab === tb} aria-controls={`panel-${tb}`} tabIndex={tab === tb ? 0 : -1} className={`tab ${tab === tb ? "active" : ""}`} onClick={() => switchTab(tb)} onKeyDown={(e) => {
             const next = nextTabIndex(i, all.length, e.key);
             if (next === null) return;
             e.preventDefault();
-            setTab(all[next]);
+            switchTab(all[next]);
             document.getElementById(`tab-${all[next]}`)?.focus();
           }}>
             {tb === "suggestions" && `Suggestions (${suggestions.filter((x) => x.status !== "discarded").length})`}
@@ -669,6 +693,7 @@ export default function ProjectDetail() {
               </label>
               <div style={{ height: 18 }} />
               <button className="btn btn-accent btn-sm" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button>
+              {dirty && <span role="status" style={{ marginLeft: 10, fontSize: 13, color: "var(--ink-soft)" }}>Unsaved changes</span>}
             </form>
           </div>
           <div className="danger-zone">

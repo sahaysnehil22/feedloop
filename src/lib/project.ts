@@ -120,3 +120,26 @@ export function installSnippet(appUrl: string, publicKey: string): string {
     v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
   return `<script async src="${esc(appUrl)}/loader.js"\n        data-feedloop-key="${esc(publicKey)}"></script>`;
 }
+
+/**
+ * True when the settings form holds edits save would change.
+ * Compares the canonical payload (what save writes) with the
+ * stored project, so padding/case the save canonicalises away
+ * does not warn, while a blanked name (unsaveable) still counts
+ * as an unsaved edit worth warning about.
+ */
+export function settingsDirty(
+  form: Parameters<typeof normalizeSettings>[0],
+  project: SettingsUpdate
+): boolean {
+  const next = normalizeSettings(form);
+  if (!next) return true;
+  return (
+    next.name !== project.name ||
+    next.accent_color.toLowerCase() !== project.accent_color.toLowerCase() ||
+    next.widget_position !== project.widget_position ||
+    next.theme !== project.theme ||
+    next.language !== project.language ||
+    next.hide_badge !== project.hide_badge
+  );
+}
