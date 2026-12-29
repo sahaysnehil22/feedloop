@@ -94,7 +94,9 @@ export default function DashboardHome() {
         // the future and pinned them atop the list.
         created_at: serverTimestamp(),
       });
-      setName("");
+      // Only clear the submitted name: text typed for the next
+      // project while this create was in flight was wiped.
+      setName((v) => (v === name ? "" : v));
       router.push(`/dashboard/${ref.id}`);
     } catch {
       // Without this, a failed create left the button stuck on "…"
@@ -152,9 +154,9 @@ export default function DashboardHome() {
         </form>
       </div>
 
-      {projects.length === 0 ? (
+      {projects.length === 0 && !error ? (
         <div className="empty">No projects yet. Create one to get your install snippet.</div>
-      ) : (
+      ) : projects.length > 0 ? (
         <div className="proj-grid">
           {projects.map((p) => (
             <div className="proj-card" key={p.id}>
@@ -168,7 +170,7 @@ export default function DashboardHome() {
             </div>
           ))}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
