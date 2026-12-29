@@ -1,4 +1,5 @@
 import Script from "next/script";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getStrings, normalizeLang, type Strings } from "@/lib/i18n";
 import { appUrl } from "@/lib/firebase";
@@ -7,6 +8,42 @@ import LangSync from "./lang-sync";
 
 const FEAT_ICONS = ["◈", "⧉", "✎", "☰", "↗", "◉"];
 const POWER_TAGS = ["landing.power.addon", "landing.power.included", "landing.power.included"] as const;
+
+// Per-language title/description + hreflang alternates: /es
+// served the English root metadata and neither page told
+// search engines the other existed.
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string }>;
+}): Promise<Metadata> {
+  const { lang: raw } = await params;
+  const primary = raw.trim().toLowerCase().split(/[-_]/)[0];
+  if (primary !== "en" && primary !== "es") return {};
+  const lang: Lang = normalizeLang(raw);
+  const s = getStrings(lang);
+  let metadataBase: URL | undefined;
+  try {
+    metadataBase = new URL(appUrl());
+  } catch {
+    metadataBase = undefined;
+  }
+  return {
+    metadataBase,
+    title: `FeedLoop — ${s["landing.hero.title"]}`,
+    description: s["landing.hero.sub"],
+    alternates: {
+      canonical: `/${lang}`,
+      languages: { en: "/en", es: "/es", "x-default": "/en" },
+    },
+    openGraph: {
+      title: `FeedLoop — ${s["landing.hero.title"]}`,
+      description: s["landing.hero.sub"],
+      locale: lang === "es" ? "es_ES" : "en_US",
+      alternateLocale: lang === "es" ? "en_US" : "es_ES",
+    },
+  };
+}
 
 export default async function Landing({
   params,
@@ -27,7 +64,6 @@ export default async function Landing({
   const origin = appUrl();
   const demoKey = process.env.NEXT_PUBLIC_DEMO_KEY || "";
 
-  const snippet = `<script async src="${origin}/loader.js"\n        data-feedloop-key="pk_..."></script>`;
   const faq = [1, 2, 3, 4, 5, 6] as const;
 
   return (
@@ -45,8 +81,8 @@ export default async function Landing({
           </div>
           <div className="nav-right">
             <div className="lang-switch">
-              <a href="/en" className={lang === "en" ? "active" : ""}>EN</a>
-              <a href="/es" className={lang === "es" ? "active" : ""}>ES</a>
+              <a href="/en" hrefLang="en" aria-current={lang === "en" ? "page" : undefined} className={lang === "en" ? "active" : ""}>EN</a>
+              <a href="/es" hrefLang="es" aria-current={lang === "es" ? "page" : undefined} className={lang === "es" ? "active" : ""}>ES</a>
             </div>
             <a className="btn btn-sm" href="/dashboard">
               {s["landing.nav.dashboard"]}
@@ -86,7 +122,7 @@ export default async function Landing({
             {"\n        "}<span className="cm">data-feedloop-key</span>=<span className="st">"pk_..."</span>
             <span className="kw">&gt;&lt;/script&gt;</span>
           </div>
-          <p className="hero-note" style={{ textAlign: "center", marginTop: 18 }}>{snippet ? "" : ""}{s["landing.hero.note"]}</p>
+          <p className="hero-note" style={{ textAlign: "center", marginTop: 18 }}>{s["landing.hero.note"]}</p>
         </div>
       </section>
 
@@ -258,7 +294,7 @@ export default async function Landing({
             <a href="/dashboard">{s["landing.nav.dashboard"]}</a>
           </div>
           <span className="mono" style={{ fontSize: 12 }}>
-            {s["landing.footer.tag"]} © 2026
+            {s["landing.footer.tag"]} © {new Date().getFullYear()}
           </span>
         </div>
       </footer>
