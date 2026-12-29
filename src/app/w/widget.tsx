@@ -5,6 +5,7 @@ import { getStrings, statusLabel, t } from "@/lib/i18n";
 import { ROADMAP_STATUSES, type ChangelogEntry, type Suggestion } from "@/lib/types";
 import { isValidVoterId, makeVoterId } from "@/lib/voter";
 import { graphemeLength } from "@/lib/public-api-helpers";
+import { nextTabIndex } from "@/lib/dashboard";
 import { applyVoteDelta, confirmedVoteCount, countUnread, formatEntryDate, matchesSearch, mergeWidgetCfg, normalizeWidgetCfg, parseEntries, parseSeenAt, parseSimilar, parseSuggestions, parseVoted, sectionJson, submitSucceeded } from "@/lib/widget-state";
 
 type Cfg = import("@/lib/widget-state").WidgetCfg;
@@ -240,17 +241,28 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
       <div className="widget-head">
         <span className="ttl">{cfg.name}</span>
       </div>
-      <div className="tabs">
-        <button className={`tab ${tab === "board" ? "active" : ""}`} onClick={() => setTab("board")}>
-          {s["widget.tabs.board"]}
-        </button>
-        <button className={`tab ${tab === "roadmap" ? "active" : ""}`} onClick={() => setTab("roadmap")}>
-          {s["widget.tabs.roadmap"]}
-        </button>
-        <button className={`tab ${tab === "news" ? "active" : ""}`} onClick={openNews}>
-          {s["widget.tabs.news"]}
-          {unread > 0 && <span className="pill">{unread} {s["widget.unread"]}</span>}
-        </button>
+      <div className="tabs" role="tablist" aria-label={cfg.name}>
+        {(["board", "roadmap", "news"] as const).map((tb, i, all) => (
+          <button
+            key={tb}
+            id={`wtab-${tb}`}
+            role="tab"
+            aria-selected={tab === tb}
+            tabIndex={tab === tb ? 0 : -1}
+            className={`tab ${tab === tb ? "active" : ""}`}
+            onClick={() => (tb === "news" ? openNews() : setTab(tb))}
+            onKeyDown={(e) => {
+              const next = nextTabIndex(i, all.length, e.key);
+              if (next === null) return;
+              e.preventDefault();
+              if (all[next] === "news") openNews(); else setTab(all[next]);
+              document.getElementById(`wtab-${all[next]}`)?.focus();
+            }}
+          >
+            {s[`widget.tabs.${tb}`]}
+            {tb === "news" && unread > 0 && <span className="pill">{unread} {s["widget.unread"]}</span>}
+          </button>
+        ))}
       </div>
 
       <div className="widget-body">
