@@ -469,3 +469,11 @@ test("parseSimilar excludes the typed title across punctuation variants", () => 
   ]}, "dark-mode");
   assert.deepEqual(rows.map((r) => r.id), ["2"]);
 });
+
+test("confirmedVoteCount rejects an explicit ok:false payload", () => {
+  // submitSucceeded already treats ok:false as failure, but the
+  // vote path only checked `error`: a 200 { ok: false, votes }
+  // body confirmed the optimistic vote instead of reverting it.
+  assert.equal(confirmedVoteCount({ ok: false, votes: 5 }), null);
+  assert.equal(confirmedVoteCount({ ok: true, votes: 5 }), 5);
+});

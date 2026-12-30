@@ -100,7 +100,9 @@ export function applyVoteDelta(votes: number, delta: number): number {
 export function confirmedVoteCount(payload: unknown): number | null {
   if (typeof payload !== "object" || payload === null) return null;
   const p = payload as Record<string, unknown>;
-  if (p.error) return null;
+  // An explicit ok:false is a failure even without an error field
+  // (same rule submitSucceeded applies to the submit path).
+  if (p.error || p.ok === false) return null;
   return typeof p.votes === "number" && Number.isFinite(p.votes)
     ? Math.min(MAX_VOTES, Math.max(0, Math.floor(p.votes)))
     : null;
