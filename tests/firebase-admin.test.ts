@@ -47,3 +47,19 @@ test("normalizeServiceAccount survives common env paste shapes", () => {
   assert.equal(normalizeServiceAccount(JSON.stringify({ ...good, project_id: "  " })), null);
   assert.equal(normalizeServiceAccount(JSON.stringify({ ...good, private_key: "" })), null);
 });
+
+test("normalizeServiceAccount repairs escaped CRLF in private_key", () => {
+  // The escaped-newline repair only handled \n: a key whose line
+  // endings were CRLF before escaping (Windows-generated JSON,
+  // some env UIs) kept a literal backslash-r before every newline
+  // and cert() rejected it, so the API answered db_error.
+  const raw = JSON.stringify({
+    project_id: "demo",
+    client_email: "a@b.iam.gserviceaccount.com",
+    private_key: "-----BEGIN PRIVATE KEY-----\\r\\nABC\\r\\n-----END PRIVATE KEY-----",
+  });
+  assert.equal(
+    normalizeServiceAccount(raw)?.private_key,
+    "-----BEGIN PRIVATE KEY-----\nABC\n-----END PRIVATE KEY-----"
+  );
+});

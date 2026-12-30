@@ -63,7 +63,9 @@ export function normalizeServiceAccount(raw: string): NormalizedServiceAccount |
     ...creds,
     project_id: projectId,
     client_email: clientEmail,
-    private_key: privateKey.replace(/\\n/g, "\n"),
+    // Escaped CRLF too: a Windows-generated key escaped as \r\n
+    // kept a literal backslash-r before every repaired newline.
+    private_key: privateKey.replace(/\\r\\n|\\n|\\r/g, "\n"),
   };
 }
 
