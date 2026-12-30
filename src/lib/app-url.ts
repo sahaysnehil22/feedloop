@@ -54,6 +54,17 @@ function isLocalHost(schemeless: string): boolean {
     return true;
   }
   if (schemeless.toLowerCase().startsWith("[::1]")) return true;
+  // Expanded loopback (0:0:...:1) canonicalises to [::1] in the
+  // parsed hostname; the raw-text check above missed it. The
+  // IPv4-mapped form (::ffff:127.0.0.1, canonical ::ffff:7f00:1)
+  // is the same local address in IPv6 clothing.
+  if (host === "[::1]") return true;
+  const mapped = /^\[::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})\]$/.exec(host);
+  if (mapped) {
+    const hi = parseInt(mapped[1], 16);
+    const lo = parseInt(mapped[2], 16);
+    return isLocalIpv4(hi >> 8, hi & 255, lo >> 8, lo & 255);
+  }
   // Private IPv6 literals: unique-local fc00::/7 and link-local
   // fe80::/10 are LAN addresses like 192.168/16, not public https.
   const v6 = /^\[([0-9a-f:]+)\]/.exec(schemeless.toLowerCase());
@@ -63,7 +74,10 @@ function isLocalHost(schemeless: string): boolean {
   }
   const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
   if (!m) return false;
-  const [a, b] = [Number(m[1]), Number(m[2])];
+  return isLocalIpv4(Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4]));
+}
+
+function isLocalIpv4(a: number, b: number, c: number, d: number): boolean {
   return (
     a === 127 ||
     a === 10 ||
@@ -72,6 +86,6 @@ function isLocalHost(schemeless: string): boolean {
     // Link-local and CGNAT (Tailscale) dev hosts serve plain http.
     (a === 169 && b === 254) ||
     (a === 100 && b >= 64 && b <= 127) ||
-    host === "0.0.0.0"
+    (a === 0 && b === 0 && c === 0 && d === 0)
   );
 }

@@ -95,3 +95,14 @@ test("normalizeAppUrl treats link-local, CGNAT and private IPv6 hosts as local",
   assert.equal(normalizeAppUrl("100.128.1.2:3000"), "https://100.128.1.2:3000");
   assert.equal(normalizeAppUrl("[2001:db8::1]:3000"), "https://[2001:db8::1]:3000");
 });
+
+test("normalizeAppUrl treats expanded and mapped IPv6 loopback as local", () => {
+  // Only the literal "[::1]" spelling was local: the expanded form
+  // and the IPv4-mapped form of 127.0.0.1 were repaired to https,
+  // pointing the dev snippet at a dead scheme. The URL parser
+  // canonicalises both, so check its hostname, not the raw text.
+  assert.equal(normalizeAppUrl("[0:0:0:0:0:0:0:1]:3000"), "http://[::1]:3000");
+  assert.equal(normalizeAppUrl("[::ffff:127.0.0.1]:3000"), "http://[::ffff:7f00:1]:3000");
+  // A mapped public address stays public https.
+  assert.equal(normalizeAppUrl("[::ffff:8.8.8.8]:3000"), "https://[::ffff:808:808]:3000");
+});
