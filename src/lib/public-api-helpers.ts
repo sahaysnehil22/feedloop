@@ -306,7 +306,22 @@ export function titleMatchesSimilar(title: string, words: string[]): boolean {
   const tokens = foldForSearch(title)
     .split(/[^\p{L}\p{M}\p{N}]+/u)
     .filter(Boolean);
-  return words.some((w) => tokens.some((tok) => tok.startsWith(w)));
+  return words.some(
+    (w) =>
+      tokens.some((tok) => tok.startsWith(w)) ||
+      // Compound query word against spaced title words: "darkmode"
+      // is a prefix of neither "dark" nor "mode", so the dedup
+      // prompt never fired. Exact join of whole consecutive tokens
+      // only, so "model" does not match "mode later" mid-boundary.
+      tokens.some((_, i) => {
+        let joined = "";
+        for (let j = i; j < tokens.length && joined.length < w.length; j++) {
+          joined += tokens[j];
+          if (j > i && joined === w) return true;
+        }
+        return false;
+      })
+  );
 }
 
 /**

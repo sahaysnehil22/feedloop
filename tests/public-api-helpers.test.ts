@@ -631,3 +631,16 @@ test("normalizePublicKey trims and lowercases a copied project key", () => {
   assert.equal(normalizePublicKey(42), null);
   assert.equal(normalizePublicKey(null), null);
 });
+
+test("titleMatchesSimilar matches a compound query word against spaced title words", () => {
+  // Typing "darkmode" produced the single keyword "darkmode",
+  // which is a prefix of neither "dark" nor "mode", so the dedup
+  // prompt never fired for the existing "Dark mode" idea. The
+  // reverse (spaced query, compound title) already matched.
+  assert.equal(titleMatchesSimilar("Dark mode", similarWords("darkmode")), true);
+  assert.equal(titleMatchesSimilar("Dark mode please", similarWords("darkmode")), true);
+  // Exact whole-token join only: "model" must not match "mode later"
+  // by spanning the token boundary mid-word.
+  assert.equal(titleMatchesSimilar("Mode later", similarWords("model")), false);
+  assert.equal(titleMatchesSimilar("Capital gains", similarWords("api")), false);
+});
