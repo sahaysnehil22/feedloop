@@ -204,3 +204,16 @@ test("normalizeStatus accepts separator variants of in_progress", () => {
   assert.equal(normalizeStatus(" planned "), "planned");
   assert.equal(normalizeStatus("bogus"), "open");
 });
+
+test("normalizeStatus accepts camelCase and dotted in_progress spellings", () => {
+  // Separator/case variants were canonicalised, but the natural JS
+  // spelling a hand-edit in the Firebase console produces --
+  // "inProgress" -- lowercased to "inprogress" and fell back to
+  // "open", emptying the roadmap column. Dotted and doubled
+  // separators missed the same way.
+  assert.equal(normalizeStatus("inProgress"), "in_progress");
+  assert.equal(normalizeStatus("InProgress"), "in_progress");
+  assert.equal(normalizeStatus("in.progress"), "in_progress");
+  assert.equal(normalizeStatus("in__progress"), "in_progress");
+  assert.equal(normalizeStatus("bogus"), "open");
+});

@@ -82,6 +82,13 @@ export function firstSearchParam(
  */
 export function canonicalStatus(v: unknown): Status | null {
   if (typeof v !== "string") return null;
-  const s = v.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  // Split camelCase before lowercasing ("inProgress" is the natural
+  // JS spelling a console hand-edit produces), and treat dots and
+  // doubled separators like the space/hyphen forms.
+  const s = v
+    .trim()
+    .replace(/([a-z])([A-Z])/g, "$1_$2")
+    .toLowerCase()
+    .replace(/[\s._-]+/g, "_");
   return STATUSES.includes(s as Status) ? (s as Status) : null;
 }
