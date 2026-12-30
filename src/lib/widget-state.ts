@@ -172,8 +172,13 @@ export function parseSimilar(payload: unknown, typedTitle: string): SimilarRow[]
   if (!Array.isArray(rows)) return [];
   // Folded comparison: typing "configuracion" must exclude the
   // existing "Configuración" row, not prompt to vote on the exact
-  // idea already typed with different accents/case.
-  const typed = foldForSearch(typedTitle.trim()).replace(/\s+/g, " ");
+  // idea already typed with different accents/case. Punctuation
+  // folds to a space too, so "dark-mode" excludes "Dark mode" and
+  // "Dark mode!" dedupes against "dark mode" (matchesSearch
+  // already splits queries on punctuation the same way).
+  const foldTitle = (s: string) =>
+    foldForSearch(s).replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+  const typed = foldTitle(typedTitle);
   const out: SimilarRow[] = [];
   const seen = new Set<string>();
   const seenTitles = new Set<string>();
@@ -187,7 +192,7 @@ export function parseSimilar(payload: unknown, typedTitle: string): SimilarRow[]
     const id = r.id.trim();
     const title = cleanRowTitle(r.title, 140);
     if (!id || !title || seen.has(id)) continue;
-    const foldedTitle = foldForSearch(title).replace(/\s+/g, " ");
+    const foldedTitle = foldTitle(title);
     if (foldedTitle === typed || seenTitles.has(foldedTitle)) continue;
     seen.add(id);
     seenTitles.add(foldedTitle);

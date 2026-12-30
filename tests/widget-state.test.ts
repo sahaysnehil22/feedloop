@@ -456,3 +456,16 @@ test("widget config accepts alpha-hex accents by dropping alpha", () => {
     "#123"
   );
 });
+
+test("parseSimilar excludes the typed title across punctuation variants", () => {
+  // Accent/case variants were excluded, but punctuation was not:
+  // typing "dark-mode" prompted voting on the existing "Dark mode"
+  // idea instead of recognising it as the exact idea already typed,
+  // and "Dark mode!" / "dark mode" rendered as two dedup rows.
+  const rows = parseSimilar({ similar: [
+    { id: "1", title: "Dark mode", votes: 3 },
+    { id: "2", title: "CSV export!", votes: 2 },
+    { id: "3", title: "csv export", votes: 1 },
+  ]}, "dark-mode");
+  assert.deepEqual(rows.map((r) => r.id), ["2"]);
+});
