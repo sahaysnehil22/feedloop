@@ -408,7 +408,12 @@ function parseHideBadge(v: unknown): boolean | null {
  */
 export function submitSucceeded(ok: boolean, payload: unknown): boolean {
   if (!ok) return false;
-  if (typeof payload !== "object" || payload === null) return false;
+  // Arrays included: an array body has no error/ok fields, so it
+  // read as success and cleared the form (sectionJson rejects
+  // array bodies for the same reason).
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
+    return false;
+  }
   const p = payload as Record<string, unknown>;
   // An explicit ok:false is a failure even without an error field.
   return !p.error && p.ok !== false;

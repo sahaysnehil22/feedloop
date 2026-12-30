@@ -477,3 +477,12 @@ test("confirmedVoteCount rejects an explicit ok:false payload", () => {
   assert.equal(confirmedVoteCount({ ok: false, votes: 5 }), null);
   assert.equal(confirmedVoteCount({ ok: true, votes: 5 }), 5);
 });
+
+test("submitSucceeded rejects an array payload", () => {
+  // An array is typeof "object" with no error/ok fields, so a 2xx
+  // array body (proxy or misrouted endpoint) cleared the form and
+  // showed "thanks" for a suggestion that was never stored.
+  // sectionJson and the server isRecord already reject arrays.
+  assert.equal(submitSucceeded(true, []), false);
+  assert.equal(submitSucceeded(true, [{ ok: true }]), false);
+});
