@@ -486,3 +486,13 @@ test("submitSucceeded rejects an array payload", () => {
   assert.equal(submitSucceeded(true, []), false);
   assert.equal(submitSucceeded(true, [{ ok: true }]), false);
 });
+
+test("normalizeWidgetCfg falls back when the name is only invisible characters", () => {
+  // cleanTitle on the server strips blank fillers and tag
+  // characters, but the widget name cleaner had its own weaker
+  // strip list: a name of Hangul fillers or tag characters stayed
+  // truthy and rendered a blank header instead of "Feedback".
+  assert.equal(normalizeWidgetCfg({ name: "\u3164\u3164" }).name, "Feedback");
+  assert.equal(normalizeWidgetCfg({ name: "\u{e0061}\u{e0062}" }).name, "Feedback");
+  assert.equal(normalizeWidgetCfg({ name: "Acme \u200b Inc" }).name, "Acme Inc");
+});

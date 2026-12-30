@@ -384,9 +384,14 @@ export function mergeWidgetCfg(
 
 /** One-line header name: controls/bidi stripped, whitespace collapsed. */
 function cleanWidgetName(name: string): string {
-  return name
+  // Reuse stripInvisible (the row-text cleaner) instead of a second,
+  // weaker strip list, and turn blank fillers into a space like
+  // cleanTitle does server-side: a name of only fillers/tag
+  // characters stayed truthy and rendered a blank header instead of
+  // the "Feedback" fallback. Collapse after stripping so an
+  // invisible between two spaces does not leave a double space.
+  return stripInvisible(name.replace(/[\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0]/g, " "))
     .replace(/\s+/g, " ")
-    .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g, "")
     .trim();
 }
 
