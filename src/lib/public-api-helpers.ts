@@ -611,3 +611,16 @@ export function normalizeEmail(v: unknown): string {
     return email;
   }
 }
+
+/**
+ * Canonical project public key, or null when malformed. Keys are
+ * generated as pk_ + lowercase hex, but a key copied with
+ * surrounding space (snippet attribute, iframe URL) or uppercased
+ * in transit failed the strict shape check and every public route
+ * answered unknown_project for a real project.
+ */
+export function normalizePublicKey(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const key = v.trim().toLowerCase();
+  return /^pk_[0-9a-f]{16,64}$/.test(key) ? key : null;
+}

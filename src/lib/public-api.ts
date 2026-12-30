@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { normalizeProject } from "@/lib/project";
 import type { Project } from "@/lib/types";
-import { checkRateLimit, clientIp, PUBLIC_API_CORS_HEADERS, type RateBuckets } from "@/lib/public-api-helpers";
+import { checkRateLimit, clientIp, normalizePublicKey, PUBLIC_API_CORS_HEADERS, type RateBuckets } from "@/lib/public-api-helpers";
 
 export { cleanStr, cleanTitle, contentLengthExceeds, graphemeLength, isJsonContentType, isRecord, isValidEmail, isValidDocId, isValidVoterId, looksSpam, normalizeEmail, parseVoteAction, readJsonBody, similarWords, titleMatchesSimilar, voteDocId } from "@/lib/public-api-helpers";
 
@@ -57,7 +57,6 @@ export function rateLimit(
 }
 
 /* ---------- project lookup by public key ---------- */
-const KEY_RE = /^pk_[0-9a-f]{16,64}$/;
 
 /**
  * Project for a public key, or null when the key is malformed or
@@ -67,12 +66,13 @@ const KEY_RE = /^pk_[0-9a-f]{16,64}$/;
  * Callers catch and answer 500 db_error.
  */
 export async function getProject(key: unknown): Promise<Project | null> {
-  if (typeof key !== "string" || !KEY_RE.test(key)) return null;
+  const publicKey = normalizePublicKey(key);
+  if (!publicKey) return null;
   const db = adminDb();
   if (!db) throw new Error("db_unavailable");
   const snap = await db
     .collection("projects")
-    .where("public_key", "==", key)
+    .where("public_key", "==", publicKey)
     .limit(1)
     .get();
   if (snap.empty) return null;

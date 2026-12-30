@@ -615,3 +615,19 @@ test("similarWords drops generic question words, not just request verbs", () => 
   assert.deepEqual(similarWords("how does export work"), ["export", "work"]);
   assert.deepEqual(similarWords("como puedo exportar datos"), ["exportar", "datos"]);
 });
+
+import { normalizePublicKey } from "../src/lib/public-api-helpers.ts";
+
+test("normalizePublicKey trims and lowercases a copied project key", () => {
+  // Keys are generated lowercase hex (pk_ + 24 chars), but a key
+  // copied with surrounding space or uppercased by a CSS
+  // text-transform on the customer's page failed the strict regex
+  // and every public route answered unknown_project.
+  assert.equal(normalizePublicKey("pk_0123456789abcdef01234567"), "pk_0123456789abcdef01234567");
+  assert.equal(normalizePublicKey("  pk_0123456789abcdef01234567  "), "pk_0123456789abcdef01234567");
+  assert.equal(normalizePublicKey("PK_0123456789ABCDEF01234567"), "pk_0123456789abcdef01234567");
+  assert.equal(normalizePublicKey("pk_short"), null);
+  assert.equal(normalizePublicKey("pk_0123456789abcdef0123456g"), null);
+  assert.equal(normalizePublicKey(42), null);
+  assert.equal(normalizePublicKey(null), null);
+});
