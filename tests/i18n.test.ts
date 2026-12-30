@@ -78,3 +78,11 @@ test("t falls back for prototype keys instead of returning a function", () => {
   assert.equal(t("es", "toString" as never), "toString");
   assert.equal(t("es", "widget.vote"), "Votar");
 });
+
+test("normalizeLang accepts ASCII and ISO 639-2 Spanish names", () => {
+  // "spanish"/"español"/"castellano" were accepted, but the ASCII
+  // spelling an embedder without a Spanish keyboard writes --
+  // "espanol" -- and the ISO 639-2 code "esp" fell back to English.
+  assert.equal(normalizeLang("espanol"), "es");
+  assert.equal(normalizeLang("esp"), "es");
+});

@@ -57,7 +57,10 @@ export function normalizeLang(v: unknown): Lang {
     typeof v === "string" ? v.trim().toLowerCase().split(/[-_]/)[0] : "";
   // Language names too: embedders write data-feedloop-lang="spanish"
   // and hand-edited settings hold "español"; both fell back to English.
-  if (primary === "es" || primary === "spanish" || primary === "español" || primary === "castellano") {
+  if (
+    primary === "es" || primary === "esp" || primary === "spanish" ||
+    primary === "español" || primary === "espanol" || primary === "castellano"
+  ) {
     return "es";
   }
   return "en";

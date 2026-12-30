@@ -365,10 +365,15 @@ export function mergeWidgetCfg(
   if (accentColor) cfg.accent_color = accentColor;
   if (typeof overrides.language === "string") {
     const primary = overrides.language.trim().toLowerCase().split(/[-_]/)[0];
-    if (primary === "en" || primary === "english") cfg.language = "en";
     if (
-      primary === "es" || primary === "spanish" ||
-      primary === "español" || primary === "castellano"
+      primary === "en" || primary === "eng" || primary === "english" ||
+      primary === "ingles" || primary === "inglés"
+    ) {
+      cfg.language = "en";
+    }
+    if (
+      primary === "es" || primary === "esp" || primary === "spanish" ||
+      primary === "español" || primary === "espanol" || primary === "castellano"
     ) {
       cfg.language = "es";
     }

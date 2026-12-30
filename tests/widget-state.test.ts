@@ -496,3 +496,13 @@ test("normalizeWidgetCfg falls back when the name is only invisible characters",
   assert.equal(normalizeWidgetCfg({ name: "\u{e0061}\u{e0062}" }).name, "Feedback");
   assert.equal(normalizeWidgetCfg({ name: "Acme \u200b Inc" }).name, "Acme Inc");
 });
+
+test("mergeWidgetCfg honours espanol/ingles language overrides", () => {
+  // The override merge has its own language-name list: "ingles"
+  // (how a Spanish embedder forces English) and "espanol" were not
+  // on it, so the override silently lost to the fetched config.
+  const fetchedEs = { language: "es", name: "Acme" };
+  const fetchedEn = { language: "en", name: "Acme" };
+  assert.equal(mergeWidgetCfg(fetchedEs, { language: "ingles" }).language, "en");
+  assert.equal(mergeWidgetCfg(fetchedEn, { language: "espanol" }).language, "es");
+});
