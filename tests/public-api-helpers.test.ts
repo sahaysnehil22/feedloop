@@ -644,3 +644,16 @@ test("titleMatchesSimilar matches a compound query word against spaced title wor
   assert.equal(titleMatchesSimilar("Mode later", similarWords("model")), false);
   assert.equal(titleMatchesSimilar("Capital gains", similarWords("api")), false);
 });
+
+test("similar matching handles inflected query words against base titles", () => {
+  // Prefix matching is one-directional: "export" matches a title
+  // "Exporting…", but typing the inflected form "exporting" never
+  // matched the existing "Export to CSV", so the dedup prompt
+  // stayed silent for the most natural phrasing.
+  assert.equal(titleMatchesSimilar("Export to CSV", similarWords("exporting data")), true);
+  assert.equal(titleMatchesSimilar("Export to CSV", similarWords("exports")), true);
+  assert.equal(titleMatchesSimilar("Dark mode", similarWords("themes")), false);
+  // Not a stemmer free-for-all: "model" must still not match "mode"
+  // (the compound-join rule already guards that boundary).
+  assert.equal(titleMatchesSimilar("Mode later", similarWords("model")), false);
+});

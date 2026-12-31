@@ -306,9 +306,21 @@ export function titleMatchesSimilar(title: string, words: string[]): boolean {
   const tokens = foldForSearch(title)
     .split(/[^\p{L}\p{M}\p{N}]+/u)
     .filter(Boolean);
+  // Inflected query word against the base title token: prefix
+  // matching alone meant "export" found "Exporting…" but typing
+  // "exporting" never found "Export to CSV". Only a real suffix
+  // (optionally after a doubled final consonant, "planning" /
+  // "plan") counts, so "model" still does not match "mode".
+  const inflected = (w: string, tok: string): boolean => {
+    if (tok.length < 3 || !w.startsWith(tok)) return false;
+    const rest = w.slice(tok.length);
+    if (["s", "es", "ed", "ing", "er", "ers"].includes(rest)) return true;
+    const last = tok[tok.length - 1];
+    return rest === `${last}ing` || rest === `${last}ed` || rest === `${last}er`;
+  };
   return words.some(
     (w) =>
-      tokens.some((tok) => tok.startsWith(w)) ||
+      tokens.some((tok) => tok.startsWith(w) || inflected(w, tok)) ||
       // Compound query word against spaced title words: "darkmode"
       // is a prefix of neither "dark" nor "mode", so the dedup
       // prompt never fired. Exact join of whole consecutive tokens
