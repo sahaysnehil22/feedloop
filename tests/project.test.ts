@@ -166,3 +166,13 @@ test("normalizeProject accepts the snake_case widget_position spelling", () => {
     "bottom-left"
   );
 });
+
+test("normalizeProject accepts numeric/string 1 hide_badge", () => {
+  // The widget override already accepts hide_badge=1 (the loader's
+  // own spelling), but a stored 1 / "1" read back as false and the
+  // badge the owner paid to hide stayed on.
+  assert.equal(normalizeProject("p", { name: "A", hide_badge: 1 }).hide_badge, true);
+  assert.equal(normalizeProject("p", { name: "A", hide_badge: "1" }).hide_badge, true);
+  assert.equal(normalizeProject("p", { name: "A", hide_badge: 0 }).hide_badge, false);
+  assert.equal(normalizeProject("p", { name: "A", hide_badge: "0" }).hide_badge, false);
+});

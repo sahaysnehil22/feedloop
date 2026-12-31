@@ -101,9 +101,9 @@
     if (theme === "dark" || theme === "light") cfg.theme = theme;
     var lang = normalizeLang(raw.language);
     if (lang) cfg.language = lang;
-    cfg.hide_badge = raw.hide_badge === true ||
+    cfg.hide_badge = raw.hide_badge === true || raw.hide_badge === 1 ||
       (typeof raw.hide_badge === "string" &&
-        raw.hide_badge.trim().toLowerCase() === "true");
+        ["true", "1"].indexOf(raw.hide_badge.trim().toLowerCase()) !== -1);
     return cfg;
   }
 

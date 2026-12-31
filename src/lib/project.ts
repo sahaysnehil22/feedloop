@@ -63,8 +63,9 @@ export function normalizeProject(
     // hid the badge for both, strict equality for neither.
     hide_badge:
       data.hide_badge === true ||
+      data.hide_badge === 1 ||
       (typeof data.hide_badge === "string" &&
-        data.hide_badge.trim().toLowerCase() === "true"),
+        ["true", "1"].includes(data.hide_badge.trim().toLowerCase())),
     created_at: toISO(data.created_at),
   };
 }

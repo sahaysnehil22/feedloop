@@ -532,3 +532,9 @@ test("widget config accepts bottom_left position spelling", () => {
     "bottom-left"
   );
 });
+
+test("widget config accepts numeric hide_badge", () => {
+  assert.equal(normalizeWidgetCfg({ hide_badge: 1 }).hide_badge, true);
+  assert.equal(normalizeWidgetCfg({ hide_badge: 0 }).hide_badge, false);
+  assert.equal(mergeWidgetCfg({}, { hide_badge: 1 }).hide_badge, true);
+});
