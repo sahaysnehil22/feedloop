@@ -92,6 +92,9 @@ export function canonicalStatus(v: unknown): Status | null {
     .trim()
     .replace(/([a-z])([A-Z])/g, "$1_$2")
     .toLowerCase()
-    .replace(/[\s._-]+/g, "_");
+    // Slash joins too ("in/progress"), and stray punctuation at
+    // either end ("planned.", "_launched_") is console-edit noise.
+    .replace(/[\s._/-]+/g, "_")
+    .replace(/^_+|_+$/g, "");
   return STATUSES.includes(s as Status) ? (s as Status) : null;
 }

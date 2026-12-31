@@ -86,3 +86,14 @@ test("normalizeLang accepts ASCII and ISO 639-2 Spanish names", () => {
   assert.equal(normalizeLang("espanol"), "es");
   assert.equal(normalizeLang("esp"), "es");
 });
+
+test("statusLabel canonicalises slash and punctuated status spellings", () => {
+  // Hand-edited documents also use "in/progress" (the separator
+  // every other field avoids) and stray punctuation from a console
+  // edit; both fell back to "open" and emptied the roadmap column.
+  assert.equal(statusLabel("en", "in/progress" as never), "In progress");
+  assert.equal(statusLabel("es", "in/progress" as never), "En progreso");
+  assert.equal(statusLabel("en", "planned." as never), "Planned");
+  assert.equal(statusLabel("en", "_launched_" as never), "Launched");
+  assert.equal(statusLabel("en", "in//progress" as never), "In progress");
+});
