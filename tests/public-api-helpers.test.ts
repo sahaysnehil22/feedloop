@@ -669,3 +669,17 @@ test("looksSpam sees through emoji-separated banned terms", () => {
   assert.equal(looksSpam("Add 💊 medication reminders please"), false);
   assert.equal(looksSpam("Dark mode 🌙 for the dashboard"), false);
 });
+
+test("cleanTitle rejects titles with no visible letter, digit or symbol", () => {
+  // Blank fillers are stripped, but combining marks / variation
+  // selectors separated by spaces survived and counted as
+  // graphemes: "◌́ ◌́ ◌́" passed the 3-character title minimum and
+  // posted a blank card. Punctuation-only titles are the same card.
+  assert.equal(cleanTitle("\u0301 \u0301 \u0301", 140), "");
+  assert.equal(cleanTitle("\ufe0f \ufe0f \ufe0f", 140), "");
+  assert.equal(cleanTitle("!!! ???", 140), "");
+  // Real titles keep their marks, keycaps and emoji.
+  assert.equal(cleanTitle("Café ☕", 140), "Café ☕");
+  assert.equal(cleanTitle("1️⃣ first idea", 140), "1️⃣ first idea");
+  assert.equal(cleanTitle("🎉🎉🎉", 140), "🎉🎉🎉");
+});

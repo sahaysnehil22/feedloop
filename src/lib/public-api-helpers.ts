@@ -205,12 +205,17 @@ export function cleanTitle(v: unknown, max: number): string {
   // render as nothing but count as graphemes: three of them passed
   // the title minimum and posted a blank card. They separate words
   // visually, so they become a space before collapsing, not a join.
-  return cleanStr(
+  const cleaned = cleanStr(
     typeof v === "string"
       ? v.replace(/[\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0]/g, " ").replace(/\s+/g, " ")
       : v,
     max
   );
+  // No letter, digit or symbol at all means nothing visible:
+  // combining marks / variation selectors spaced apart counted as
+  // graphemes and passed the title minimum as a blank card, and a
+  // punctuation-only title is the same empty card.
+  return /[\p{L}\p{N}\p{S}]/u.test(cleaned) ? cleaned : "";
 }
 
 /**
