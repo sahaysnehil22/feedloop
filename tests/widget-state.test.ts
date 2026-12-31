@@ -522,3 +522,13 @@ test("parseEntries hides future-dated entries like the server does", () => {
   }, now);
   assert.deepEqual(rows.map((r) => r.id), ["past", "undated"]);
 });
+
+test("widget config accepts bottom_left position spelling", () => {
+  // Same snake_case hand-edit as the server: the iframe config and
+  // the embed override both compared only the hyphenated value.
+  assert.equal(normalizeWidgetCfg({ widget_position: "bottom_left" }).widget_position, "bottom-left");
+  assert.equal(
+    mergeWidgetCfg({ widget_position: "bottom-right" }, { widget_position: "bottom_left" }).widget_position,
+    "bottom-left"
+  );
+});

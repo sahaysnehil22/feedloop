@@ -44,9 +44,12 @@ export function normalizeProject(
     public_key:
       typeof data.public_key === "string" ? data.public_key.trim() : "",
     accent_color: normalizeAccent(data.accent_color),
+    // Snake_case "bottom_left" is the natural hand-edit next to
+    // the snake_case field names; only the hyphen form counted.
     widget_position:
       typeof data.widget_position === "string" &&
-      data.widget_position.trim().toLowerCase() === "bottom-left"
+      data.widget_position.trim().toLowerCase().replace(/[\s_]+/g, "-") ===
+        "bottom-left"
         ? "bottom-left"
         : "bottom-right",
     theme:

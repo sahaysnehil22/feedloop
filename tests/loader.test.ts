@@ -368,3 +368,12 @@ test("loader honours espanol/esp/ingles language spellings like the widget", () 
   const { appended } = runLoader({ cache, attrs: { "data-feedloop-lang": "ingles" } });
   assert.match(appended[0].innerHTML ?? "", /Feedback/);
 });
+
+test("loader accepts bottom_left position from cached config", () => {
+  const cache = JSON.stringify({
+    at: Date.now(),
+    cfg: { accent_color: "#111111", theme: "light", language: "en", widget_position: "bottom_left" },
+  });
+  const { appended } = runLoader({ cache });
+  assert.match(appended[0].style.cssText, /left:20px;/);
+});

@@ -327,8 +327,11 @@ export function normalizeWidgetCfg(raw: unknown): WidgetCfg {
   // "true") is the same config; strict equality silently reverted
   // each to the default (project.ts normalises the same way).
   const accent = typeof r.accent_color === "string" ? r.accent_color.trim() : "";
+  // Snake_case "bottom_left" canonicalises like the server does.
   const position =
-    typeof r.widget_position === "string" ? r.widget_position.trim().toLowerCase() : "";
+    typeof r.widget_position === "string"
+      ? r.widget_position.trim().toLowerCase().replace(/[\s_]+/g, "-")
+      : "";
   const theme = typeof r.theme === "string" ? r.theme.trim().toLowerCase() : "";
   const name = typeof r.name === "string" ? cleanWidgetName(r.name) : "";
   return {
@@ -365,7 +368,7 @@ export function mergeWidgetCfg(
   if (theme === "dark" || theme === "light") cfg.theme = theme;
   const position =
     typeof overrides.widget_position === "string"
-      ? overrides.widget_position.trim().toLowerCase()
+      ? overrides.widget_position.trim().toLowerCase().replace(/[\s_]+/g, "-")
       : "";
   if (position === "bottom-left" || position === "bottom-right") {
     cfg.widget_position = position;

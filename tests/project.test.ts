@@ -152,3 +152,17 @@ test("settingsDirty compares canonical form, not raw keystrokes", () => {
   assert.equal(settingsDirty({ ...project, hide_badge: false }, project), true);
   assert.equal(settingsDirty({ ...project, name: "" }, project), true);
 });
+
+test("normalizeProject accepts the snake_case widget_position spelling", () => {
+  // Every stored field is snake_case, so a hand-edited document
+  // naturally holds "bottom_left"; only the hyphenated value was
+  // accepted and the widget silently stayed bottom-right.
+  assert.equal(
+    normalizeProject("p", { name: "A", widget_position: "bottom_left" }).widget_position,
+    "bottom-left"
+  );
+  assert.equal(
+    normalizeProject("p", { name: "A", widget_position: " Bottom Left " }).widget_position,
+    "bottom-left"
+  );
+});

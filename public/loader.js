@@ -91,8 +91,9 @@
       // reverting a real brand colour to black helps nobody.
       cfg.accent_color = accent.length === 5 ? accent.slice(0, 4) : accent.slice(0, 7);
     }
+    // Snake_case "bottom_left" canonicalises like the server does.
     var position = typeof raw.widget_position === "string"
-      ? raw.widget_position.trim().toLowerCase() : "";
+      ? raw.widget_position.trim().toLowerCase().replace(/[\s_]+/g, "-") : "";
     if (position === "bottom-left" || position === "bottom-right") {
       cfg.widget_position = position;
     }
