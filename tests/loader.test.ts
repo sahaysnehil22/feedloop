@@ -351,3 +351,20 @@ test("loader pill text picks the higher-contrast colour (WCAG)", () => {
   const { appended } = runLoader({ cache });
   assert.match(appended[0].style.cssText, /background:#3b82f6;color:#111111;/);
 });
+
+test("loader honours espanol/esp/ingles language spellings like the widget", () => {
+  // types.ts and the widget merge accept "espanol"/"esp"/"ingles",
+  // but the loader's own list did not: data-feedloop-lang="espanol"
+  // gave a Spanish board an English pill and aria-label.
+  for (const lang of ["espanol", "esp", "español"]) {
+    const { appended } = runLoader({ attrs: { "data-feedloop-lang": lang } });
+    assert.match(appended[0].innerHTML ?? "", /Comentarios/);
+    assert.equal(appended[0].attrs["aria-label"], "Abrir panel de feedback");
+  }
+  const cache = JSON.stringify({
+    at: Date.now(),
+    cfg: { accent_color: "#111111", theme: "light", language: "es" },
+  });
+  const { appended } = runLoader({ cache, attrs: { "data-feedloop-lang": "ingles" } });
+  assert.match(appended[0].innerHTML ?? "", /Feedback/);
+});

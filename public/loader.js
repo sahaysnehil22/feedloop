@@ -66,9 +66,14 @@
     if (typeof v !== "string") return null;
     var primary = v.trim().toLowerCase().split(/[-_]/)[0];
     // Language names too ("spanish" / "español"), mirroring types.ts.
-    if (primary === "es" || primary === "spanish" ||
-        primary === "español" || primary === "castellano") return "es";
-    return primary === "en" || primary === "english" ? "en" : null;
+    // The ASCII/ISO spellings ("espanol", "esp") and "ingles" for
+    // forcing English were missing here, so the pill stayed English
+    // on a Spanish board (or Spanish on an English one).
+    if (primary === "es" || primary === "esp" || primary === "spanish" ||
+        primary === "español" || primary === "espanol" ||
+        primary === "castellano") return "es";
+    return primary === "en" || primary === "eng" || primary === "english" ||
+      primary === "ingles" || primary === "inglés" ? "en" : null;
   }
 
   // Config comes from localStorage cache or the network; never trust
