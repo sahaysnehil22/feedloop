@@ -106,3 +106,16 @@ test("normalizeAppUrl treats expanded and mapped IPv6 loopback as local", () => 
   // A mapped public address stays public https.
   assert.equal(normalizeAppUrl("[::ffff:8.8.8.8]:3000"), "https://[::ffff:808:808]:3000");
 });
+
+test("normalizeAppUrl treats *.localhost subdomains as local http", () => {
+  // Browsers resolve every *.localhost name to loopback (RFC 6761),
+  // and dev setups use them per project ("acme.localhost:3000").
+  // Only the bare "localhost" was local, so the snippet for a
+  // subdomain dev host was repaired to a dead https origin.
+  assert.equal(normalizeAppUrl("acme.localhost:3000"), "http://acme.localhost:3000");
+  assert.equal(normalizeAppUrl("a.b.localhost:3000"), "http://a.b.localhost:3000");
+  assert.equal(normalizeAppUrl("localhost.localdomain:3000"), "http://localhost.localdomain:3000");
+  // Merely containing the word stays public https.
+  assert.equal(normalizeAppUrl("localhost.evil.example"), "https://localhost.evil.example");
+  assert.equal(normalizeAppUrl("notlocalhost.example"), "https://notlocalhost.example");
+});

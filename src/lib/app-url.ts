@@ -50,7 +50,16 @@ function isLocalHost(schemeless: string): boolean {
   } catch {
     // Unparseable: fall through with the raw host text.
   }
-  if (host === "localhost" || host === "localhost." || host.endsWith(".local")) {
+  if (
+    host === "localhost" ||
+    host === "localhost." ||
+    // Every *.localhost name resolves to loopback in browsers
+    // (RFC 6761), and per-project dev hosts use that form.
+    host.endsWith(".localhost") ||
+    host.endsWith(".localhost.") ||
+    host === "localhost.localdomain" ||
+    host.endsWith(".local")
+  ) {
     return true;
   }
   if (schemeless.toLowerCase().startsWith("[::1]")) return true;
