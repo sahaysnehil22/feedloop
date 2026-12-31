@@ -143,6 +143,10 @@ export function looksSpam(text: string): boolean {
   const normalised = deLeeted
     .replace(/[\u0430\u0435\u043e\u0440\u0441\u0443\u0445\u0456\u0458\u0455\u04bb\u03b1\u03bf\u03c1\u03c4\u03c5\u03c7\u03b9\u03ba\u03bd]/g,
       (c) => HOMOGLYPHS[c] ?? c)
+    // Emoji between letters ("via💊gra") are the same term; drop
+    // pictographs (plus skin-tone modifiers / variation selectors
+    // that would otherwise remain as separators) in this copy only.
+    .replace(/\p{Extended_Pictographic}|[\u{1f3fb}-\u{1f3ff}\ufe0f]/gu, "")
     // Separator-spelled single letters ("v.i.a.g.r.a", "v_i_a_g_r_a",
     // "v i a g r a") are the same term; dotted was handled, the
     // underscore/hyphen/space forms were not.

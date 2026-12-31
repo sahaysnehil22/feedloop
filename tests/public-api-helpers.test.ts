@@ -657,3 +657,15 @@ test("similar matching handles inflected query words against base titles", () =>
   // (the compound-join rule already guards that boundary).
   assert.equal(titleMatchesSimilar("Mode later", similarWords("model")), false);
 });
+
+test("looksSpam sees through emoji-separated banned terms", () => {
+  // Zero-width, leetspeak, homoglyph and dotted-letter evasions are
+  // normalised, but an emoji between letters was not: "via💊gra"
+  // posted straight to the board.
+  assert.equal(looksSpam("cheap via💊gra here"), true);
+  assert.equal(looksSpam("v💊i💊a💊g💊r💊a deals"), true);
+  assert.equal(looksSpam("free 🎁 money now"), true);
+  // Ordinary emoji in a real suggestion stay fine.
+  assert.equal(looksSpam("Add 💊 medication reminders please"), false);
+  assert.equal(looksSpam("Dark mode 🌙 for the dashboard"), false);
+});
