@@ -506,3 +506,19 @@ test("mergeWidgetCfg honours espanol/ingles language overrides", () => {
   assert.equal(mergeWidgetCfg(fetchedEs, { language: "ingles" }).language, "en");
   assert.equal(mergeWidgetCfg(fetchedEn, { language: "espanol" }).language, "es");
 });
+
+test("parseEntries hides future-dated entries like the server does", () => {
+  // The server filters future published_at (isPublished), and
+  // countUnread already treats future entries as not-yet-unread,
+  // but parseEntries kept them: a pre-scheduled or hand-edited
+  // entry that reached the widget rendered as released news.
+  const now = Date.parse("2026-12-31T00:00:00.000Z");
+  const rows = parseEntries({
+    entries: [
+      { id: "past", title: "Shipped", body: "", published_at: "2026-12-30T00:00:00.000Z" },
+      { id: "future", title: "Secret launch", body: "", published_at: "2027-01-15T00:00:00.000Z" },
+      { id: "undated", title: "Undated", body: "", published_at: "" },
+    ],
+  }, now);
+  assert.deepEqual(rows.map((r) => r.id), ["past", "undated"]);
+});

@@ -264,7 +264,10 @@ export function parseSuggestions(payload: unknown): Suggestion[] {
 }
 
 /** Changelog rows from the public API, same defence as parseSuggestions. */
-export function parseEntries(payload: unknown): ChangelogEntry[] {
+export function parseEntries(
+  payload: unknown,
+  now: number = Date.now()
+): ChangelogEntry[] {
   if (typeof payload !== "object" || payload === null) return [];
   const rows = (payload as Record<string, unknown>).entries;
   if (!Array.isArray(rows)) return [];
@@ -277,6 +280,14 @@ export function parseEntries(payload: unknown): ChangelogEntry[] {
     const id = r.id.trim();
     const title = cleanRowTitle(r.title, 140);
     if (!id || !title || seen.has(id)) continue;
+    // Future-dated entries are unreleased news: the server filters
+    // them (isPublished) and countUnread ignores them, but a row
+    // that reached the widget still rendered in the News tab.
+    // Undated/invalid dates stay visible, sorted last server-side.
+    const publishedAt =
+      typeof r.published_at === "string" ? r.published_at.trim() : "";
+    const publishedMs = Date.parse(publishedAt);
+    if (Number.isFinite(publishedMs) && publishedMs > now) continue;
     seen.add(id);
     out.push({
       id,
@@ -287,7 +298,7 @@ export function parseEntries(payload: unknown): ChangelogEntry[] {
         typeof r.suggestion_id === "string" && r.suggestion_id.trim()
           ? r.suggestion_id.trim()
           : null,
-      published_at: typeof r.published_at === "string" ? r.published_at.trim() : "",
+      published_at: publishedAt,
     });
     // Server lists at most 50 changelog entries.
     if (out.length >= 50) break;
