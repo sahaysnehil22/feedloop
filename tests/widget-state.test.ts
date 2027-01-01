@@ -562,3 +562,11 @@ test("widget config accepts bottomLeft/bottom.left position spellings", () => {
     "bottom-left"
   );
 });
+
+test("widget config accepts yes/no/on/off hide_badge spellings", () => {
+  assert.equal(normalizeWidgetCfg({ hide_badge: "yes" }).hide_badge, true);
+  assert.equal(normalizeWidgetCfg({ hide_badge: "on" }).hide_badge, true);
+  // An explicit "no" override must win over a fetched true.
+  assert.equal(mergeWidgetCfg({ hide_badge: true }, { hide_badge: "no" }).hide_badge, false);
+  assert.equal(mergeWidgetCfg({ hide_badge: false }, { hide_badge: "off" }).hide_badge, false);
+});

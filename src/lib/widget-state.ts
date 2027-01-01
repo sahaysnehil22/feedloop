@@ -406,15 +406,15 @@ function cleanWidgetName(name: string): string {
     .trim();
 }
 
-/** Boolean flag in boolean or string ("true"/"1"/"false"/"0") form. */
+/** Boolean flag in boolean or string ("true"/"yes"/"on"/"false"/"no"/"off") form. */
 function parseHideBadge(v: unknown): boolean | null {
   if (typeof v === "boolean") return v;
   if (v === 1) return true;
   if (v === 0) return false;
   if (typeof v !== "string") return null;
   const s = v.trim().toLowerCase();
-  if (s === "true" || s === "1") return true;
-  if (s === "false" || s === "0") return false;
+  if (s === "true" || s === "1" || s === "yes" || s === "on") return true;
+  if (s === "false" || s === "0" || s === "no" || s === "off") return false;
   return null;
 }
 

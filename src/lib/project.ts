@@ -78,13 +78,15 @@ export function normalizeProject(
     language: normalizeLang(
       typeof data.language === "string" ? data.language : null
     ),
-    // "true" string hides, "false" string does not: truthiness
+    // "true"/"yes"/"on" strings hide, "false"/"no"/"off" do not:
     // hid the badge for both, strict equality for neither.
     hide_badge:
       data.hide_badge === true ||
       data.hide_badge === 1 ||
       (typeof data.hide_badge === "string" &&
-        ["true", "1"].includes(data.hide_badge.trim().toLowerCase())),
+        ["true", "1", "yes", "on"].includes(
+          data.hide_badge.trim().toLowerCase()
+        )),
     created_at: toISO(data.created_at),
   };
 }

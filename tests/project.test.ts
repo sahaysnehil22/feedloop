@@ -199,3 +199,14 @@ test("normalizeProject accepts bottomLeft/bottom.left position spellings", () =>
     );
   }
 });
+
+test("normalizeProject accepts yes/no/on/off hide_badge spellings", () => {
+  // Hand-edited boolean fields commonly hold yes/on; only
+  // true/1 counted, so the badge stayed despite the setting.
+  for (const hide_badge of ["yes", "on", "Yes", " ON "]) {
+    assert.equal(normalizeProject("p", { name: "A", hide_badge }).hide_badge, true, hide_badge);
+  }
+  for (const hide_badge of ["no", "off", "false", "0"]) {
+    assert.equal(normalizeProject("p", { name: "A", hide_badge }).hide_badge, false, hide_badge);
+  }
+});

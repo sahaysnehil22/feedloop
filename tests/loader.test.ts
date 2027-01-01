@@ -409,3 +409,13 @@ test("loader accepts bottomLeft position from cached config", () => {
   const { appended } = runLoader({ cache });
   assert.match(appended[0].style.cssText, /left:20px;/);
 });
+
+test("loader accepts hide_badge yes from cached config", () => {
+  const cache = JSON.stringify({
+    at: Date.now(),
+    cfg: { accent_color: "#111111", theme: "light", language: "en", hide_badge: "yes" },
+  });
+  const { appended } = runLoader({ cache });
+  appended[0].listeners["click"]();
+  assert.match(appended[1].src ?? "", /hide_badge=1/);
+});

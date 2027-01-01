@@ -116,7 +116,7 @@
     if (lang) cfg.language = lang;
     cfg.hide_badge = raw.hide_badge === true || raw.hide_badge === 1 ||
       (typeof raw.hide_badge === "string" &&
-        ["true", "1"].indexOf(raw.hide_badge.trim().toLowerCase()) !== -1);
+        ["true", "1", "yes", "on"].indexOf(raw.hide_badge.trim().toLowerCase()) !== -1);
     return cfg;
   }
 
