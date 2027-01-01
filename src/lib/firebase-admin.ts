@@ -46,16 +46,21 @@ export function normalizeServiceAccount(raw: string): NormalizedServiceAccount |
     return null;
   }
   const creds = parsed as Record<string, unknown>;
+  // cert()'s types declare camelCase and some env tools emit it;
+  // accept either spelling for each field.
+  const rawProjectId = creds.project_id ?? creds.projectId;
+  const rawClientEmail = creds.client_email ?? creds.clientEmail;
+  const rawPrivateKey = creds.private_key ?? creds.privateKey;
   if (
-    typeof creds.project_id !== "string" ||
-    typeof creds.client_email !== "string" ||
-    typeof creds.private_key !== "string"
+    typeof rawProjectId !== "string" ||
+    typeof rawClientEmail !== "string" ||
+    typeof rawPrivateKey !== "string"
   ) {
     return null;
   }
-  const projectId = creds.project_id.trim();
-  const clientEmail = creds.client_email.trim();
-  const privateKey = creds.private_key.trim();
+  const projectId = rawProjectId.trim();
+  const clientEmail = rawClientEmail.trim();
+  const privateKey = rawPrivateKey.trim();
   // Blank fields passed the shape check and failed inside cert()
   // with the same opaque db_error as a missing var.
   if (!projectId || !clientEmail || !privateKey) return null;

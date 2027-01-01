@@ -63,3 +63,17 @@ test("normalizeServiceAccount repairs escaped CRLF in private_key", () => {
     "-----BEGIN PRIVATE KEY-----\nABC\n-----END PRIVATE KEY-----"
   );
 });
+
+test("normalizeServiceAccount accepts camelCase field names", () => {
+  // cert()'s own types declare the camelCase shape, and some env
+  // tools emit it; only snake_case counted, so a correctly-set var
+  // answered db_error.
+  const creds = normalizeServiceAccount(JSON.stringify({
+    projectId: "demo",
+    clientEmail: "a@b.iam.gserviceaccount.com",
+    privateKey: "-----BEGIN PRIVATE KEY-----\\nABC\\n-----END PRIVATE KEY-----",
+  }));
+  assert.equal(creds?.project_id, "demo");
+  assert.equal(creds?.client_email, "a@b.iam.gserviceaccount.com");
+  assert.match(creds?.private_key ?? "", /BEGIN PRIVATE KEY-----\nABC/);
+});
