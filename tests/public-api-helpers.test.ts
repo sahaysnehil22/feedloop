@@ -692,3 +692,14 @@ test("cleanTitle collapses spaces left around invisible characters", () => {
   assert.equal(cleanTitle("dark \u202e mode", 140), "dark mode");
   assert.equal(cleanTitle("\u200b dark mode", 140), "dark mode");
 });
+
+test("looksSpam sees through slash/plus/pipe-joined banned phrases", () => {
+  // Hyphen/underscore/dot joins were handled; "free/money" and
+  // "crypto/giveaway" are the same phrases with a different joiner.
+  assert.equal(looksSpam("free/money now"), true);
+  assert.equal(looksSpam("crypto/giveaway"), true);
+  assert.equal(looksSpam("free+money"), true);
+  assert.equal(looksSpam("make|money|fast"), true);
+  // A slash in a real suggestion is not spam by itself.
+  assert.equal(looksSpam("Add CSV/JSON export please"), false);
+});

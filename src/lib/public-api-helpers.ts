@@ -104,9 +104,9 @@ const BANNED_RES = BANNED.map(
   (w) =>
     new RegExp(
       // Separators between words are interchangeable to a spammer:
-      // "free-money", "crypto_giveaway" and "free.money" evaded
-      // narrower joins.
-      `(?<![a-z0-9])${w.replace(/ /g, "[\\s_.-]+")}(?:s)?(?![a-z0-9])`
+      // "free-money", "crypto_giveaway", "free.money" and
+      // "free/money" evaded narrower joins.
+      `(?<![a-z0-9])${w.replace(/ /g, "[\\s_.\\-/+|]+")}(?:s)?(?![a-z0-9])`
     )
 );
 
