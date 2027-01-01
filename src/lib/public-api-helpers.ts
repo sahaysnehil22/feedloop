@@ -675,7 +675,15 @@ export function normalizeEmail(v: unknown): string {
  */
 export function normalizePublicKey(v: unknown): string | null {
   if (typeof v !== "string") return null;
-  const key = v.trim().toLowerCase();
+  let key = v.trim();
+  // One matching pair of surrounding quotes, as copied from a
+  // .env/JSON config or docs snippet ('"pk_..."', curly quotes
+  // included); mismatched or doubled quotes stay malformed.
+  const closing: Record<string, string> = { '"': '"', "'": "'", "\u201c": "\u201d" };
+  if (key.length >= 2 && closing[key[0]] === key[key.length - 1]) {
+    key = key.slice(1, -1).trim();
+  }
+  key = key.toLowerCase();
   return /^pk_[0-9a-f]{16,64}$/.test(key) ? key : null;
 }
 

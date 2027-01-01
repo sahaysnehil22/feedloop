@@ -739,3 +739,17 @@ test("similarWords drops contraction fragments, not just stopwords", () => {
   assert.deepEqual(similarWords("wont load dashboard charts"), ["load", "dashboard", "charts"]);
   assert.deepEqual(similarWords("cannot export csv"), ["export", "csv"]);
 });
+
+test("normalizePublicKey strips surrounding quotes from a copied key", () => {
+  // A key copied out of a .env file, JSON config or docs snippet
+  // arrives quoted ('"pk_..."'); every public route then answered
+  // unknown_project for a real project.
+  const key = "pk_0123456789abcdef01234567";
+  assert.equal(normalizePublicKey(`"${key}"`), key);
+  assert.equal(normalizePublicKey(`'${key}'`), key);
+  assert.equal(normalizePublicKey(`  "${key}"  `), key);
+  assert.equal(normalizePublicKey(`“${key}”`), key);
+  // Mismatched or doubled quotes are not a copied key.
+  assert.equal(normalizePublicKey(`"${key}'`), null);
+  assert.equal(normalizePublicKey(`""${key}""`), null);
+});
