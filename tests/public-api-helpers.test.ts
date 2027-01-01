@@ -729,3 +729,13 @@ test("clientIp buckets a trailing-dot IPv4 with the plain form", () => {
   // A double dot is not a root dot; it stays garbage.
   assert.equal(clientIp("1.2.3.4..", null), "unknown");
 });
+
+test("similarWords drops contraction fragments, not just stopwords", () => {
+  // "don't" tokenised to "don" + "t": the fragment is no stopword,
+  // so it took a keyword slot and matched titles starting "Don…".
+  // Same for doesn't/won't and the apostrophe-less spellings.
+  assert.deepEqual(similarWords("I don't like dark mode"), ["dark", "mode"]);
+  assert.deepEqual(similarWords("it doesn’t sync data"), ["sync", "data"]);
+  assert.deepEqual(similarWords("wont load dashboard charts"), ["load", "dashboard", "charts"]);
+  assert.deepEqual(similarWords("cannot export csv"), ["export", "csv"]);
+});

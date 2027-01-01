@@ -290,6 +290,11 @@ const SIMILAR_STOPWORDS = new Set([
   "esta", "este", "estos", "estas", "eso", "esa", "mas", "muy",
   "tambien", "pero", "porque", "sin", "sobre", "entre", "hasta",
   "desde", "tiene", "tienen", "hay",
+  // Negations and apostrophe-less contractions, same crowding:
+  // "cannot export" / "wont load" searched cannot/wont first.
+  "cannot", "dont", "cant", "wont", "isnt", "doesnt", "didnt",
+  "couldnt", "shouldnt", "wouldnt", "hasnt", "havent", "werent",
+  "aint",
 ]);
 
 /**
@@ -302,6 +307,11 @@ export function similarWords(query: string): string[] {
   // Unicode letters, not [a-z0-9]: a Cyrillic/Greek/Hindi title
   // tokenised to nothing, so the dedup prompt never fired for it.
   const words = foldForSearch(query)
+    // "don't" split into "don" + "t" and the fragment took a
+    // keyword slot (matching "Don…" titles); dropping the "n't"
+    // leaves the stem ("do", "does", "could"), a stopword or too
+    // short to keep. Curly/modifier apostrophes count too.
+    .replace(/n['\u2019\u02bc]t(?![\p{L}])/gu, "")
     .split(/[^\p{L}\p{M}\p{N}]+/u)
     // Two-character words count outside ASCII: 暗色 (dark) and 模式
     // (mode) are whole words, and the >=3 filter made the dedup
