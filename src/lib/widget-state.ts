@@ -250,6 +250,10 @@ export function parseSuggestions(payload: unknown): Suggestion[] {
     const id = r.id.trim();
     const title = cleanRowTitle(r.title, 140);
     if (!id || !title || seen.has(id)) continue;
+    // Discarded ideas are private: the server filters them and the
+    // vote route rejects them, so a row that reached the widget
+    // must not render (or be votable) either.
+    if (canonicalStatus(r.status) === "discarded") continue;
     seen.add(id);
     out.push({
       id,

@@ -602,3 +602,17 @@ test("widget drops punctuation-only titles and names like the server", () => {
   // Emoji/symbol titles are visible and stay.
   assert.equal(normalizeWidgetCfg({ name: "🎉" }).name, "🎉");
 });
+
+test("parseSuggestions never renders discarded ideas", () => {
+  // The server filters discarded rows and the vote route rejects
+  // them, but a payload row that reached the widget still rendered
+  // on the board (and was votable) with a "Discarded" tag.
+  const rows = parseSuggestions({
+    suggestions: [
+      { id: "1", title: "Secret idea", status: "discarded", votes: 1 },
+      { id: "2", title: "Also secret", status: " Discarded ", votes: 1 },
+      { id: "3", title: "Public idea", status: "open", votes: 1 },
+    ],
+  });
+  assert.deepEqual(rows.map((r) => r.id), ["3"]);
+});
