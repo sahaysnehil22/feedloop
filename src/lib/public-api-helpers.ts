@@ -340,9 +340,30 @@ export function titleMatchesSimilar(title: string, words: string[]): boolean {
     const last = tok[tok.length - 1];
     return rest === `${last}ing` || rest === `${last}ed` || rest === `${last}er`;
   };
+  // Spanish gerund/participle against the infinitive title token
+  // ("exportando"/"exportado" vs "Exportar"): neither is a prefix
+  // of the other past "exporta", so the English suffix rule above
+  // never fired. Equal stems after stripping a verb ending only,
+  // with a 4+ stem so "solar" does not match "solado".
+  const spanishStem = (w: string): string | null => {
+    for (const ending of [
+      "iendo", "ando", "ados", "adas", "idos", "idas",
+      "ado", "ada", "ido", "ida", "ar", "er", "ir",
+    ]) {
+      if (w.endsWith(ending) && w.length - ending.length >= 4) {
+        return w.slice(0, -ending.length);
+      }
+    }
+    return null;
+  };
   return words.some(
     (w) =>
-      tokens.some((tok) => tok.startsWith(w) || inflected(w, tok)) ||
+      tokens.some(
+        (tok) =>
+          tok.startsWith(w) ||
+          inflected(w, tok) ||
+          (spanishStem(w) !== null && spanishStem(w) === spanishStem(tok))
+      ) ||
       // Compound query word against spaced title words: "darkmode"
       // is a prefix of neither "dark" nor "mode", so the dedup
       // prompt never fired. Exact join of whole consecutive tokens

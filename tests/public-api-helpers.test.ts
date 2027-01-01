@@ -753,3 +753,17 @@ test("normalizePublicKey strips surrounding quotes from a copied key", () => {
   assert.equal(normalizePublicKey(`"${key}'`), null);
   assert.equal(normalizePublicKey(`""${key}""`), null);
 });
+
+test("similar matching handles Spanish verb inflections against infinitives", () => {
+  // English suffixes were handled, Spanish were not: typing
+  // "exportando datos" never matched the existing "Exportar a CSV"
+  // (neither is a prefix of the other past "exporta"), so the dedup
+  // prompt stayed silent for the natural Spanish phrasing.
+  assert.equal(titleMatchesSimilar("Exportar a CSV", similarWords("exportando datos")), true);
+  assert.equal(titleMatchesSimilar("Exportando datos", similarWords("exportar")), true);
+  assert.equal(titleMatchesSimilar("Sincronizar cuentas", similarWords("sincronizado")), true);
+  assert.equal(titleMatchesSimilar("Exportar a CSV", similarWords("importando datos")), false);
+  assert.equal(titleMatchesSimilar("Cantar en grupo", similarWords("contando votos")), false);
+  // Short stems are not verb proof: "solar" must not match "solado".
+  assert.equal(titleMatchesSimilar("Panel solar", similarWords("solado")), false);
+});
