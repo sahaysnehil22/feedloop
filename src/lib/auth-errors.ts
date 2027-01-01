@@ -5,9 +5,20 @@
  * Credential failures deliberately share one message.
  */
 function authErrorCode(err: unknown): string {
-  return typeof err === "object" && err !== null && "code" in err
-    ? String((err as { code: unknown }).code)
-    : "";
+  if (typeof err === "object" && err !== null && "code" in err) {
+    return String((err as { code: unknown }).code).trim().toLowerCase();
+  }
+  // Serialised/wrapped failures lose .code and keep only the
+  // message ("Firebase: Error (auth/too-many-requests)."), or
+  // arrive as the bare code string; recover the code from either
+  // instead of falling through to the generic message.
+  const text =
+    typeof err === "string"
+      ? err
+      : err instanceof Error
+        ? err.message
+        : "";
+  return /auth\/[a-z][a-z-]*/.exec(text)?.[0] ?? "";
 }
 
 /**

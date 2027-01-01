@@ -65,3 +65,22 @@ test("authErrorMessage maps the password-policy failure", () => {
     /something went wrong/i
   );
 });
+
+test("authErrorMessage recovers the code from message-only errors", () => {
+  // Serialised/wrapped failures lose the .code property and keep
+  // only "Firebase: Error (auth/too-many-requests)." — those all
+  // fell through to the generic message. A bare code string and a
+  // padded code are the same failure too.
+  assert.match(
+    authErrorMessage(new Error("Firebase: Error (auth/too-many-requests).")),
+    /too many/i
+  );
+  assert.match(authErrorMessage("auth/network-request-failed"), /network/i);
+  assert.match(authErrorMessage({ code: " auth/invalid-email " }), /valid email/i);
+  assert.equal(
+    isUnknownAccountError(new Error("Firebase: Error (auth/user-not-found).")),
+    true
+  );
+  // No code anywhere still falls back, and never leaks the raw text.
+  assert.match(authErrorMessage(new Error("boom auth/whatever")), /something went wrong/i);
+});
