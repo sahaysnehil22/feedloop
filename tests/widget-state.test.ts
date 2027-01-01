@@ -635,3 +635,13 @@ test("widget config accepts bare hex accents without the hash", () => {
     "#00ff00"
   );
 });
+
+test("applyVoteDelta floors fractional counts like every other vote path", () => {
+  // rowVotes/confirmedVoteCount/normalizeVotes all floor, but the
+  // optimistic path kept fractions: a malformed 1.9 rendered "2.9"
+  // on the vote button after one click.
+  assert.equal(applyVoteDelta(1.9, 1), 2);
+  assert.equal(applyVoteDelta(2.9, 0), 2);
+  assert.equal(applyVoteDelta(3, 0.5), 3);
+  assert.equal(applyVoteDelta(0, -0.5), 0);
+});

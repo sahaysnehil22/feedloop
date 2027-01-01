@@ -88,7 +88,9 @@ export function applyVoteDelta(votes: number, delta: number): number {
   // rendered as "NaN" on the vote button forever.
   const base = Number.isFinite(votes) ? votes : 0;
   const step = Number.isFinite(delta) ? delta : 0;
-  return Math.min(MAX_VOTES, Math.max(0, base + step));
+  // Floor like rowVotes/confirmedVoteCount: a fractional stored
+  // count rendered "2.9" on the vote button.
+  return Math.floor(Math.min(MAX_VOTES, Math.max(0, base + step)));
 }
 
 /**
