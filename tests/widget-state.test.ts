@@ -570,3 +570,9 @@ test("widget config accepts yes/no/on/off hide_badge spellings", () => {
   assert.equal(mergeWidgetCfg({ hide_badge: true }, { hide_badge: "no" }).hide_badge, false);
   assert.equal(mergeWidgetCfg({ hide_badge: false }, { hide_badge: "off" }).hide_badge, false);
 });
+
+test("mergeWidgetCfg honours spa/espanol language overrides", () => {
+  assert.equal(mergeWidgetCfg({ language: "en" }, { language: "spa" }).language, "es");
+  assert.equal(mergeWidgetCfg({ language: "en" }, { language: "espanol" }).language, "es");
+  assert.equal(mergeWidgetCfg({ language: "es" }, { language: "ingles" }).language, "en");
+});

@@ -97,3 +97,10 @@ test("statusLabel canonicalises slash and punctuated status spellings", () => {
   assert.equal(statusLabel("en", "_launched_" as never), "Launched");
   assert.equal(statusLabel("en", "in//progress" as never), "In progress");
 });
+
+test("normalizeLang accepts the ISO 639-2 spa code", () => {
+  // "esp" was accepted but "spa" — the actual ISO 639-2 code for
+  // Spanish, as in data-feedloop-lang="spa" — fell back to English.
+  assert.equal(normalizeLang("spa"), "es");
+  assert.equal(normalizeLang("SPA"), "es");
+});

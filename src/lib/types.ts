@@ -58,7 +58,7 @@ export function normalizeLang(v: unknown): Lang {
   // Language names too: embedders write data-feedloop-lang="spanish"
   // and hand-edited settings hold "español"; both fell back to English.
   if (
-    primary === "es" || primary === "esp" || primary === "spanish" ||
+    primary === "es" || primary === "esp" || primary === "spa" || primary === "spanish" ||
     primary === "español" || primary === "espanol" || primary === "castellano"
   ) {
     return "es";

@@ -1,5 +1,4 @@
 import Widget from "./widget";
-import { normalizeLang } from "@/lib/i18n";
 import { firstSearchParam } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -24,16 +23,11 @@ export default async function WidgetPage({
   const accent = firstSearchParam(sp.accent);
   if (accent) init.accent_color = accent;
   const lang = firstSearchParam(sp.lang);
-  // An unsupported tag is not an override for English; language
-  // names count, matching normalizeLang.
-  if (
-    lang &&
-    ["en", "es", "english", "spanish", "español", "castellano"].includes(
-      lang.trim().toLowerCase().split(/[-_]/)[0]
-    )
-  ) {
-    init.language = normalizeLang(lang);
-  }
+  // Raw value through, like theme: mergeWidgetCfg only applies a
+  // recognised en/es spelling, so an unsupported tag is not an
+  // override for English. The old allowlist here dropped spellings
+  // normalizeLang accepts ("espanol", "ingles", "spa", "eng").
+  if (lang !== undefined) init.language = lang;
   const hideBadge = firstSearchParam(sp.hide_badge);
   if (hideBadge !== undefined) init.hide_badge = hideBadge;
   return <Widget projKey={key} init={init} />;

@@ -419,3 +419,8 @@ test("loader accepts hide_badge yes from cached config", () => {
   appended[0].listeners["click"]();
   assert.match(appended[1].src ?? "", /hide_badge=1/);
 });
+
+test("loader honours data-feedloop-lang=spa", () => {
+  const { appended } = runLoader({ attrs: { "data-feedloop-lang": "spa" } });
+  assert.equal(appended[0].attrs["aria-label"], "Abrir panel de feedback");
+});

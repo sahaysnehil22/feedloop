@@ -378,7 +378,7 @@ export function mergeWidgetCfg(
       cfg.language = "en";
     }
     if (
-      primary === "es" || primary === "esp" || primary === "spanish" ||
+      primary === "es" || primary === "esp" || primary === "spa" || primary === "spanish" ||
       primary === "español" || primary === "espanol" || primary === "castellano"
     ) {
       cfg.language = "es";

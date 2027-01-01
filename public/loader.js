@@ -69,7 +69,7 @@
     // The ASCII/ISO spellings ("espanol", "esp") and "ingles" for
     // forcing English were missing here, so the pill stayed English
     // on a Spanish board (or Spanish on an English one).
-    if (primary === "es" || primary === "esp" || primary === "spanish" ||
+    if (primary === "es" || primary === "esp" || primary === "spa" || primary === "spanish" ||
         primary === "español" || primary === "espanol" ||
         primary === "castellano") return "es";
     return primary === "en" || primary === "eng" || primary === "english" ||
