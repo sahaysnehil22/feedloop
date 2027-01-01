@@ -616,3 +616,14 @@ test("parseSuggestions never renders discarded ideas", () => {
   });
   assert.deepEqual(rows.map((r) => r.id), ["3"]);
 });
+
+test("submit/vote success checks reject a stringly ok:false payload", () => {
+  // A proxy or stringly-typed backend can send ok:"false"; strict
+  // === false read it as success, clearing the form / keeping the
+  // optimistic vote for a request that actually failed.
+  assert.equal(submitSucceeded(true, { ok: "false" }), false);
+  assert.equal(submitSucceeded(true, { ok: " False " }), false);
+  assert.equal(submitSucceeded(true, { ok: "true" }), true);
+  assert.equal(confirmedVoteCount({ ok: "false", votes: 5 }), null);
+  assert.equal(confirmedVoteCount({ ok: "true", votes: 5 }), 5);
+});

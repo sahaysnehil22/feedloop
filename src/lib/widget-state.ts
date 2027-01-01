@@ -102,7 +102,7 @@ export function confirmedVoteCount(payload: unknown): number | null {
   const p = payload as Record<string, unknown>;
   // An explicit ok:false is a failure even without an error field
   // (same rule submitSucceeded applies to the submit path).
-  if (p.error || p.ok === false) return null;
+  if (p.error || isExplicitFalse(p.ok)) return null;
   return typeof p.votes === "number" && Number.isFinite(p.votes)
     ? Math.min(MAX_VOTES, Math.max(0, Math.floor(p.votes)))
     : null;
@@ -447,7 +447,7 @@ export function submitSucceeded(ok: boolean, payload: unknown): boolean {
   }
   const p = payload as Record<string, unknown>;
   // An explicit ok:false is a failure even without an error field.
-  return !p.error && p.ok !== false;
+  return !p.error && !isExplicitFalse(p.ok);
 }
 
 function capGraphemes(text: string, max: number): string {
@@ -486,4 +486,12 @@ function canonicalPosition(v: unknown): "bottom-right" | "bottom-left" | null {
     .replace(/[\s._-]+/g, "-")
     .replace(/^-+|-+$/g, "");
   return s === "bottom-left" || s === "bottom-right" ? s : null;
+}
+
+/** Explicit failure flag, boolean or stringly ("false") form. */
+function isExplicitFalse(v: unknown): boolean {
+  return (
+    v === false ||
+    (typeof v === "string" && v.trim().toLowerCase() === "false")
+  );
 }
