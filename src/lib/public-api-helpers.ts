@@ -295,6 +295,9 @@ const SIMILAR_STOPWORDS = new Set([
   "cannot", "dont", "cant", "wont", "isnt", "doesnt", "didnt",
   "couldnt", "shouldnt", "wouldnt", "hasnt", "havent", "werent",
   "aint",
+  // Request framing, same crowding: "let's add dark mode" kept
+  // "let" (the "'s" split off) and "you can export" kept "you".
+  "let", "lets", "you",
 ]);
 
 /**

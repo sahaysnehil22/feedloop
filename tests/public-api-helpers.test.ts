@@ -767,3 +767,13 @@ test("similar matching handles Spanish verb inflections against infinitives", ()
   // Short stems are not verb proof: "solar" must not match "solado".
   assert.equal(titleMatchesSimilar("Panel solar", similarWords("solado")), false);
 });
+
+test("similarWords drops let/you request framing, not just question words", () => {
+  // "let's add dark mode" tokenised to let+s and "let" took a
+  // keyword slot (matching "Let…" titles); pronoun "you" did the
+  // same in "you should add…"-style phrasing. Both are framing,
+  // like want/can, never the topic.
+  assert.deepEqual(similarWords("let's add dark mode"), ["dark", "mode"]);
+  assert.deepEqual(similarWords("lets export csv"), ["export", "csv"]);
+  assert.deepEqual(similarWords("you can export csv"), ["export", "csv"]);
+});
