@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { compareSuggestions, isDiscarded, publicSuggestion } from "@/lib/public-rows";
-import { bad, cleanStr, cleanTitle, contentLengthExceeds, getProjectSafe, graphemeLength, isJsonContentType, isRecord, isValidEmail, json, looksSpam, normalizeEmail, rateLimit, readJsonBody, preflight } from "@/lib/public-api";
+import { bad, cleanStr, cleanTitle, contentLengthExceeds, getProjectSafe, graphemeLength, isJsonContentType, isRecord, isHoneypotTripped, isValidEmail, json, looksSpam, normalizeEmail, rateLimit, readJsonBody, preflight } from "@/lib/public-api";
 
 export async function GET(req: NextRequest) {
   const limited = rateLimit(req, "sugg_read", 120, 60_000);
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
   // Honeypot: bots fill it, humans never see it. Answer with a plain
   // success shape: the old { trapped: true } told the bot exactly
   // which field gave it away, so it could retry without it.
-  if (body.company_website) {
+  if (isHoneypotTripped(body.company_website)) {
     return json({ ok: true });
   }
 

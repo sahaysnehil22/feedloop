@@ -703,3 +703,18 @@ test("looksSpam sees through slash/plus/pipe-joined banned phrases", () => {
   // A slash in a real suggestion is not spam by itself.
   assert.equal(looksSpam("Add CSV/JSON export please"), false);
 });
+
+import { isHoneypotTripped } from "../src/lib/public-api-helpers.ts";
+
+test("isHoneypotTripped ignores whitespace-only autofill", () => {
+  // Browser autofill can drop a space into the hidden field; the
+  // truthiness check then answered fake success and silently
+  // discarded a real suggestion.
+  assert.equal(isHoneypotTripped(""), false);
+  assert.equal(isHoneypotTripped("   "), false);
+  assert.equal(isHoneypotTripped(undefined), false);
+  assert.equal(isHoneypotTripped(null), false);
+  assert.equal(isHoneypotTripped("https://spam.example"), true);
+  assert.equal(isHoneypotTripped(" x "), true);
+  assert.equal(isHoneypotTripped(123), true);
+});

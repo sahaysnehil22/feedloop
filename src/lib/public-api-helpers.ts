@@ -663,3 +663,14 @@ export function normalizePublicKey(v: unknown): string | null {
   const key = v.trim().toLowerCase();
   return /^pk_[0-9a-f]{16,64}$/.test(key) ? key : null;
 }
+
+/**
+ * True when the honeypot field carries a real bot fill. Browser
+ * autofill can drop whitespace into the hidden field; a truthiness
+ * check then answered fake success and silently discarded a real
+ * suggestion. Non-string truthy values are still a bot fill.
+ */
+export function isHoneypotTripped(v: unknown): boolean {
+  if (typeof v === "string") return v.trim() !== "";
+  return Boolean(v);
+}
