@@ -718,3 +718,14 @@ test("isHoneypotTripped ignores whitespace-only autofill", () => {
   assert.equal(isHoneypotTripped(" x "), true);
   assert.equal(isHoneypotTripped(123), true);
 });
+
+test("clientIp buckets a trailing-dot IPv4 with the plain form", () => {
+  // The FQDN root-dot spelling ("1.2.3.4.", as URL/hostname parsers
+  // emit it) fell into the shared "unknown" bucket, so one such
+  // caller rate-limited every other unidentifiable caller.
+  assert.equal(clientIp("1.2.3.4.", null), "1.2.3.4");
+  assert.equal(clientIp("1.2.3.4.:51234", null), "1.2.3.4");
+  assert.equal(clientIp("::ffff:1.2.3.4.", null), "1.2.3.4");
+  // A double dot is not a root dot; it stays garbage.
+  assert.equal(clientIp("1.2.3.4..", null), "unknown");
+});

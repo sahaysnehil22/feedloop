@@ -522,9 +522,14 @@ function normalizeIp(raw: string): string {
     const rest = ip.slice(end + 1);
     if (rest !== "" && !/^:\d+$/.test(rest)) return "";
     ip = ip.slice(1, end);
-  } else if (/^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(ip)) {
+  } else if (/^\d{1,3}(?:\.\d{1,3}){3}\.?:\d+$/.test(ip)) {
     ip = ip.slice(0, ip.lastIndexOf(":"));
   }
+  // One trailing root dot on a dotted quad ("1.2.3.4.", also the
+  // tail of "::ffff:1.2.3.4.") is the same address, as hostname
+  // parsers emit it; without this it fell into the shared
+  // "unknown" bucket. A double dot stays garbage.
+  ip = ip.replace(/(\d{1,3}(?:\.\d{1,3}){3})\.$/, "$1");
   // Only real IP shapes may bucket: a rotating garbage header value
   // otherwise minted a fresh rate-limit bucket per request, and
   // equivalent forms (leading-zero IPv4, IPv6 zone id) split one
