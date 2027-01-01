@@ -27,6 +27,15 @@ export function normalizeAccent(v: unknown): string {
   return accent.slice(0, 7);
 }
 
+/** "dark", "dark_mode", "DarkMode" -> "dark" (likewise light), else null. */
+export function canonicalTheme(v: unknown): "light" | "dark" | null {
+  if (typeof v !== "string") return null;
+  const s = v.trim().toLowerCase().replace(/[\s_-]+/g, "");
+  if (s === "dark" || s === "darkmode") return "dark";
+  if (s === "light" || s === "lightmode") return "light";
+  return null;
+}
+
 export function normalizeProject(
   id: string,
   data: Record<string, unknown>
@@ -52,10 +61,9 @@ export function normalizeProject(
         "bottom-left"
         ? "bottom-left"
         : "bottom-right",
-    theme:
-      typeof data.theme === "string" && data.theme.trim().toLowerCase() === "dark"
-        ? "dark"
-        : "light",
+    // "dark_mode" / "DarkMode" are the natural hand-edits next to
+    // the snake_case fields; only exact "dark" counted.
+    theme: canonicalTheme(data.theme) ?? "light",
     language: normalizeLang(
       typeof data.language === "string" ? data.language : null
     ),

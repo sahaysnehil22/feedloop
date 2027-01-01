@@ -334,12 +334,12 @@ export function normalizeWidgetCfg(raw: unknown): WidgetCfg {
     typeof r.widget_position === "string"
       ? r.widget_position.trim().toLowerCase().replace(/[\s_]+/g, "-")
       : "";
-  const theme = typeof r.theme === "string" ? r.theme.trim().toLowerCase() : "";
+  const theme = canonicalTheme(r.theme);
   const name = typeof r.name === "string" ? cleanWidgetName(r.name) : "";
   return {
     accent_color: normalizeAccentColor(accent) ?? "#111111",
     widget_position: position === "bottom-left" ? "bottom-left" : "bottom-right",
-    theme: theme === "dark" ? "dark" : "light",
+    theme: theme ?? "light",
     language: normalizeLang(typeof r.language === "string" ? r.language : null),
     hide_badge: parseHideBadge(r.hide_badge) ?? false,
     // Grapheme cap, not slice(0, 80): UTF-16 slicing cut an emoji
@@ -365,9 +365,8 @@ export function mergeWidgetCfg(
   // Canonicalise overrides the same way normalizeWidgetCfg does:
   // strict comparison lost hand-written iframe-URL overrides
   // (?theme=Dark&lang=spanish&hide_badge=true) to the fetched config.
-  const theme =
-    typeof overrides.theme === "string" ? overrides.theme.trim().toLowerCase() : "";
-  if (theme === "dark" || theme === "light") cfg.theme = theme;
+  const theme = canonicalTheme(overrides.theme);
+  if (theme) cfg.theme = theme;
   const position =
     typeof overrides.widget_position === "string"
       ? overrides.widget_position.trim().toLowerCase().replace(/[\s_]+/g, "-")
@@ -462,4 +461,13 @@ function normalizeAccentColor(accent: string): string | null {
   }
   // Keep the short form the widget already rendered; only alpha goes.
   return accent.length === 5 ? accent.slice(0, 4) : accent.slice(0, 7);
+}
+
+/** "dark", "dark_mode", "DarkMode" -> "dark" (likewise light), else null. */
+function canonicalTheme(v: unknown): "light" | "dark" | null {
+  if (typeof v !== "string") return null;
+  const s = v.trim().toLowerCase().replace(/[\s_-]+/g, "");
+  if (s === "dark" || s === "darkmode") return "dark";
+  if (s === "light" || s === "lightmode") return "light";
+  return null;
 }

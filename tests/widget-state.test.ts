@@ -547,3 +547,10 @@ test("widget row titles collapse spaces left around invisible characters", () =>
   });
   assert.equal(rows[0]?.title, "dark mode");
 });
+
+test("widget config accepts dark_mode/DarkMode theme spellings", () => {
+  assert.equal(normalizeWidgetCfg({ theme: "dark_mode" }).theme, "dark");
+  assert.equal(normalizeWidgetCfg({ theme: "DarkMode" }).theme, "dark");
+  assert.equal(mergeWidgetCfg({ theme: "light" }, { theme: "dark-mode" }).theme, "dark");
+  assert.equal(mergeWidgetCfg({ theme: "dark" }, { theme: "light_mode" }).theme, "light");
+});

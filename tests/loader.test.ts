@@ -387,3 +387,16 @@ test("loader accepts hide_badge 1 from cached config", () => {
   appended[0].listeners["click"]();
   assert.match(appended[1].src ?? "", /hide_badge=1/);
 });
+
+test("loader accepts dark_mode theme from cache and DarkMode attribute", () => {
+  const cache = JSON.stringify({
+    at: Date.now(),
+    cfg: { accent_color: "#111111", theme: "dark_mode", language: "en" },
+  });
+  const cached = runLoader({ cache });
+  cached.appended[0].listeners["click"]();
+  assert.match(cached.appended[1].src ?? "", /theme=dark/);
+  const attr = runLoader({ attrs: { "data-feedloop-theme": "DarkMode" } });
+  attr.appended[0].listeners["click"]();
+  assert.match(attr.appended[1].src ?? "", /theme=dark/);
+});

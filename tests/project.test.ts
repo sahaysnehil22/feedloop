@@ -176,3 +176,14 @@ test("normalizeProject accepts numeric/string 1 hide_badge", () => {
   assert.equal(normalizeProject("p", { name: "A", hide_badge: 0 }).hide_badge, false);
   assert.equal(normalizeProject("p", { name: "A", hide_badge: "0" }).hide_badge, false);
 });
+
+test("normalizeProject accepts dark_mode/DarkMode theme spellings", () => {
+  // Next to snake_case field names, "dark_mode" is the natural
+  // hand-edit (and DarkMode the JS one); only exact "dark" counted,
+  // so the widget silently stayed light.
+  for (const theme of ["dark_mode", "dark-mode", "DarkMode", "dark mode"]) {
+    assert.equal(normalizeProject("p", { name: "A", theme }).theme, "dark", theme);
+  }
+  assert.equal(normalizeProject("p", { name: "A", theme: "light_mode" }).theme, "light");
+  assert.equal(normalizeProject("p", { name: "A", theme: "solarized" }).theme, "light");
+});

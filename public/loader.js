@@ -76,6 +76,15 @@
       primary === "ingles" || primary === "inglés" ? "en" : null;
   }
 
+  // "dark_mode" / "DarkMode" canonicalise like the server does.
+  function canonicalTheme(v) {
+    if (typeof v !== "string") return null;
+    var s = v.trim().toLowerCase().replace(/[\s_-]+/g, "");
+    if (s === "dark" || s === "darkmode") return "dark";
+    if (s === "light" || s === "lightmode") return "light";
+    return null;
+  }
+
   // Config comes from localStorage cache or the network; never trust
   // its shape. In particular accent_color is interpolated into
   // cssText, so only a plain hex colour may pass.
@@ -97,8 +106,8 @@
     if (position === "bottom-left" || position === "bottom-right") {
       cfg.widget_position = position;
     }
-    var theme = typeof raw.theme === "string" ? raw.theme.trim().toLowerCase() : "";
-    if (theme === "dark" || theme === "light") cfg.theme = theme;
+    var theme = canonicalTheme(raw.theme);
+    if (theme) cfg.theme = theme;
     var lang = normalizeLang(raw.language);
     if (lang) cfg.language = lang;
     cfg.hide_badge = raw.hide_badge === true || raw.hide_badge === 1 ||
@@ -131,9 +140,8 @@
   function withOverrides(cfg) {
     var lang = normalizeLang(script.getAttribute("data-feedloop-lang"));
     if (lang) cfg.language = lang;
-    var theme = (script.getAttribute("data-feedloop-theme") || "")
-      .trim().toLowerCase();
-    if (theme === "dark" || theme === "light") cfg.theme = theme;
+    var theme = canonicalTheme(script.getAttribute("data-feedloop-theme"));
+    if (theme) cfg.theme = theme;
     return cfg;
   }
 
