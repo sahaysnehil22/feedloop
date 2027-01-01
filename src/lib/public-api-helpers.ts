@@ -351,14 +351,18 @@ export function titleMatchesSimilar(title: string, words: string[]): boolean {
   // tense is the same shape ("no exportan…" vs "Exportar",
   // "aprenden" vs "Aprender"); the one-letter -a/-e/-o endings
   // need a 5+ stem, as short nouns share them ("casa"/"casar").
+  // The -er/-ir family (-iendo/-ido, -en/-es, -er/-ir) allows a
+  // 3-letter stem ("comiendo"/"comer", "viviendo"/"vivir"): those
+  // endings are unambiguously verbal, unlike -ar/-ado, where the
+  // 4+ guard keeps "solar" apart from "solado".
   const spanishStem = (w: string): string | null => {
     for (const [ending, minStem] of [
-      ["iendo", 4], ["ando", 4], ["ados", 4], ["adas", 4],
-      ["idos", 4], ["idas", 4], ["ado", 4], ["ada", 4],
-      ["ido", 4], ["ida", 4],
-      ["amos", 4], ["emos", 4], ["imos", 4],
-      ["an", 4], ["en", 4], ["as", 4], ["es", 4],
-      ["ar", 4], ["er", 4], ["ir", 4],
+      ["iendo", 3], ["ando", 4], ["ados", 4], ["adas", 4],
+      ["idos", 3], ["idas", 3], ["ado", 4], ["ada", 4],
+      ["ido", 3], ["ida", 3],
+      ["amos", 4], ["emos", 3], ["imos", 3],
+      ["an", 4], ["en", 3], ["as", 4], ["es", 3],
+      ["ar", 4], ["er", 3], ["ir", 3],
       ["a", 5], ["e", 5], ["o", 5],
     ] as const) {
       if (w.endsWith(ending) && w.length - ending.length >= minStem) {

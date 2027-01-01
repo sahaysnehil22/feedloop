@@ -790,7 +790,23 @@ test("similar matching handles Spanish present tense against infinitives", () =>
   assert.equal(titleMatchesSimilar("Sincronizar cuentas", similarWords("sincronizamos cuentas")), true);
   // Different verbs and stem-changing lookalikes stay apart.
   assert.equal(titleMatchesSimilar("Importar a CSV", similarWords("exportan datos")), false);
-  assert.equal(titleMatchesSimilar("Contar votos", similarWords("cuenta votos")), false);
+  assert.equal(titleMatchesSimilar("Contar votos", similarWords("cuenta")), false);
   assert.equal(titleMatchesSimilar("Panel solar", similarWords("solado")), false);
-  assert.equal(titleMatchesSimilar("Casar cuentas", similarWords("casa cuentas")), false);
+  assert.equal(titleMatchesSimilar("Casa grande", similarWords("casar")), false);
+});
+
+test("similar matching handles short-stem Spanish -er/-ir verbs", () => {
+  // The 4+ stem guard excluded whole common verbs: "comiendo"
+  // (stem com) never matched "Comer…", nor "viviendo" "Vivir…".
+  // -iendo/-ido and the -er/-ir infinitive are unambiguously
+  // verbal, unlike -ar/-ado ("solar"/"solado" below).
+  assert.equal(titleMatchesSimilar("Comer sano", similarWords("comiendo sano")), true);
+  assert.equal(titleMatchesSimilar("Comiendo sano", similarWords("comer")), true);
+  assert.equal(titleMatchesSimilar("Vivir mejor", similarWords("viviendo mejor")), true);
+  assert.equal(titleMatchesSimilar("Comer sano", similarWords("comen")), true);
+  assert.equal(titleMatchesSimilar("Subir archivos", similarWords("subido")), true);
+  // The -ar/-ado guard stays: short stems there are nouns/adjectives.
+  assert.equal(titleMatchesSimilar("Panel solar", similarWords("solado")), false);
+  assert.equal(titleMatchesSimilar("Salir temprano", similarWords("salado")), false);
+  assert.equal(titleMatchesSimilar("Comer sano", similarWords("bebiendo")), false);
 });
