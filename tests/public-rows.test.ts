@@ -217,3 +217,14 @@ test("normalizeStatus accepts camelCase and dotted in_progress spellings", () =>
   assert.equal(normalizeStatus("in__progress"), "in_progress");
   assert.equal(normalizeStatus("bogus"), "open");
 });
+
+test("normalizeStatus strips stray punctuation around the status", () => {
+  // "planned." was handled, but "planned!", "(planned)" and
+  // "in progress:" still fell back to "open" and emptied the
+  // roadmap column for a hand-edited document.
+  assert.equal(normalizeStatus("planned!"), "planned");
+  assert.equal(normalizeStatus("(planned)"), "planned");
+  assert.equal(normalizeStatus("in progress:"), "in_progress");
+  assert.equal(normalizeStatus("[launched]"), "launched");
+  assert.equal(normalizeStatus("bogus!"), "open");
+});
