@@ -576,3 +576,29 @@ test("mergeWidgetCfg honours spa/espanol language overrides", () => {
   assert.equal(mergeWidgetCfg({ language: "en" }, { language: "espanol" }).language, "es");
   assert.equal(mergeWidgetCfg({ language: "es" }, { language: "ingles" }).language, "en");
 });
+
+test("widget drops punctuation-only titles and names like the server", () => {
+  // Server cleanTitle rejects titles with no letter/digit/symbol,
+  // but the widget row cleaner kept "!!! ---" as a rendered card
+  // and a punctuation-only project name as the header instead of
+  // the "Feedback" fallback.
+  assert.deepEqual(
+    parseSuggestions({
+      suggestions: [
+        { id: "1", title: "!!! ---", status: "open", votes: 1 },
+        { id: "2", title: "Real idea", status: "open", votes: 1 },
+      ],
+    }).map((r) => r.id),
+    ["2"]
+  );
+  assert.deepEqual(
+    parseEntries({
+      entries: [{ id: "e1", title: "???", body: "x", published_at: "" }],
+    }),
+    []
+  );
+  assert.equal(normalizeWidgetCfg({ name: "!!!" }).name, "Feedback");
+  assert.equal(mergeWidgetCfg({ name: "Acme" }, { name: "---" }).name, "Acme");
+  // Emoji/symbol titles are visible and stay.
+  assert.equal(normalizeWidgetCfg({ name: "🎉" }).name, "🎉");
+});

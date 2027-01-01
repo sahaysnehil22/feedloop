@@ -151,7 +151,11 @@ function cleanRowTitle(text: string, max: number): string {
   // Strip first, then collapse: an invisible between two spaces
   // otherwise left a double space (mirrors server cleanTitle).
   const oneLine = stripInvisible(text).replace(/\s+/g, " ").trim();
-  return capGraphemes(oneLine, max).trimEnd();
+  const capped = capGraphemes(oneLine, max).trimEnd();
+  // Mirror server cleanTitle: no letter/digit/symbol means nothing
+  // visible, so the row is dropped instead of rendering a
+  // punctuation-only card.
+  return /[\p{L}\p{N}\p{S}]/u.test(capped) ? capped : "";
 }
 
 function cleanRowBody(text: string, max: number): string {
@@ -401,9 +405,14 @@ function cleanWidgetName(name: string): string {
   // characters stayed truthy and rendered a blank header instead of
   // the "Feedback" fallback. Collapse after stripping so an
   // invisible between two spaces does not leave a double space.
-  return stripInvisible(name.replace(/[\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0]/g, " "))
+  const cleaned = stripInvisible(
+    name.replace(/[\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0]/g, " ")
+  )
     .replace(/\s+/g, " ")
     .trim();
+  // Punctuation-only names render as a meaningless header; treat
+  // as absent so the "Feedback" fallback / fetched name wins.
+  return /[\p{L}\p{N}\p{S}]/u.test(cleaned) ? cleaned : "";
 }
 
 /** Boolean flag in boolean or string ("true"/"yes"/"on"/"false"/"no"/"off") form. */
