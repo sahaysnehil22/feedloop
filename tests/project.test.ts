@@ -210,3 +210,11 @@ test("normalizeProject accepts yes/no/on/off hide_badge spellings", () => {
     assert.equal(normalizeProject("p", { name: "A", hide_badge }).hide_badge, false, hide_badge);
   }
 });
+
+test("normalizeProject accepts bare hex accents without the hash", () => {
+  // Brand colours are commonly copied as bare hex ("0af",
+  // "ff0000"); only the #-form counted, reverting to near-black.
+  assert.equal(normalizeProject("p", { name: "A", accent_color: "0af" }).accent_color, "#00aaff");
+  assert.equal(normalizeProject("p", { name: "A", accent_color: "FF0000" }).accent_color, "#FF0000");
+  assert.equal(normalizeProject("p", { name: "A", accent_color: "red" }).accent_color, "#111111");
+});

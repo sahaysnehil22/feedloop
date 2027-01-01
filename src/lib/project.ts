@@ -11,7 +11,9 @@ import { toISO } from "./time.ts";
 import { cleanTitle } from "./public-api-helpers.ts";
 
 export const DEFAULT_ACCENT = "#111111";
-const ACCENT_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+// Bare hex ("0af", "ff0000") counts too: brand colours are
+// commonly copied without the hash.
+const ACCENT_RE = /^#?(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
 export function normalizeAccent(v: unknown): string {
   const accent = typeof v === "string" ? v.trim() : "";
@@ -21,10 +23,11 @@ export function normalizeAccent(v: unknown): string {
   // saving settings silently overwrote the accent with #000000.
   // Alpha forms (#rgba / #rrggbbaa) drop the alpha channel for the
   // same reason instead of reverting the whole colour to default.
-  if (accent.length === 4 || accent.length === 5) {
-    return `#${[...accent.slice(1, 4)].map((c) => c + c).join("")}`;
+  const hex = accent.replace(/^#/, "");
+  if (hex.length === 3 || hex.length === 4) {
+    return `#${[...hex.slice(0, 3)].map((c) => c + c).join("")}`;
   }
-  return accent.slice(0, 7);
+  return `#${hex.slice(0, 6)}`;
 }
 
 /** "dark", "dark_mode", "DarkMode" -> "dark" (likewise light), else null. */

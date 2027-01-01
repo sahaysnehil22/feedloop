@@ -460,11 +460,13 @@ function capGraphemes(text: string, max: number): string {
 
 /** Hex accent without alpha (#rgba/#rrggbbaa drop it), or null. */
 function normalizeAccentColor(accent: string): string | null {
-  if (!/^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(accent)) {
+  // Bare hex ("0af") counts too, like the server.
+  if (!/^#?(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(accent)) {
     return null;
   }
+  const hex = accent.replace(/^#/, "");
   // Keep the short form the widget already rendered; only alpha goes.
-  return accent.length === 5 ? accent.slice(0, 4) : accent.slice(0, 7);
+  return `#${hex.length === 4 ? hex.slice(0, 3) : hex.slice(0, 6)}`;
 }
 
 /** "dark", "dark_mode", "DarkMode" -> "dark" (likewise light), else null. */

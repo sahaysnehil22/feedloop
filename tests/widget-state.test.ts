@@ -627,3 +627,11 @@ test("submit/vote success checks reject a stringly ok:false payload", () => {
   assert.equal(confirmedVoteCount({ ok: "false", votes: 5 }), null);
   assert.equal(confirmedVoteCount({ ok: "true", votes: 5 }), 5);
 });
+
+test("widget config accepts bare hex accents without the hash", () => {
+  assert.equal(normalizeWidgetCfg({ accent_color: "0af" }).accent_color, "#0af");
+  assert.equal(
+    mergeWidgetCfg({ accent_color: "#ff0000" }, { accent_color: "00ff00" }).accent_color,
+    "#00ff00"
+  );
+});

@@ -424,3 +424,12 @@ test("loader honours data-feedloop-lang=spa", () => {
   const { appended } = runLoader({ attrs: { "data-feedloop-lang": "spa" } });
   assert.equal(appended[0].attrs["aria-label"], "Abrir panel de feedback");
 });
+
+test("loader accepts bare hex accent from cached config", () => {
+  const cache = JSON.stringify({
+    at: Date.now(),
+    cfg: { accent_color: "ff0000", theme: "light", language: "en" },
+  });
+  const { appended } = runLoader({ cache });
+  assert.match(appended[0].style.cssText, /background:#ff0000;/);
+});

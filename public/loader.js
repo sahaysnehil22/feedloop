@@ -103,10 +103,12 @@
     // "true") is the same config the server accepts; strict
     // equality reverted each value to the default here.
     var accent = typeof raw.accent_color === "string" ? raw.accent_color.trim() : "";
-    if (/^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(accent)) {
+    // Bare hex ("ff0000") counts too, like the server.
+    if (/^#?(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(accent)) {
       // Drop alpha (#rgba / #rrggbbaa): the pill is opaque, and
       // reverting a real brand colour to black helps nobody.
-      cfg.accent_color = accent.length === 5 ? accent.slice(0, 4) : accent.slice(0, 7);
+      var hex = accent.replace(/^#/, "");
+      cfg.accent_color = "#" + (hex.length === 4 ? hex.slice(0, 3) : hex.slice(0, 6));
     }
     var position = canonicalPosition(raw.widget_position);
     if (position) cfg.widget_position = position;
