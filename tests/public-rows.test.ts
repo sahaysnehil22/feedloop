@@ -228,3 +228,18 @@ test("normalizeStatus strips stray punctuation around the status", () => {
   assert.equal(normalizeStatus("[launched]"), "launched");
   assert.equal(normalizeStatus("bogus!"), "open");
 });
+
+test("resolveNewsLink trims a padded suggestion id", () => {
+  // Ids are trimmed everywhere else (widget row parsers), but a
+  // padded select value (" a ") matched nothing here, so the
+  // publish silently dropped the link and never launched the idea.
+  const list = [
+    { id: "a", status: "planned" as const },
+    { id: " b ", status: "open" as const },
+    { id: "c", status: "discarded" as const },
+  ];
+  assert.equal(resolveNewsLink(" a ", list), "a");
+  assert.equal(resolveNewsLink("b", list), "b");
+  assert.equal(resolveNewsLink("   ", list), null);
+  assert.equal(resolveNewsLink(" c ", list), null);
+});

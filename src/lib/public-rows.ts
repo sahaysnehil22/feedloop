@@ -163,8 +163,16 @@ export function resolveNewsLink(
   link: string,
   suggestions: readonly { id: string; status: Status }[]
 ): string | null {
-  const target = suggestions.find((x) => x.id === link);
-  return target && canLinkToChangelog(target.status) ? target.id : null;
+  // Trim like every other id path (widget row parsers): a padded
+  // select value matched nothing, so publishing silently dropped
+  // the link and never flipped the suggestion to launched. The
+  // stored id is returned trimmed, never padded.
+  const wanted = typeof link === "string" ? link.trim() : "";
+  if (!wanted) return null;
+  const target = suggestions.find(
+    (x) => typeof x.id === "string" && x.id.trim() === wanted
+  );
+  return target && canLinkToChangelog(target.status) ? target.id.trim() : null;
 }
 
 /**
