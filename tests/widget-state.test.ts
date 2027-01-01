@@ -538,3 +538,12 @@ test("widget config accepts numeric hide_badge", () => {
   assert.equal(normalizeWidgetCfg({ hide_badge: 0 }).hide_badge, false);
   assert.equal(mergeWidgetCfg({}, { hide_badge: 1 }).hide_badge, true);
 });
+
+test("widget row titles collapse spaces left around invisible characters", () => {
+  // Same ordering bug as the server cleanTitle: collapse ran before
+  // stripInvisible, leaving a double space in the rendered card.
+  const rows = parseSuggestions({
+    suggestions: [{ id: "1", title: "dark \u200b mode", status: "open", votes: 1 }],
+  });
+  assert.equal(rows[0]?.title, "dark mode");
+});

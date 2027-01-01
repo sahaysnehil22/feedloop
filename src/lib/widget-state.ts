@@ -148,7 +148,9 @@ function stripInvisible(text: string): string {
 }
 
 function cleanRowTitle(text: string, max: number): string {
-  const oneLine = stripInvisible(text.replace(/\s+/g, " ")).trim();
+  // Strip first, then collapse: an invisible between two spaces
+  // otherwise left a double space (mirrors server cleanTitle).
+  const oneLine = stripInvisible(text).replace(/\s+/g, " ").trim();
   return capGraphemes(oneLine, max).trimEnd();
 }
 

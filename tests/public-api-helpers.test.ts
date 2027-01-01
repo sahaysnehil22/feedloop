@@ -683,3 +683,12 @@ test("cleanTitle rejects titles with no visible letter, digit or symbol", () => 
   assert.equal(cleanTitle("1️⃣ first idea", 140), "1️⃣ first idea");
   assert.equal(cleanTitle("🎉🎉🎉", 140), "🎉🎉🎉");
 });
+
+test("cleanTitle collapses spaces left around invisible characters", () => {
+  // Whitespace collapsed before cleanStr stripped zero-width/bidi
+  // characters, so "dark <ZWSP> mode" kept a double space on the
+  // card (cleanWidgetName already collapsed after stripping).
+  assert.equal(cleanTitle("dark \u200b mode please", 140), "dark mode please");
+  assert.equal(cleanTitle("dark \u202e mode", 140), "dark mode");
+  assert.equal(cleanTitle("\u200b dark mode", 140), "dark mode");
+});
