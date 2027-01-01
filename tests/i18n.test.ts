@@ -104,3 +104,15 @@ test("normalizeLang accepts the ISO 639-2 spa code", () => {
   assert.equal(normalizeLang("spa"), "es");
   assert.equal(normalizeLang("SPA"), "es");
 });
+
+test("getStrings and t resolve raw language tags, not just en/es", () => {
+  // Callers that hand over a raw tag ("es-ES" from a browser or
+  // embed attribute) got English: only exact "es" hit the Spanish
+  // dictionary, even though normalizeLang resolves the same tag.
+  assert.equal(getStrings("es-ES" as never)["widget.vote"], "Votar");
+  assert.equal(getStrings("es_MX" as never)["widget.vote"], "Votar");
+  assert.equal(getStrings("spa" as never)["widget.vote"], "Votar");
+  assert.equal(t("es-MX" as never, "widget.vote"), "Votar");
+  assert.equal(getStrings("en-US" as never)["widget.vote"], "Vote");
+  assert.equal(getStrings("fr" as never)["widget.vote"], "Vote");
+});

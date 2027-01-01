@@ -1,4 +1,4 @@
-import { canonicalStatus, type Lang, type Status } from "./types.ts";
+import { canonicalStatus, normalizeLang, type Lang, type Status } from "./types.ts";
 
 export { normalizeLang } from "./types.ts";
 
@@ -379,10 +379,12 @@ const es: Strings = {
 const dicts: Record<Lang, Strings> = { en, es };
 
 export function getStrings(lang: Lang): Strings {
-  // Own-property check: dicts["constructor"] inherits Object's
-  // constructor, which is not a dictionary and made every lookup
-  // return undefined instead of falling back to English.
-  return Object.hasOwn(dicts, lang) ? dicts[lang] : en;
+  // Resolve through normalizeLang, not exact-key lookup: a raw tag
+  // ("es-ES", "spa") handed over by a caller fell back to English
+  // even though normalizeLang maps it to Spanish, and a bogus key
+  // like "constructor" (Object's constructor, not a dictionary)
+  // still lands on English.
+  return dicts[normalizeLang(lang)];
 }
 
 export function t(lang: Lang, key: keyof Strings): string {
