@@ -29,6 +29,16 @@ export function toISO(v: unknown): string {
     if (ymd && !isRealCalendarDay(+ymd[1], +ymd[2], +ymd[3])) return "";
     const mdy = /^(\d{1,2})[/.](\d{1,2})[/.](\d{4})(?=$|[T ])/.exec(trimmed);
     if (mdy && !isRealCalendarDay(+mdy[3], +mdy[1], +mdy[2])) return "";
+    // Month-name shapes roll over the same way ("Feb 30, 2026"
+    // became Mar 2); validate the named day too, in either order.
+    const named = MONTH_NAME_DATE.exec(trimmed);
+    if (named) {
+      // Groups: (month, day, year) | (day, month, year) | (year, month, day).
+      const month = MONTHS[(named[1] ?? named[5] ?? named[8]).toLowerCase()];
+      const day = +(named[2] ?? named[4] ?? named[9]);
+      const year = +(named[3] ?? named[6] ?? named[7]);
+      if (month && !isRealCalendarDay(year, month, day)) return "";
+    }
     return validISO(new Date(trimmed));
   }
   if (v instanceof Date) return validISO(v);
@@ -115,3 +125,19 @@ function isRealCalendarDay(year: number, month: number, day: number): boolean {
   const daysInMonth = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   return day <= daysInMonth[month - 1];
 }
+
+const MONTHS: Record<string, number> = {
+  jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3,
+  apr: 4, april: 4, may: 5, jun: 6, june: 6, jul: 7, july: 7,
+  aug: 8, august: 8, sep: 9, sept: 9, september: 9, oct: 10,
+  october: 10, nov: 11, november: 11, dec: 12, december: 12,
+};
+const MONTH_NAME =
+  "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+/** "Feb 30, 2026" | "30 February 2026" | "2026 Feb 30" (groups per shape). */
+const MONTH_NAME_DATE = new RegExp(
+  `^${MONTH_NAME}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4})` +
+    `|^(\\d{1,2})(?:st|nd|rd|th)?\\s+${MONTH_NAME}\\.?,?\\s+(\\d{4})` +
+    `|^(\\d{4})[\\s-]+${MONTH_NAME}\\.?[\\s-]+(\\d{1,2})`,
+  "i"
+);

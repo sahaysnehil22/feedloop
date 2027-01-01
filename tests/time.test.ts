@@ -110,3 +110,15 @@ test("toISO rejects impossible slash/dot dates instead of rolling over", () => {
   assert.notEqual(toISO("2026/02/27"), "");
   assert.notEqual(toISO("02/27/2026"), "");
 });
+
+test("toISO rejects impossible month-name dates instead of rolling over", () => {
+  // The calendar-day guard covered ISO/slash/dot shapes, but the
+  // Date parser also accepts month names and rolled "Feb 30, 2026"
+  // to Mar 2, silently moving a hand-edited published_at.
+  assert.equal(toISO("Feb 30, 2026"), "");
+  assert.equal(toISO("30 February 2026"), "");
+  assert.equal(toISO("April 31, 2026"), "");
+  assert.equal(toISO("2026 Feb 30"), "");
+  assert.notEqual(toISO("Feb 27, 2026"), "");
+  assert.notEqual(toISO("27 February 2026"), "");
+});
