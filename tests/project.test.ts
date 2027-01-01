@@ -187,3 +187,15 @@ test("normalizeProject accepts dark_mode/DarkMode theme spellings", () => {
   assert.equal(normalizeProject("p", { name: "A", theme: "light_mode" }).theme, "light");
   assert.equal(normalizeProject("p", { name: "A", theme: "solarized" }).theme, "light");
 });
+
+test("normalizeProject accepts bottomLeft/bottom.left position spellings", () => {
+  // camelCase is the JS spelling and dots the console-edit one;
+  // both silently reverted the pill to bottom-right.
+  for (const widget_position of ["bottomLeft", "bottom.left", "BottomLeft"]) {
+    assert.equal(
+      normalizeProject("p", { name: "A", widget_position }).widget_position,
+      "bottom-left",
+      widget_position
+    );
+  }
+});

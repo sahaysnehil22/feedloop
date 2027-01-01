@@ -554,3 +554,11 @@ test("widget config accepts dark_mode/DarkMode theme spellings", () => {
   assert.equal(mergeWidgetCfg({ theme: "light" }, { theme: "dark-mode" }).theme, "dark");
   assert.equal(mergeWidgetCfg({ theme: "dark" }, { theme: "light_mode" }).theme, "light");
 });
+
+test("widget config accepts bottomLeft/bottom.left position spellings", () => {
+  assert.equal(normalizeWidgetCfg({ widget_position: "bottomLeft" }).widget_position, "bottom-left");
+  assert.equal(
+    mergeWidgetCfg({ widget_position: "bottom-right" }, { widget_position: "bottom.left" }).widget_position,
+    "bottom-left"
+  );
+});

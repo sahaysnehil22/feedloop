@@ -36,6 +36,20 @@ export function canonicalTheme(v: unknown): "light" | "dark" | null {
   return null;
 }
 
+/** Position spellings ("bottom_left", "bottomLeft", "bottom.left") -> canonical, else null. */
+export function canonicalPosition(
+  v: unknown
+): "bottom-right" | "bottom-left" | null {
+  if (typeof v !== "string") return null;
+  const s = v
+    .trim()
+    .replace(/([a-z])([A-Z])/g, "$1-$2")
+    .toLowerCase()
+    .replace(/[\s._-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return s === "bottom-left" || s === "bottom-right" ? s : null;
+}
+
 export function normalizeProject(
   id: string,
   data: Record<string, unknown>
@@ -53,14 +67,11 @@ export function normalizeProject(
     public_key:
       typeof data.public_key === "string" ? data.public_key.trim() : "",
     accent_color: normalizeAccent(data.accent_color),
-    // Snake_case "bottom_left" is the natural hand-edit next to
-    // the snake_case field names; only the hyphen form counted.
+    // Snake_case "bottom_left", camelCase "bottomLeft" and dotted
+    // "bottom.left" are the natural hand-edits; only the hyphen
+    // form counted and the pill silently stayed bottom-right.
     widget_position:
-      typeof data.widget_position === "string" &&
-      data.widget_position.trim().toLowerCase().replace(/[\s_]+/g, "-") ===
-        "bottom-left"
-        ? "bottom-left"
-        : "bottom-right",
+      canonicalPosition(data.widget_position) ?? "bottom-right",
     // "dark_mode" / "DarkMode" are the natural hand-edits next to
     // the snake_case fields; only exact "dark" counted.
     theme: canonicalTheme(data.theme) ?? "light",

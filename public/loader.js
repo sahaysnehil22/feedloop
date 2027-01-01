@@ -85,6 +85,14 @@
     return null;
   }
 
+  // Position spellings ("bottom_left", "bottomLeft", "bottom.left").
+  function canonicalPosition(v) {
+    if (typeof v !== "string") return null;
+    var s = v.trim().replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase()
+      .replace(/[\s._-]+/g, "-").replace(/^-+|-+$/g, "");
+    return s === "bottom-left" || s === "bottom-right" ? s : null;
+  }
+
   // Config comes from localStorage cache or the network; never trust
   // its shape. In particular accent_color is interpolated into
   // cssText, so only a plain hex colour may pass.
@@ -100,12 +108,8 @@
       // reverting a real brand colour to black helps nobody.
       cfg.accent_color = accent.length === 5 ? accent.slice(0, 4) : accent.slice(0, 7);
     }
-    // Snake_case "bottom_left" canonicalises like the server does.
-    var position = typeof raw.widget_position === "string"
-      ? raw.widget_position.trim().toLowerCase().replace(/[\s_]+/g, "-") : "";
-    if (position === "bottom-left" || position === "bottom-right") {
-      cfg.widget_position = position;
-    }
+    var position = canonicalPosition(raw.widget_position);
+    if (position) cfg.widget_position = position;
     var theme = canonicalTheme(raw.theme);
     if (theme) cfg.theme = theme;
     var lang = normalizeLang(raw.language);

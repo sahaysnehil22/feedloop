@@ -329,16 +329,12 @@ export function normalizeWidgetCfg(raw: unknown): WidgetCfg {
   // "true") is the same config; strict equality silently reverted
   // each to the default (project.ts normalises the same way).
   const accent = typeof r.accent_color === "string" ? r.accent_color.trim() : "";
-  // Snake_case "bottom_left" canonicalises like the server does.
-  const position =
-    typeof r.widget_position === "string"
-      ? r.widget_position.trim().toLowerCase().replace(/[\s_]+/g, "-")
-      : "";
+  const position = canonicalPosition(r.widget_position);
   const theme = canonicalTheme(r.theme);
   const name = typeof r.name === "string" ? cleanWidgetName(r.name) : "";
   return {
     accent_color: normalizeAccentColor(accent) ?? "#111111",
-    widget_position: position === "bottom-left" ? "bottom-left" : "bottom-right",
+    widget_position: position ?? "bottom-right",
     theme: theme ?? "light",
     language: normalizeLang(typeof r.language === "string" ? r.language : null),
     hide_badge: parseHideBadge(r.hide_badge) ?? false,
@@ -367,13 +363,8 @@ export function mergeWidgetCfg(
   // (?theme=Dark&lang=spanish&hide_badge=true) to the fetched config.
   const theme = canonicalTheme(overrides.theme);
   if (theme) cfg.theme = theme;
-  const position =
-    typeof overrides.widget_position === "string"
-      ? overrides.widget_position.trim().toLowerCase().replace(/[\s_]+/g, "-")
-      : "";
-  if (position === "bottom-left" || position === "bottom-right") {
-    cfg.widget_position = position;
-  }
+  const position = canonicalPosition(overrides.widget_position);
+  if (position) cfg.widget_position = position;
   const accent =
     typeof overrides.accent_color === "string" ? overrides.accent_color.trim() : "";
   const accentColor = normalizeAccentColor(accent);
@@ -470,4 +461,16 @@ function canonicalTheme(v: unknown): "light" | "dark" | null {
   if (s === "dark" || s === "darkmode") return "dark";
   if (s === "light" || s === "lightmode") return "light";
   return null;
+}
+
+/** Position spellings ("bottom_left", "bottomLeft", "bottom.left") -> canonical, else null. */
+function canonicalPosition(v: unknown): "bottom-right" | "bottom-left" | null {
+  if (typeof v !== "string") return null;
+  const s = v
+    .trim()
+    .replace(/([a-z])([A-Z])/g, "$1-$2")
+    .toLowerCase()
+    .replace(/[\s._-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return s === "bottom-left" || s === "bottom-right" ? s : null;
 }

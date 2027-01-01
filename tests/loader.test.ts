@@ -400,3 +400,12 @@ test("loader accepts dark_mode theme from cache and DarkMode attribute", () => {
   attr.appended[0].listeners["click"]();
   assert.match(attr.appended[1].src ?? "", /theme=dark/);
 });
+
+test("loader accepts bottomLeft position from cached config", () => {
+  const cache = JSON.stringify({
+    at: Date.now(),
+    cfg: { accent_color: "#111111", theme: "light", language: "en", widget_position: "bottomLeft" },
+  });
+  const { appended } = runLoader({ cache });
+  assert.match(appended[0].style.cssText, /left:20px;/);
+});
