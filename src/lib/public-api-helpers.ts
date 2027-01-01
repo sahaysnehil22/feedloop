@@ -347,13 +347,21 @@ export function titleMatchesSimilar(title: string, words: string[]): boolean {
   // ("exportando"/"exportado" vs "Exportar"): neither is a prefix
   // of the other past "exporta", so the English suffix rule above
   // never fired. Equal stems after stripping a verb ending only,
-  // with a 4+ stem so "solar" does not match "solado".
+  // with a 4+ stem so "solar" does not match "solado". Present
+  // tense is the same shape ("no exportan…" vs "Exportar",
+  // "aprenden" vs "Aprender"); the one-letter -a/-e/-o endings
+  // need a 5+ stem, as short nouns share them ("casa"/"casar").
   const spanishStem = (w: string): string | null => {
-    for (const ending of [
-      "iendo", "ando", "ados", "adas", "idos", "idas",
-      "ado", "ada", "ido", "ida", "ar", "er", "ir",
-    ]) {
-      if (w.endsWith(ending) && w.length - ending.length >= 4) {
+    for (const [ending, minStem] of [
+      ["iendo", 4], ["ando", 4], ["ados", 4], ["adas", 4],
+      ["idos", 4], ["idas", 4], ["ado", 4], ["ada", 4],
+      ["ido", 4], ["ida", 4],
+      ["amos", 4], ["emos", 4], ["imos", 4],
+      ["an", 4], ["en", 4], ["as", 4], ["es", 4],
+      ["ar", 4], ["er", 4], ["ir", 4],
+      ["a", 5], ["e", 5], ["o", 5],
+    ] as const) {
+      if (w.endsWith(ending) && w.length - ending.length >= minStem) {
         return w.slice(0, -ending.length);
       }
     }

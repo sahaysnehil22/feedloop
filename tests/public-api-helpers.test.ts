@@ -777,3 +777,20 @@ test("similarWords drops let/you request framing, not just question words", () =
   assert.deepEqual(similarWords("lets export csv"), ["export", "csv"]);
   assert.deepEqual(similarWords("you can export csv"), ["export", "csv"]);
 });
+
+test("similar matching handles Spanish present tense against infinitives", () => {
+  // Gerund/participle matched, present tense did not: "no exportan
+  // los datos" never matched "Exportar a CSV", nor "aprende" the
+  // existing "Aprender…" idea. Both directions, -ar/-er/-ir.
+  assert.equal(titleMatchesSimilar("Exportar a CSV", similarWords("no exportan datos")), true);
+  assert.equal(titleMatchesSimilar("No exportan los datos", similarWords("exportar")), true);
+  assert.equal(titleMatchesSimilar("Exportar a CSV", similarWords("exporta datos")), true);
+  assert.equal(titleMatchesSimilar("Aprender idiomas", similarWords("aprenden rapido")), true);
+  assert.equal(titleMatchesSimilar("Escribir notas", similarWords("escriben notas")), true);
+  assert.equal(titleMatchesSimilar("Sincronizar cuentas", similarWords("sincronizamos cuentas")), true);
+  // Different verbs and stem-changing lookalikes stay apart.
+  assert.equal(titleMatchesSimilar("Importar a CSV", similarWords("exportan datos")), false);
+  assert.equal(titleMatchesSimilar("Contar votos", similarWords("cuenta votos")), false);
+  assert.equal(titleMatchesSimilar("Panel solar", similarWords("solado")), false);
+  assert.equal(titleMatchesSimilar("Casar cuentas", similarWords("casa cuentas")), false);
+});
