@@ -37,16 +37,19 @@ export function parseVoted(raw: string | null): Record<string, boolean> {
     }
     const out: Record<string, boolean> = {};
     let kept = 0;
-    for (const [k, v] of Object.entries(parsed)) {
+    for (const [rawKey, v] of Object.entries(parsed)) {
+      // Row parsers trim ids; a padded key here never matched the
+      // board's id, so the button showed unvoted for a real vote.
+      const k = rawKey.trim();
       // "__proto__" assignment is a silent no-op on a plain object
       // and "constructor" shadows the prototype lookup the widget
       // relies on; neither is a real suggestion id.
-      if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
+      if (!k || k === "__proto__" || k === "constructor" || k === "prototype") continue;
       // Suggestion ids are short; a corrupted map with tens of
       // thousands of entries (or giant keys) was kept whole and
       // re-serialised on every vote.
       if (k.length > 128) continue;
-      if (v === true) {
+      if (v === true && !out[k]) {
         out[k] = true;
         if (++kept >= 1000) break;
       }

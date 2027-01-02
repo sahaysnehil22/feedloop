@@ -698,3 +698,14 @@ test("widget success checks reject a numeric ok:0 payload", () => {
   assert.equal(submitSucceeded(true, { ok: 1 }), true);
   assert.equal(confirmedVoteCount({ ok: 1, votes: 5 }), 5);
 });
+
+test("parseVoted trims padded suggestion ids like every other id path", () => {
+  // Row parsers trim ids, so a voted map written by an older
+  // build (or hand-edited) with padded keys never matched the
+  // board's ids: the vote button showed unvoted and clicking
+  // sent an upvote the server already had.
+  assert.deepEqual(
+    parseVoted(JSON.stringify({ " abc ": true, def: true, "  ": true })),
+    { abc: true, def: true }
+  );
+});
