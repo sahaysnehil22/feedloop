@@ -907,3 +907,13 @@ test("cleanStr treats blank fillers as spaces in bodies too", () => {
   assert.equal(cleanStr("\u3164\u3164", 2000), "");
   assert.equal(cleanStr("Hello\u3164world", 2000), "Hello world");
 });
+
+test("normalizeEmail strips repeated trailing dots from the domain", () => {
+  // One trailing root dot was stripped, so "a@example.com.." kept
+  // a dot, failed validation, and the voter was told their real
+  // address was invalid over a copy-paste artefact.
+  assert.equal(normalizeEmail("a@EXAMPLE.COM.."), "a@example.com");
+  assert.equal(isValidEmail(normalizeEmail("a@example.com...")), true);
+  // An empty label inside the domain is still invalid.
+  assert.equal(isValidEmail(normalizeEmail("a@example..com")), false);
+});
