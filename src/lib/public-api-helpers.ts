@@ -183,6 +183,12 @@ function graphemes(text: string): string[] {
 
 export function cleanStr(v: unknown, max: number): string {
   if (typeof v !== "string" || max <= 0) return "";
+  // Blank fillers (Hangul/braille/Khmer fillers, halfwidth filler)
+  // render as nothing: a body of only fillers stayed truthy and
+  // rendered as an empty paragraph, and between words they are a
+  // visual space, so they become one (cleanTitle relied on this
+  // for titles; bodies need it too).
+  v = v.replace(/[\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0]/g, " ");
   // Strip C0/C1 controls (keeping \n and \t for descriptions),
   // zero-width space / bidi marks and overrides, soft hyphen, word
   // joiner, invisible operators and tag characters (but not ZWNJ/ZWJ,
@@ -209,19 +215,11 @@ export function cleanStr(v: unknown, max: number): string {
  * descriptions keep their line breaks via cleanStr.
  */
 export function cleanTitle(v: unknown, max: number): string {
-  // Blank fillers (Hangul/braille/Khmer fillers, halfwidth filler)
-  // render as nothing but count as graphemes: three of them passed
-  // the title minimum and posted a blank card. They separate words
-  // visually, so they become a space before collapsing, not a join.
-  // Collapse after cleanStr strips invisibles, not before: a
-  // zero-width/bidi character between two spaces otherwise left a
-  // double space in the rendered title.
-  const cleaned = cleanStr(
-    typeof v === "string"
-      ? v.replace(/[\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0]/g, " ")
-      : v,
-    max
-  ).replace(/\s+/g, " ").trim();
+  // Collapse after cleanStr strips invisibles (and turns blank
+  // fillers into spaces), not before: a zero-width/bidi character
+  // between two spaces otherwise left a double space in the
+  // rendered title.
+  const cleaned = cleanStr(v, max).replace(/\s+/g, " ").trim();
   // No letter, digit or symbol at all means nothing visible:
   // combining marks / variation selectors spaced apart counted as
   // graphemes and passed the title minimum as a blank card, and a

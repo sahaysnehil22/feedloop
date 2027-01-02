@@ -899,3 +899,11 @@ test("looksSpam flags banned terms with stretched letters", () => {
   assert.equal(looksSpam("Add XXXL size option please"), false);
   assert.equal(looksSpam("Casino Royale theme night"), true);
 });
+
+test("cleanStr treats blank fillers as spaces in bodies too", () => {
+  // Titles already did this via cleanTitle, but a description,
+  // note or changelog body of only blank fillers stayed truthy
+  // and rendered as an empty paragraph everywhere.
+  assert.equal(cleanStr("\u3164\u3164", 2000), "");
+  assert.equal(cleanStr("Hello\u3164world", 2000), "Hello world");
+});

@@ -663,3 +663,26 @@ test("parseSimilar never prompts to vote on a discarded idea", () => {
   );
   assert.deepEqual(rows.map((r) => r.id), ["2"]);
 });
+
+test("widget rows treat blank fillers as spaces like the server", () => {
+  // cleanTitle on the server turns blank fillers into a space,
+  // so a filler-only title is dropped and "Dark<fill>mode"
+  // reads "Dark mode". The widget row cleaner did neither: a
+  // filler-only row rendered as a blank card (the Hangul filler
+  // is a letter to the visible-character check).
+  const rows = parseSuggestions({
+    suggestions: [
+      { id: "1", title: "\u3164\u3164\u3164", status: "open", votes: 1 },
+      {
+        id: "2",
+        title: "Dark\u3164mode",
+        description: "\u3164\u3164",
+        status: "open",
+        votes: 1,
+      },
+    ],
+  });
+  assert.deepEqual(rows.map((r) => r.id), ["2"]);
+  assert.equal(rows[0].title, "Dark mode");
+  assert.equal(rows[0].description, "");
+});

@@ -145,6 +145,10 @@ export async function sectionJson<T = Record<string, unknown>>(
  */
 function stripInvisible(text: string): string {
   return text
+    // Blank fillers become a space, mirroring server cleanStr:
+    // a filler-only title passed the visible check below (the
+    // Hangul filler is a letter) and rendered as a blank card.
+    .replace(/[\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0]/g, " ")
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2065\u2066-\u2069\ufeff\ufff0-\ufffb\u{e0001}\u{e0020}-\u{e007f}]/gu, "")
     .replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "");
 }
@@ -410,16 +414,11 @@ export function mergeWidgetCfg(
 /** One-line header name: controls/bidi stripped, whitespace collapsed. */
 function cleanWidgetName(name: string): string {
   // Reuse stripInvisible (the row-text cleaner) instead of a second,
-  // weaker strip list, and turn blank fillers into a space like
-  // cleanTitle does server-side: a name of only fillers/tag
-  // characters stayed truthy and rendered a blank header instead of
-  // the "Feedback" fallback. Collapse after stripping so an
-  // invisible between two spaces does not leave a double space.
-  const cleaned = stripInvisible(
-    name.replace(/[\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0]/g, " ")
-  )
-    .replace(/\s+/g, " ")
-    .trim();
+  // weaker strip list: a name of only fillers/tag characters
+  // stayed truthy and rendered a blank header instead of the
+  // "Feedback" fallback. Collapse after stripping so an invisible
+  // between two spaces does not leave a double space.
+  const cleaned = stripInvisible(name).replace(/\s+/g, " ").trim();
   // Punctuation-only names render as a meaningless header; treat
   // as absent so the "Feedback" fallback / fetched name wins.
   return /[\p{L}\p{N}\p{S}]/u.test(cleaned) ? cleaned : "";
