@@ -78,7 +78,13 @@ export function checkRateLimit(
   if (b.count <= max) return { allowed: true, retryAfterSeconds: 0 };
   return {
     allowed: false,
-    retryAfterSeconds: Math.max(1, Math.ceil((b.reset - now) / 1000)),
+    // Cap at one window: a backwards clock jump left reset far
+    // in the future and Retry-After told clients to wait an
+    // hour for a one-minute window.
+    retryAfterSeconds: Math.min(
+      Math.ceil(windowMs / 1000),
+      Math.max(1, Math.ceil((b.reset - now) / 1000))
+    ),
   };
 }
 

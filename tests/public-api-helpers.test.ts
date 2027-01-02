@@ -917,3 +917,15 @@ test("normalizeEmail strips repeated trailing dots from the domain", () => {
   // An empty label inside the domain is still invalid.
   assert.equal(isValidEmail(normalizeEmail("a@example..com")), false);
 });
+
+test("checkRateLimit never asks clients to wait longer than one window", () => {
+  // A backwards clock jump (NTP correction, VM resume) left the
+  // bucket reset far in the future, so Retry-After told clients
+  // to wait an hour for a one-minute window.
+  const buckets = new Map();
+  const t0 = 1_700_000_000_000;
+  assert.equal(checkRateLimit(buckets, "k", 1, 60_000, t0).allowed, true);
+  const blocked = checkRateLimit(buckets, "k", 1, 60_000, t0 - 3_600_000);
+  assert.equal(blocked.allowed, false);
+  assert.equal(blocked.retryAfterSeconds, 60);
+});
