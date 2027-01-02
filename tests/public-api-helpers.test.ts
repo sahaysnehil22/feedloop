@@ -871,3 +871,16 @@ test("similarWords keeps two-letter tech terms and matches them exactly", () => 
   // Ordinary two-letter function words stay out.
   assert.deepEqual(similarWords("go to dark mode"), ["dark", "mode"]);
 });
+
+test("looksSpam flags banned phrases joined without a separator", () => {
+  // Separators between banned-phrase words were interchangeable,
+  // but deleting the separator entirely ("freemoney",
+  // "makemoneyfast", "cryptogiveaway") evaded every join pattern.
+  assert.equal(looksSpam("freemoney now"), true);
+  assert.equal(looksSpam("makemoneyfast today"), true);
+  assert.equal(looksSpam("cryptogiveaway event"), true);
+  // Real words merely containing the joined letters stay clean:
+  // the joined form must still be a whole word.
+  assert.equal(looksSpam("Add a freemoneyback guarantee badge"), false);
+  assert.equal(looksSpam("Dark mode please"), false);
+});
