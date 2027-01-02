@@ -89,8 +89,12 @@ export function compareISOAsc(a: string, b: string): number {
 
 /** Date label; "" for missing/invalid instead of "Invalid Date". */
 export function formatDateLabel(iso: string, locale?: string): string {
-  const d = new Date(iso);
-  if (!iso || Number.isNaN(d.getTime())) return "";
+  // Canonicalise through toISO first: parsing the raw string
+  // here rolled an impossible Feb 30 over to Mar 2, a different
+  // day than the one stored.
+  const canonical = toISO(iso);
+  const d = new Date(canonical);
+  if (!canonical || Number.isNaN(d.getTime())) return "";
   try {
     return d.toLocaleDateString(locale, {
       year: "numeric",
@@ -110,8 +114,9 @@ export function formatDateLabel(iso: string, locale?: string): string {
 
 /** Date-time label; "" for missing/invalid instead of "Invalid Date". */
 export function formatDateTimeLabel(iso: string, locale?: string): string {
-  const d = new Date(iso);
-  if (!iso || Number.isNaN(d.getTime())) return "";
+  const canonical = toISO(iso);
+  const d = new Date(canonical);
+  if (!canonical || Number.isNaN(d.getTime())) return "";
   try {
     return d.toLocaleString(locale);
   } catch {

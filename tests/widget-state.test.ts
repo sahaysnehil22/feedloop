@@ -723,3 +723,8 @@ test("widget config accepts separator-less position spellings", () => {
     "bottom-left"
   );
 });
+
+test("formatEntryDate rejects impossible calendar dates instead of rolling over", () => {
+  assert.equal(formatEntryDate("2026-02-30T00:00:00.000Z", "en"), "");
+  assert.notEqual(formatEntryDate("2024-02-29T00:00:00.000Z", "en"), "");
+});

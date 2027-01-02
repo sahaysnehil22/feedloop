@@ -122,3 +122,12 @@ test("toISO rejects impossible month-name dates instead of rolling over", () => 
   assert.notEqual(toISO("Feb 27, 2026"), "");
   assert.notEqual(toISO("27 February 2026"), "");
 });
+
+test("date labels reject impossible calendar dates instead of rolling over", () => {
+  // toISO rejects Feb 30, but the label formatters parsed the raw
+  // string themselves, so an unnormalised value rendered as
+  // Mar 2 — a different day than the one stored.
+  assert.equal(formatDateLabel("2026-02-30T00:00:00.000Z", "en-US"), "");
+  assert.equal(formatDateTimeLabel("2026-02-30T00:00:00.000Z", "en-US"), "");
+  assert.notEqual(formatDateLabel("2024-02-29T00:00:00.000Z", "en-US"), "");
+});

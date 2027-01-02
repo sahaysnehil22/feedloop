@@ -7,6 +7,7 @@
  */
 
 import { foldForSearch } from "./fold.ts";
+import { toISO } from "./time.ts";
 import { canonicalStatus, normalizeLang, type ChangelogEntry, type Lang, type Suggestion } from "./types.ts";
 
 /**
@@ -227,8 +228,11 @@ export function parseSimilar(payload: unknown, typedTitle: string): SimilarRow[]
 
 /** Changelog date label; "" for missing/invalid instead of "Invalid Date". */
 export function formatEntryDate(iso: string, lang: "en" | "es"): string {
-  const d = new Date(iso);
-  if (!iso || Number.isNaN(d.getTime())) return "";
+  // Canonicalise through toISO: parsing the raw payload string
+  // rolled an impossible Feb 30 over to Mar 2.
+  const canonical = toISO(iso);
+  const d = new Date(canonical);
+  if (!canonical || Number.isNaN(d.getTime())) return "";
   return d.toLocaleDateString(lang === "es" ? "es-ES" : "en-US", {
     year: "numeric",
     month: "short",
