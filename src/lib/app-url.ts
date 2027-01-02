@@ -58,7 +58,12 @@ function isLocalHost(schemeless: string): boolean {
     host.endsWith(".localhost") ||
     host.endsWith(".localhost.") ||
     host === "localhost.localdomain" ||
-    host.endsWith(".local")
+    host.endsWith(".local") ||
+    // Docker's host gateway name and the RFC 8375 home-network
+    // zone are LAN/dev names like *.local, served over plain http.
+    host === "host.docker.internal" ||
+    host === "home.arpa" ||
+    host.endsWith(".home.arpa")
   ) {
     return true;
   }

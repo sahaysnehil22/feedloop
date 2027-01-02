@@ -119,3 +119,21 @@ test("normalizeAppUrl treats *.localhost subdomains as local http", () => {
   assert.equal(normalizeAppUrl("localhost.evil.example"), "https://localhost.evil.example");
   assert.equal(normalizeAppUrl("notlocalhost.example"), "https://notlocalhost.example");
 });
+
+test("normalizeAppUrl treats Docker and home-network dev hosts as local http", () => {
+  // host.docker.internal and *.home.arpa (RFC 8375) are LAN/dev
+  // names like *.local; repairing them to https pointed the
+  // install snippet at a scheme nothing serves there.
+  assert.equal(
+    normalizeAppUrl("host.docker.internal:3000"),
+    "http://host.docker.internal:3000"
+  );
+  assert.equal(normalizeAppUrl("myapp.home.arpa:3000"), "http://myapp.home.arpa:3000");
+  assert.equal(normalizeAppUrl("home.arpa"), "http://home.arpa");
+  // Public names merely containing those labels still get https.
+  assert.equal(
+    normalizeAppUrl("docker.internal.example.com"),
+    "https://docker.internal.example.com"
+  );
+  assert.equal(normalizeAppUrl("home.arpa.example.com"), "https://home.arpa.example.com");
+});
