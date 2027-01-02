@@ -7,6 +7,17 @@
   // Trim: a key pasted with surrounding spaces failed the server
   // key pattern and the board showed "broken" for a good snippet.
   var key = (script.getAttribute("data-feedloop-key") || "").trim();
+  // Canonicalise like the server does (quotes, wrapping
+  // whitespace, case): the raw attribute drove pill dedupe, the
+  // config cache and the frame URL, so the same project embedded
+  // with a different key spelling stacked two pills and split
+  // voter identity inside the frame.
+  var closingQuote = { '"': '"', "'": "'", "\u201c": "\u201d" };
+  if (key.length >= 2 && closingQuote[key[0]] === key[key.length - 1]) {
+    key = key.slice(1, -1).trim();
+  }
+  var squashedKey = key.replace(/\s+/g, "").toLowerCase();
+  if (/^pk_[0-9a-f]{16,64}$/.test(squashedKey)) key = squashedKey;
   if (!key) {
     console.warn("[feedloop] Missing data-feedloop-key attribute.");
     return;

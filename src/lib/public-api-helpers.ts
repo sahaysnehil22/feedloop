@@ -787,7 +787,9 @@ export function normalizePublicKey(v: unknown): string | null {
   if (key.length >= 2 && closing[key[0]] === key[key.length - 1]) {
     key = key.slice(1, -1).trim();
   }
-  key = key.toLowerCase();
+  // Keys are hex and underscore only, so whitespace inside one
+  // is a copy artefact (snippet wrapped across lines in a doc).
+  key = key.replace(/\s+/g, "").toLowerCase();
   return /^pk_[0-9a-f]{16,64}$/.test(key) ? key : null;
 }
 

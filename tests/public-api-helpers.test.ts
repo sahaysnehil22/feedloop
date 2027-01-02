@@ -929,3 +929,13 @@ test("checkRateLimit never asks clients to wait longer than one window", () => {
   assert.equal(blocked.allowed, false);
   assert.equal(blocked.retryAfterSeconds, 60);
 });
+
+test("normalizePublicKey repairs a key wrapped across lines when copied", () => {
+  // Keys are hex and underscore only, so whitespace inside one is
+  // always a copy artefact (snippet wrapped in a doc or chat);
+  // it failed the shape check and the board answered
+  // unknown_project for a real project.
+  const key = "pk_0123456789abcdef01234567";
+  assert.equal(normalizePublicKey("pk_01234567\n89abcdef01234567"), key);
+  assert.equal(normalizePublicKey("pk_01234567 89abcdef 01234567"), key);
+});

@@ -1,5 +1,6 @@
 import Widget from "./widget";
 import { firstSearchParam } from "@/lib/types";
+import { normalizePublicKey } from "@/lib/public-api-helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +10,11 @@ export default async function WidgetPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
-  const key = (firstSearchParam(sp.key) || "").trim();
+  // Canonicalise like the server: voter/seen storage inside the
+  // widget keys off this value, so an uppercased or quoted key in
+  // a direct /w link split identity from the loader embed.
+  const rawKey = firstSearchParam(sp.key) || "";
+  const key = normalizePublicKey(rawKey) ?? rawKey.trim();
   // Only params actually present become overrides: passing defaults
   // for absent ones made them indistinguishable from explicit embed
   // overrides, so the fetched project config could never win (or,

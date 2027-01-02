@@ -443,3 +443,26 @@ test("loader accepts separator-less position from cached config", async () => {
   assert.equal(appended.length, 1);
   assert.match(appended[0].style.cssText ?? "", /left:20px/);
 });
+
+test("loader canonicalises an uppercased or quoted key before use", () => {
+  // The server accepts uppercased/quoted keys, but the loader
+  // used the raw attribute for pill dedupe, the config cache and
+  // the frame URL: the same project embedded twice with different
+  // key spellings stacked two pills, and voter identity inside
+  // the frame split by spelling.
+  const dup = runLoader({
+    attrs: { "data-feedloop-key": '"PK_0123456789ABCDEF"' },
+    existingPillKey: "pk_0123456789abcdef",
+  });
+  assert.equal(dup.appended.length, 0);
+  assert.equal(dup.fetches.length, 0);
+  const fresh = runLoader({
+    attrs: { "data-feedloop-key": " PK_0123456789ABCDEF " },
+  });
+  assert.equal(fresh.appended.length, 1);
+  assert.match(fresh.fetches[0], /key=pk_0123456789abcdef$/);
+  assert.equal(
+    fresh.appended[0].attrs["data-feedloop-pill"],
+    "pk_0123456789abcdef"
+  );
+});
