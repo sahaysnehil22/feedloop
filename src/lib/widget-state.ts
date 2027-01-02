@@ -202,6 +202,10 @@ export function parseSimilar(payload: unknown, typedTitle: string): SimilarRow[]
     const id = r.id.trim();
     const title = cleanRowTitle(r.title, 140);
     if (!id || !title || seen.has(id)) continue;
+    // Discarded ideas are private and the vote route rejects
+    // them (parseSuggestions already drops them): prompting to
+    // vote on one cleared the draft and then errored.
+    if (canonicalStatus(r.status) === "discarded") continue;
     const foldedTitle = foldTitle(title);
     if (foldedTitle === typed || seenTitles.has(foldedTitle)) continue;
     seen.add(id);

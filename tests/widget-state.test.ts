@@ -645,3 +645,21 @@ test("applyVoteDelta floors fractional counts like every other vote path", () =>
   assert.equal(applyVoteDelta(3, 0.5), 3);
   assert.equal(applyVoteDelta(0, -0.5), 0);
 });
+
+test("parseSimilar never prompts to vote on a discarded idea", () => {
+  // parseSuggestions drops discarded rows because they are
+  // private and the vote route rejects them, but parseSimilar
+  // did not: a discarded row in the payload rendered as a
+  // clickable prompt, cleared the draft, then errored on vote.
+  const rows = parseSimilar(
+    {
+      similar: [
+        { id: "1", title: "Secret idea", votes: 3, status: "discarded" },
+        { id: "2", title: "Dark mode", votes: 5, status: "planned" },
+        { id: "3", title: "Discarded spelling", votes: 1, status: " Discarded " },
+      ],
+    },
+    "dark"
+  );
+  assert.deepEqual(rows.map((r) => r.id), ["2"]);
+});
