@@ -77,3 +77,21 @@ test("normalizeServiceAccount accepts camelCase field names", () => {
   assert.equal(creds?.client_email, "a@b.iam.gserviceaccount.com");
   assert.match(creds?.private_key ?? "", /BEGIN PRIVATE KEY-----\nABC/);
 });
+
+test("normalizeServiceAccount canonicalises the camelCase fields cert() reads first", () => {
+  // firebase-admin's ServiceAccount constructor copies camelCase
+  // before snake_case (copyAttr prefers `privateKey`), so leaving
+  // the original escaped privateKey in the returned object shadowed
+  // the repaired private_key and cert() still rejected the key.
+  const creds = normalizeServiceAccount(JSON.stringify({
+    projectId: " demo ",
+    clientEmail: " a@b.iam.gserviceaccount.com ",
+    privateKey: "-----BEGIN PRIVATE KEY-----\\nABC\\n-----END PRIVATE KEY-----",
+  })) as Record<string, unknown> | null;
+  assert.equal(creds?.projectId, "demo");
+  assert.equal(creds?.clientEmail, "a@b.iam.gserviceaccount.com");
+  assert.equal(
+    creds?.privateKey,
+    "-----BEGIN PRIVATE KEY-----\nABC\n-----END PRIVATE KEY-----"
+  );
+});

@@ -64,13 +64,21 @@ export function normalizeServiceAccount(raw: string): NormalizedServiceAccount |
   // Blank fields passed the shape check and failed inside cert()
   // with the same opaque db_error as a missing var.
   if (!projectId || !clientEmail || !privateKey) return null;
+  // Escaped CRLF too: a Windows-generated key escaped as \r\n
+  // kept a literal backslash-r before every repaired newline.
+  const repairedKey = privateKey.replace(/\\r\\n|\\n|\\r/g, "\n");
   return {
     ...creds,
     project_id: projectId,
     client_email: clientEmail,
-    // Escaped CRLF too: a Windows-generated key escaped as \r\n
-    // kept a literal backslash-r before every repaired newline.
-    private_key: privateKey.replace(/\\r\\n|\\n|\\r/g, "\n"),
+    private_key: repairedKey,
+    // cert() copies the camelCase spelling first when both are
+    // present, so canonicalise those too: a camelCase input left
+    // its original escaped privateKey in the object, shadowing
+    // the repaired private_key above.
+    projectId,
+    clientEmail,
+    privateKey: repairedKey,
   };
 }
 
