@@ -939,3 +939,15 @@ test("normalizePublicKey repairs a key wrapped across lines when copied", () => 
   assert.equal(normalizePublicKey("pk_01234567\n89abcdef01234567"), key);
   assert.equal(normalizePublicKey("pk_01234567 89abcdef 01234567"), key);
 });
+
+test("capGraphemes caps form input by visible characters, preserving typing", () => {
+  // HTML maxLength counts UTF-16 units, so a 140-grapheme title
+  // limit in the form stopped an emoji title at 70 emoji while
+  // the server accepts 140. The cap must preserve everything
+  // else exactly (trailing space and newlines while typing).
+  assert.equal(capGraphemes("🚀".repeat(150), 140), "🚀".repeat(140));
+  assert.equal(capGraphemes("dark mode ", 140), "dark mode ");
+  assert.equal(capGraphemes("a\nb\nc", 3), "a\nb");
+  assert.equal(capGraphemes("abc", 0), "");
+});
+import { capGraphemes } from "../src/lib/public-api-helpers.ts";

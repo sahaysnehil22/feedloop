@@ -22,7 +22,7 @@ import { installSnippet, normalizeProject, normalizeSettings, settingsDirty } fr
 import { chunked, FIRESTORE_BATCH_LIMIT, FIRESTORE_IN_LIMIT } from "@/lib/batch";
 import { canLinkToChangelog, compareChangelog, compareSuggestions, mergeNotes, publicChangelogEntry, publicNote, publicSuggestion, resolveNewsLink } from "@/lib/public-rows";
 import { copyText, createLatestWins, isDeleteConfirmed, nextRoadmapStatus, nextTabIndex } from "@/lib/dashboard";
-import { cleanStr, cleanTitle } from "@/lib/public-api-helpers";
+import { capGraphemes, cleanStr, cleanTitle } from "@/lib/public-api-helpers";
 import { ROADMAP_STATUSES, STATUSES, type ChangelogEntry, type InternalNote, type Project, type Status, type Suggestion } from "@/lib/types";
 
 type Tab = "suggestions" | "roadmap" | "changelog" | "settings";
@@ -565,9 +565,8 @@ export default function ProjectDetail() {
                         className="input"
                         aria-label={`New private note for ${sg.title || "untitled suggestion"}`}
                         placeholder="Write a private note for your team…"
-                        maxLength={2000}
                         value={noteDrafts[sg.id] || ""}
-                        onChange={(e) => setNoteDrafts((p) => ({ ...p, [sg.id]: e.target.value }))}
+                        onChange={(e) => setNoteDrafts((p) => ({ ...p, [sg.id]: capGraphemes(e.target.value, 2000) }))}
                         onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) addNote(sg.id); }}
                       />
                       <button className="btn btn-sm" disabled={!cleanStr(noteDrafts[sg.id] || "", 2000)} onClick={() => addNote(sg.id)}>Add</button>
@@ -605,9 +604,9 @@ export default function ProjectDetail() {
           <div className="card" style={{ marginBottom: 24 }}>
             <h3 style={{ marginTop: 0 }}>Publish an update</h3>
             <form onSubmit={publishNews}>
-              <input className="input" aria-label="Update title" placeholder="What shipped?" value={newsTitle} onChange={(e) => setNewsTitle(e.target.value)} maxLength={140} />
+              <input className="input" aria-label="Update title" placeholder="What shipped?" value={newsTitle} onChange={(e) => setNewsTitle(capGraphemes(e.target.value, 140))} />
               <div style={{ height: 10 }} />
-              <textarea className="textarea" aria-label="Update details" placeholder="Tell the story…" value={newsBody} onChange={(e) => setNewsBody(e.target.value)} maxLength={5000} />
+              <textarea className="textarea" aria-label="Update details" placeholder="Tell the story…" value={newsBody} onChange={(e) => setNewsBody(capGraphemes(e.target.value, 5000))} />
               <div style={{ height: 10 }} />
               <select className="select" aria-label="Linked suggestion" value={newsLink} onChange={(e) => setNewsLink(e.target.value)}>
                 <option value="">No suggestion — standalone update</option>
@@ -661,7 +660,7 @@ export default function ProjectDetail() {
             {saved && <div className="toast" role="status">Saved.</div>}
             <form onSubmit={saveSettings}>
               <label className="lbl" htmlFor="settings-name">Project name</label>
-              <input id="settings-name" className="input" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} maxLength={80} />
+              <input id="settings-name" className="input" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: capGraphemes(e.target.value, 80) }))} />
               <div className="form-row">
                 <div>
                   <label className="lbl" htmlFor="settings-accent">Accent color</label>

@@ -14,7 +14,7 @@ import {
 import { firebaseAuth, firebaseDb, newPublicKey } from "@/lib/firebase";
 import { normalizeProject } from "@/lib/project";
 import { compareProjects } from "@/lib/dashboard";
-import { cleanTitle } from "@/lib/public-api-helpers";
+import { capGraphemes, cleanTitle } from "@/lib/public-api-helpers";
 import type { Project } from "@/lib/types";
 
 export default function DashboardHome() {
@@ -145,8 +145,7 @@ export default function DashboardHome() {
             aria-label="New project name"
             placeholder="My awesome product"
             value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={80}
+            onChange={(e) => setName(capGraphemes(e.target.value, 80))}
           />
           <button className="btn btn-accent btn-sm" disabled={creating || !cleanTitle(name, 80)}>
             {creating ? "…" : "New project"}

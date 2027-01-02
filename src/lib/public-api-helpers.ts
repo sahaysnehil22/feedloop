@@ -243,6 +243,19 @@ export function graphemeLength(text: string): number {
 }
 
 /**
+ * Cap form input at `max` grapheme clusters, preserving the text
+ * exactly otherwise. HTML maxLength counts UTF-16 units, so the
+ * 140-grapheme title limit stopped an emoji title at 70 emoji in
+ * the form while the server accepts 140; unlike cleanStr this
+ * must not trim or strip, or typing a trailing space breaks.
+ */
+export function capGraphemes(text: string, max: number): string {
+  if (max <= 0) return "";
+  const parts = graphemes(text);
+  return parts.length <= max ? text : parts.slice(0, max).join("");
+}
+
+/**
  * CORS headers for the public API. The embed loader runs on the
  * customer's origin and fetches /config cross-origin from the
  * FeedLoop origin; without Access-Control-Allow-Origin the browser

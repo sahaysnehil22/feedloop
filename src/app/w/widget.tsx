@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getStrings, statusLabel, t } from "@/lib/i18n";
 import { ROADMAP_STATUSES, type ChangelogEntry, type Suggestion } from "@/lib/types";
 import { isValidVoterId, makeVoterId } from "@/lib/voter";
-import { graphemeLength } from "@/lib/public-api-helpers";
+import { capGraphemes, graphemeLength } from "@/lib/public-api-helpers";
 import { nextTabIndex } from "@/lib/dashboard";
 import { applyVoteDelta, confirmedVoteCount, countUnread, formatEntryDate, matchesSearch, mergeWidgetCfg, normalizeWidgetCfg, parseEntries, parseSeenAt, parseSimilar, parseSuggestions, parseVoted, sectionJson, submitSucceeded } from "@/lib/widget-state";
 
@@ -303,8 +303,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
                   placeholder={s["widget.title.ph"]}
                   aria-label={s["widget.title.ph"]}
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  maxLength={140}
+                  onChange={(e) => setTitle(capGraphemes(e.target.value, 140))}
                   autoFocus
                 />
                 {similar.length > 0 && (
@@ -338,8 +337,7 @@ export default function Widget({ projKey, init }: { projKey: string; init: Parti
                   placeholder={s["widget.desc.ph"]}
                   aria-label={s["widget.desc.ph"]}
                   value={desc}
-                  onChange={(e) => setDesc(e.target.value)}
-                  maxLength={2000}
+                  onChange={(e) => setDesc(capGraphemes(e.target.value, 2000))}
                 />
                 <div style={{ height: 8 }} />
                 <input
