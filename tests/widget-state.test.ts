@@ -686,3 +686,15 @@ test("widget rows treat blank fillers as spaces like the server", () => {
   assert.equal(rows[0].title, "Dark mode");
   assert.equal(rows[0].description, "");
 });
+
+test("widget success checks reject a numeric ok:0 payload", () => {
+  // Stringly ok:"false" was already a failure, but ok:0 (and
+  // ok:"0") from a proxy or older API read as success: the form
+  // cleared with "thanks" for a suggestion never stored, and a
+  // vote count was confirmed from a failed response.
+  assert.equal(submitSucceeded(true, { ok: 0 }), false);
+  assert.equal(submitSucceeded(true, { ok: "0" }), false);
+  assert.equal(confirmedVoteCount({ ok: 0, votes: 5 }), null);
+  assert.equal(submitSucceeded(true, { ok: 1 }), true);
+  assert.equal(confirmedVoteCount({ ok: 1, votes: 5 }), 5);
+});

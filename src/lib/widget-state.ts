@@ -495,10 +495,10 @@ function canonicalPosition(v: unknown): "bottom-right" | "bottom-left" | null {
   return s === "bottom-left" || s === "bottom-right" ? s : null;
 }
 
-/** Explicit failure flag, boolean or stringly ("false") form. */
+/** Explicit failure flag: false, "false", or numeric/stringly 0. */
 function isExplicitFalse(v: unknown): boolean {
-  return (
-    v === false ||
-    (typeof v === "string" && v.trim().toLowerCase() === "false")
-  );
+  if (v === false || v === 0) return true;
+  if (typeof v !== "string") return false;
+  const s = v.trim().toLowerCase();
+  return s === "false" || s === "0";
 }
