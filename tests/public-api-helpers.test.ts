@@ -971,3 +971,15 @@ test("parseOptionalEmail rejects a present-but-non-string email", () => {
   assert.deepEqual(parseOptionalEmail("not-an-email"), { ok: false, email: "" });
 });
 import { parseOptionalEmail } from "../src/lib/public-api-helpers.ts";
+
+test("cleanId trims padded ids from request bodies", () => {
+  // The vote route used suggestion_id/voter_id raw: a padded id
+  // passed isValidDocId (spaces are legal in a doc id) and then
+  // missed its document, answering unknown_suggestion for a real
+  // idea. Every other id path trims.
+  assert.equal(cleanId(" abc "), "abc");
+  assert.equal(cleanId("abc"), "abc");
+  assert.equal(cleanId(42), "");
+  assert.equal(cleanId(undefined), "");
+});
+import { cleanId } from "../src/lib/public-api-helpers.ts";

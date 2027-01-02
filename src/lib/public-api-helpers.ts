@@ -275,6 +275,16 @@ export function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
+/**
+ * Id field from a request body, trimmed. A padded suggestion_id
+ * passed isValidDocId (spaces are legal in a Firestore doc id)
+ * and then missed its document, answering unknown_suggestion
+ * for a real idea; every other id path trims.
+ */
+export function cleanId(v: unknown): string {
+  return typeof v === "string" ? v.trim() : "";
+}
+
 export { isValidVoterId } from "./voter.ts";
 
 /**

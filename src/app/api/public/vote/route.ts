@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
-import { bad, contentLengthExceeds, getProjectSafe, isJsonContentType, isRecord, isValidDocId, isValidVoterId, json, parseVoteAction, rateLimit, readJsonBody, voteDocId, preflight } from "@/lib/public-api";
+import { bad, cleanId, contentLengthExceeds, getProjectSafe, isJsonContentType, isRecord, isValidDocId, isValidVoterId, json, parseVoteAction, rateLimit, readJsonBody, voteDocId, preflight } from "@/lib/public-api";
 import { isDiscarded, nextVoteCount } from "@/lib/public-rows";
 
 export async function POST(req: NextRequest) {
@@ -23,8 +23,8 @@ export async function POST(req: NextRequest) {
   const project = lookup.project;
   if (!project) return bad("unknown_project", 404);
 
-  const suggestionId = typeof body.suggestion_id === "string" ? body.suggestion_id : "";
-  const voterId = typeof body.voter_id === "string" ? body.voter_id : "";
+  const suggestionId = cleanId(body.suggestion_id);
+  const voterId = cleanId(body.voter_id);
   const action = parseVoteAction(body.action);
   if (!action) return bad("bad_action");
   if (!isValidDocId(suggestionId)) return bad("bad_suggestion");
