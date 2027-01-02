@@ -855,3 +855,19 @@ test("titleMatchesSimilar matches silent-e and y inflections against base titles
   assert.equal(titleMatchesSimilar("Hope for dark mode", similarWords("hopping")), false);
   assert.equal(titleMatchesSimilar("Category filters", similarWords("cateries")), false);
 });
+
+test("similarWords keeps two-letter tech terms and matches them exactly", () => {
+  // "AI summaries" searched only "summaries": the ASCII >=3 filter
+  // dropped "ai"/"ui"/"ml", whole topics on a software board, so
+  // the dedup prompt missed the existing "AI chat" idea.
+  assert.deepEqual(similarWords("AI summaries"), ["ai", "summaries"]);
+  assert.deepEqual(similarWords("UI polish"), ["ui", "polish"]);
+  assert.equal(titleMatchesSimilar("AI chat", similarWords("AI summaries")), true);
+  assert.equal(titleMatchesSimilar("UI polish", similarWords("ui")), true);
+  // Exact token only for short words: prefix matching would let
+  // "ai" match "aid" and "ui" match "build" titles.
+  assert.equal(titleMatchesSimilar("Aid for onboarding", similarWords("ai")), false);
+  assert.equal(titleMatchesSimilar("Build pipeline", similarWords("ui")), false);
+  // Ordinary two-letter function words stay out.
+  assert.deepEqual(similarWords("go to dark mode"), ["dark", "mode"]);
+});

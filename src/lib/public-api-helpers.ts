@@ -300,6 +300,11 @@ const SIMILAR_STOPWORDS = new Set([
   "let", "lets", "you",
 ]);
 
+/** Two-letter ASCII words that are topics, not function words. */
+const SHORT_TECH_WORDS = new Set([
+  "ai", "ui", "ux", "ml", "db", "js", "ts", "qr", "ar", "vr", "xr", "os",
+]);
+
 /**
  * Keywords for the similar-ideas lookup. Three-letter words count
  * ("bug", "csv", "api" are real topics; the old >3 filter silently
@@ -319,8 +324,15 @@ export function similarWords(query: string): string[] {
     // Two-character words count outside ASCII: 暗色 (dark) and 模式
     // (mode) are whole words, and the >=3 filter made the dedup
     // prompt unreachable for CJK titles. ASCII keeps >=3 so "to"
-    // and "in" stay out.
-    .filter((w) => (w.length >= 3 || (w.length === 2 && /[^\x00-\x7f]/.test(w))) && !SIMILAR_STOPWORDS.has(w));
+    // and "in" stay out, except two-letter tech terms that are
+    // whole topics on a software board ("AI summaries" searched
+    // only "summaries" and missed the existing "AI chat").
+    .filter(
+      (w) =>
+        (w.length >= 3 ||
+          (w.length === 2 && (/[^\x00-\x7f]/.test(w) || SHORT_TECH_WORDS.has(w)))) &&
+        !SIMILAR_STOPWORDS.has(w)
+    );
   return [...new Set(words)].slice(0, 5);
 }
 
@@ -401,7 +413,13 @@ export function titleMatchesSimilar(title: string, words: string[]): boolean {
     (w) =>
       tokens.some(
         (tok) =>
-          tok.startsWith(w) ||
+          // Short ASCII keywords match whole tokens only: prefix
+          // matching let "ai" match "aid" and "ui" match "build".
+          // Two-character CJK words keep prefix matching, as a
+          // title token is often the whole compound (暗色模式).
+          (w.length === 2 && /^[\x00-\x7f]+$/.test(w)
+            ? tok === w
+            : tok.startsWith(w)) ||
           inflected(w, tok) ||
           derivedBases(w).has(tok) ||
           (spanishStem(w) !== null && spanishStem(w) === spanishStem(tok))
