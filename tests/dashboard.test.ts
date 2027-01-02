@@ -110,3 +110,36 @@ test("nextTabIndex wraps arrows and honours Home/End", () => {
   assert.equal(nextTabIndex(1, 4, "Tab"), null);
   assert.equal(nextTabIndex(0, 0, "ArrowRight"), null);
 });
+
+test("suggestionsCsv escapes cells and neutralises spreadsheet formulas", () => {
+  // Owners export the board to plan in a spreadsheet. Titles are
+  // visitor-supplied, so a title starting with "=" must not
+  // become a live formula when the CSV is opened, and commas,
+  // quotes and newlines must not break the row shape.
+  const csv = suggestionsCsv([
+    {
+      id: "1",
+      project_id: "p",
+      title: '=HYPERLINK("https://evil.example","click")',
+      description: "line one\nline two, with comma",
+      status: "open",
+      votes: 3,
+      created_at: "2026-01-01T00:00:00.000Z",
+    },
+    {
+      id: "2",
+      project_id: "p",
+      title: "Dark mode",
+      description: "",
+      status: "planned",
+      votes: 10,
+      created_at: "2026-01-02T00:00:00.000Z",
+    },
+  ]);
+  const lines = csv.split("\r\n");
+  assert.equal(lines[0], "title,description,status,votes,created_at");
+  assert.match(lines[1], /^"'=HYPERLINK\(""https:\/\/evil\.example"",""click""\)",/);
+  assert.match(csv, /"line one\nline two, with comma",open,3,/);
+  assert.equal(lines[lines.length - 1], "Dark mode,,planned,10,2026-01-02T00:00:00.000Z");
+});
+import { suggestionsCsv } from "../src/lib/dashboard.ts";

@@ -2,7 +2,7 @@
  * Pure dashboard state helpers, kept Firebase/React-free so the
  * ordering and guard rules are unit-testable like the public rows.
  */
-import { ROADMAP_STATUSES, type Project, type Status } from "./types.ts";
+import { ROADMAP_STATUSES, type Project, type Status, type Suggestion } from "./types.ts";
 
 /** Newest first; undated projects last; id breaks exact ties. */
 export function compareProjects(a: Project, b: Project): number {
@@ -106,4 +106,26 @@ export function nextTabIndex(
     default:
       return null;
   }
+}
+
+/**
+ * Suggestions as CSV for planning in a spreadsheet. Titles and
+ * descriptions are visitor-supplied: quote cells containing
+ * commas/quotes/newlines (doubling inner quotes), and prefix a
+ * leading =, +, - or @ with an apostrophe so a crafted title
+ * cannot become a live spreadsheet formula on open.
+ */
+export function suggestionsCsv(rows: readonly Suggestion[]): string {
+  const cell = (v: string | number): string => {
+    let s = String(v);
+    if (/^\s*[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const lines = ["title,description,status,votes,created_at"];
+  for (const r of rows) {
+    lines.push(
+      [cell(r.title), cell(r.description), cell(r.status), cell(r.votes), cell(r.created_at)].join(",")
+    );
+  }
+  return lines.join("\r\n");
 }

@@ -21,7 +21,7 @@ import { formatDateLabel, formatDateTimeLabel } from "@/lib/time";
 import { installSnippet, normalizeProject, normalizeSettings, settingsDirty } from "@/lib/project";
 import { chunked, FIRESTORE_BATCH_LIMIT, FIRESTORE_IN_LIMIT } from "@/lib/batch";
 import { canLinkToChangelog, compareChangelog, compareSuggestions, mergeNotes, publicChangelogEntry, publicNote, publicSuggestion, resolveNewsLink } from "@/lib/public-rows";
-import { copyText, createLatestWins, isDeleteConfirmed, nextRoadmapStatus, nextTabIndex } from "@/lib/dashboard";
+import { copyText, createLatestWins, isDeleteConfirmed, nextRoadmapStatus, nextTabIndex, suggestionsCsv } from "@/lib/dashboard";
 import { capGraphemes, cleanStr, cleanTitle } from "@/lib/public-api-helpers";
 import { ROADMAP_STATUSES, STATUSES, type ChangelogEntry, type InternalNote, type Project, type Status, type Suggestion } from "@/lib/types";
 
@@ -532,6 +532,27 @@ export default function ProjectDetail() {
 
       {tab === "suggestions" && (
         <div role="tabpanel" id="panel-suggestions" aria-labelledby="tab-suggestions">
+          {suggestions.length > 0 && (
+            <div style={{ marginBottom: 12, textAlign: "right" }}>
+              <button
+                type="button"
+                className="mini-btn"
+                onClick={() => {
+                  const blob = new Blob([suggestionsCsv(suggestions)], {
+                    type: "text/csv;charset=utf-8",
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "feedloop-suggestions.csv";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+              >
+                Export CSV
+              </button>
+            </div>
+          )}
           {suggestions.length === 0 && (
             <div className="empty">No suggestions yet. Share your install snippet (Settings tab) to start collecting feedback.</div>
           )}
