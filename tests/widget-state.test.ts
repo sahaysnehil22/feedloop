@@ -709,3 +709,17 @@ test("parseVoted trims padded suggestion ids like every other id path", () => {
     { abc: true, def: true }
   );
 });
+
+test("widget config accepts separator-less position spellings", () => {
+  assert.equal(
+    normalizeWidgetCfg({ widget_position: "bottomleft" }).widget_position,
+    "bottom-left"
+  );
+  assert.equal(
+    mergeWidgetCfg(
+      { widget_position: "bottom-right" },
+      { widget_position: "bottomleft" }
+    ).widget_position,
+    "bottom-left"
+  );
+});

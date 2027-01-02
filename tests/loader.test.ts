@@ -433,3 +433,13 @@ test("loader accepts bare hex accent from cached config", () => {
   const { appended } = runLoader({ cache });
   assert.match(appended[0].style.cssText, /background:#ff0000;/);
 });
+
+test("loader accepts separator-less position from cached config", async () => {
+  const cache = JSON.stringify({
+    at: Date.now(),
+    cfg: { widget_position: "bottomleft" },
+  });
+  const { appended } = runLoader({ cache });
+  assert.equal(appended.length, 1);
+  assert.match(appended[0].style.cssText ?? "", /left:20px/);
+});

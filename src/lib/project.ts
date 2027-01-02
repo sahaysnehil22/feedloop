@@ -50,6 +50,9 @@ export function canonicalPosition(
     .toLowerCase()
     .replace(/[\s._-]+/g, "-")
     .replace(/^-+|-+$/g, "");
+  // Separator-less "bottomleft" is the same hand-edit.
+  if (s === "bottomleft") return "bottom-left";
+  if (s === "bottomright") return "bottom-right";
   return s === "bottom-left" || s === "bottom-right" ? s : null;
 }
 

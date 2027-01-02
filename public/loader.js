@@ -90,6 +90,8 @@
     if (typeof v !== "string") return null;
     var s = v.trim().replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase()
       .replace(/[\s._-]+/g, "-").replace(/^-+|-+$/g, "");
+    if (s === "bottomleft") return "bottom-left";
+    if (s === "bottomright") return "bottom-right";
     return s === "bottom-left" || s === "bottom-right" ? s : null;
   }
 

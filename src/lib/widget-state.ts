@@ -495,6 +495,8 @@ function canonicalPosition(v: unknown): "bottom-right" | "bottom-left" | null {
     .toLowerCase()
     .replace(/[\s._-]+/g, "-")
     .replace(/^-+|-+$/g, "");
+  if (s === "bottomleft") return "bottom-left";
+  if (s === "bottomright") return "bottom-right";
   return s === "bottom-left" || s === "bottom-right" ? s : null;
 }
 

@@ -218,3 +218,17 @@ test("normalizeProject accepts bare hex accents without the hash", () => {
   assert.equal(normalizeProject("p", { name: "A", accent_color: "FF0000" }).accent_color, "#FF0000");
   assert.equal(normalizeProject("p", { name: "A", accent_color: "red" }).accent_color, "#111111");
 });
+
+test("normalizeProject accepts separator-less widget_position spellings", () => {
+  // "bottomleft" is the natural hand-edit next to the snake_case
+  // fields; only separated/camel forms counted, so the pill
+  // silently stayed bottom-right.
+  assert.equal(
+    normalizeProject("p", { widget_position: "bottomleft" }).widget_position,
+    "bottom-left"
+  );
+  assert.equal(
+    normalizeProject("p", { widget_position: "BottomRight" }).widget_position,
+    "bottom-right"
+  );
+});
