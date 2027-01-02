@@ -836,3 +836,22 @@ test("readJsonBody rejects invalid UTF-8 instead of storing replacement characte
     value: { a: "café" },
   });
 });
+
+test("titleMatchesSimilar matches silent-e and y inflections against base titles", () => {
+  // Prefix/suffix matching handled "exporting" -> "Export", but
+  // English drops a silent e before -ing ("hoping" vs "Hope") and
+  // turns y into i before -es/-ed ("categories" vs "Category"),
+  // so the dedup prompt never fired for those typed forms.
+  assert.equal(titleMatchesSimilar("Hope for dark mode", similarWords("hoping")), true);
+  assert.equal(titleMatchesSimilar("Close the loop emails", similarWords("closing")), true);
+  assert.equal(titleMatchesSimilar("Delete old boards", similarWords("deleting")), true);
+  assert.equal(titleMatchesSimilar("Create projects faster", similarWords("creating")), true);
+  assert.equal(titleMatchesSimilar("Category filters", similarWords("categories")), true);
+  assert.equal(titleMatchesSimilar("Query history", similarWords("queries")), true);
+  assert.equal(titleMatchesSimilar("Apply filters", similarWords("applied")), true);
+  assert.equal(titleMatchesSimilar("Dark theme", similarWords("darkest")), true);
+  // Guards: unrelated stems sharing a shape stay unmatched.
+  assert.equal(titleMatchesSimilar("Mode selector", similarWords("model")), false);
+  assert.equal(titleMatchesSimilar("Hope for dark mode", similarWords("hopping")), false);
+  assert.equal(titleMatchesSimilar("Category filters", similarWords("cateries")), false);
+});

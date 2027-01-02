@@ -371,12 +371,39 @@ export function titleMatchesSimilar(title: string, words: string[]): boolean {
     }
     return null;
   };
+  // English spelling changes the suffix rule cannot see: a silent
+  // e drops before -ing/-ed ("hoping" vs "Hope", "closing" vs
+  // "Close") and y becomes i before -es/-ed ("categories" vs
+  // "Category", "applied" vs "Apply"), so neither form is a
+  // prefix of the other. Derive the candidate base forms and
+  // require an exact token match; a doubled final consonant
+  // ("hopping") means the base is "hop", never "hope".
+  const derivedBases = (w: string): Set<string> => {
+    const out = new Set<string>();
+    if (w.length > 4 && (w.endsWith("ies") || w.endsWith("ied"))) {
+      out.add(`${w.slice(0, -3)}y`);
+    }
+    for (const suffix of ["ing", "est", "ed", "er"]) {
+      if (!w.endsWith(suffix)) continue;
+      const stem = w.slice(0, -suffix.length);
+      if (stem.length < 3) continue;
+      const last = stem[stem.length - 1];
+      if (last === stem[stem.length - 2] && !"aeiou".includes(last)) {
+        out.add(stem.slice(0, -1));
+      } else {
+        out.add(stem);
+        out.add(`${stem}e`);
+      }
+    }
+    return out;
+  };
   return words.some(
     (w) =>
       tokens.some(
         (tok) =>
           tok.startsWith(w) ||
           inflected(w, tok) ||
+          derivedBases(w).has(tok) ||
           (spanishStem(w) !== null && spanishStem(w) === spanishStem(tok))
       ) ||
       // Compound query word against spaced title words: "darkmode"
