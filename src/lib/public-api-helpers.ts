@@ -188,14 +188,14 @@ export function cleanStr(v: unknown, max: number): string {
   // rendered as an empty paragraph, and between words they are a
   // visual space, so they become one (cleanTitle relied on this
   // for titles; bodies need it too).
-  v = v.replace(/[\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0]/g, " ");
+  const text = v.replace(/[\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0]/g, " ");
   // Strip C0/C1 controls (keeping \n and \t for descriptions),
   // zero-width space / bidi marks and overrides, soft hyphen, word
   // joiner, invisible operators and tag characters (but not ZWNJ/ZWJ,
   // which real scripts and emoji sequences need): a title carrying
   // U+202E renders reversed on the board ("hello\u202egnp.exe"),
   // and stored control bytes break downstream consumers.
-  const trimmed = v
+  const trimmed = text
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2065\u2066-\u2069\ufeff\ufff0-\ufff8\ufff9-\ufffb\u{e0001}\u{e0020}-\u{e007f}]/gu, "")
     // Unpaired surrogates (JSON "\ud800" escapes from a visitor)
     // are not valid Unicode scalar values; stored, they break
