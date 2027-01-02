@@ -84,3 +84,19 @@ test("authErrorMessage recovers the code from message-only errors", () => {
   // No code anywhere still falls back, and never leaks the raw text.
   assert.match(authErrorMessage(new Error("boom auth/whatever")), /something went wrong/i);
 });
+
+test("authErrorMessage maps password-reset continue-uri config failures", () => {
+  // sendPasswordResetEmail reports a misconfigured continue URL
+  // with these codes; they fell through to the generic message,
+  // so the owner retried a reset that can never succeed as-is.
+  for (const code of [
+    "auth/invalid-continue-uri",
+    "auth/missing-continue-uri",
+    "auth/unauthorized-continue-uri",
+  ]) {
+    assert.equal(
+      authErrorMessage({ code }),
+      "Email sign-in is not enabled for this app."
+    );
+  }
+});

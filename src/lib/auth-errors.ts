@@ -68,6 +68,11 @@ export function authErrorMessage(err: unknown): string {
     case "auth/unauthorized-domain":
     case "auth/invalid-api-key":
     case "auth/app-not-authorized":
+    // Password-reset continue-URL misconfiguration: retrying the
+    // same reset can never succeed until the app is fixed.
+    case "auth/invalid-continue-uri":
+    case "auth/missing-continue-uri":
+    case "auth/unauthorized-continue-uri":
       return "Email sign-in is not enabled for this app.";
     default:
       return "Something went wrong. Try again.";
