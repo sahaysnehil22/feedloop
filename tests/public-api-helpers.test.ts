@@ -884,3 +884,18 @@ test("looksSpam flags banned phrases joined without a separator", () => {
   assert.equal(looksSpam("Add a freemoneyback guarantee badge"), false);
   assert.equal(looksSpam("Dark mode please"), false);
 });
+
+test("looksSpam flags banned terms with stretched letters", () => {
+  // Stretching a letter ("viiagra", "casinooo", "freee money")
+  // is the same banned term; whole-word matching required the
+  // exact spelling, so one extra letter evaded the filter.
+  assert.equal(looksSpam("viiagra deals"), true);
+  assert.equal(looksSpam("casinooo night"), true);
+  assert.equal(looksSpam("freee money"), true);
+  assert.equal(looksSpam("pornnn clips"), true);
+  // The xxx term still needs at least three x's, and real words
+  // containing a banned substring stay clean.
+  assert.equal(looksSpam("X integration"), false);
+  assert.equal(looksSpam("Add XXXL size option please"), false);
+  assert.equal(looksSpam("Casino Royale theme night"), true);
+});

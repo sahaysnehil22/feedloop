@@ -100,17 +100,23 @@ const BANNED = [
 // Match banned terms as whole words (optional plural "s"), not as
 // substrings: "Add XXXL size" or a word merely containing a banned
 // string is a legitimate suggestion, not spam.
-const BANNED_RES = BANNED.map(
-  (w) =>
-    new RegExp(
-      // Separators between words are interchangeable to a spammer:
-      // "free-money", "crypto_giveaway", "free.money" and
-      // "free/money" evaded narrower joins, and deleting the
-      // separator entirely ("freemoney") evaded all of them. The
-      // whole-word boundaries still protect longer real words.
-      `(?<![a-z0-9])${w.replace(/ /g, "[\\s_.\\-/+|]*")}(?:s)?(?![a-z0-9])`
-    )
-);
+const BANNED_RES = BANNED.map((w) => {
+  // Separators between words are interchangeable to a spammer:
+  // "free-money", "crypto_giveaway", "free.money" and
+  // "free/money" evaded narrower joins, and deleting the
+  // separator entirely ("freemoney") evaded all of them. Each
+  // letter may also be stretched ("viiagra", "casinooo"): one
+  // extra letter evaded the exact spelling. The whole-word
+  // boundaries still protect longer real words, and "xxx" keeps
+  // its three-x minimum so an "X integration" request passes.
+  const body =
+    w === "xxx"
+      ? "x{3,}"
+      : [...w]
+          .map((c) => (c === " " ? "[\\s_.\\-/+|]*" : `${c}+`))
+          .join("");
+  return new RegExp(`(?<![a-z0-9])${body}(?:s)?(?![a-z0-9])`);
+});
 
 export function looksSpam(text: string): boolean {
   // Fold accents and strip zero-width characters first: "víagra"
