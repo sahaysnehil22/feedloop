@@ -131,3 +131,15 @@ test("date labels reject impossible calendar dates instead of rolling over", () 
   assert.equal(formatDateTimeLabel("2026-02-30T00:00:00.000Z", "en-US"), "");
   assert.notEqual(formatDateLabel("2024-02-29T00:00:00.000Z", "en-US"), "");
 });
+
+test("toISO rejects expanded-year dates that would sort wrongly", () => {
+  // Canonical ISO strings sort chronologically only inside
+  // 0000-9999. A hand-edited seconds value past year 9999
+  // produced "+010000-01-01...", which lexicographically sorts
+  // before "2026-..." and pinned the entry to the wrong end of
+  // every list. Firestore timestamps themselves stop at 9999.
+  assert.equal(toISO({ seconds: 253402300800 }), ""); // 10000-01-01
+  assert.equal(toISO("10000-01-01T00:00:00.000Z"), "");
+  assert.equal(toISO({ seconds: -62167219201 }), ""); // before year 0
+  assert.equal(toISO({ seconds: 253402300799 }), "9999-12-31T23:59:59.000Z");
+});

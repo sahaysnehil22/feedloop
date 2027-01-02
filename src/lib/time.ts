@@ -76,7 +76,12 @@ export function toISO(v: unknown): string {
 }
 
 function validISO(d: Date): string {
-  return Number.isNaN(d.getTime()) ? "" : d.toISOString();
+  if (Number.isNaN(d.getTime())) return "";
+  // Expanded years ("+010000-...", "-000001-...") break the
+  // lexicographic-equals-chronological invariant every list sort
+  // here relies on; Firestore timestamps stop at 9999 anyway.
+  const year = d.getUTCFullYear();
+  return year < 0 || year > 9999 ? "" : d.toISOString();
 }
 
 /** Oldest first, with missing/invalid dates ("") always last. */
