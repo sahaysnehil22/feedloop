@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { compareSuggestions, isDiscarded, publicSuggestion } from "@/lib/public-rows";
-import { bad, cleanStr, cleanTitle, contentLengthExceeds, getProjectSafe, graphemeLength, isJsonContentType, isRecord, isHoneypotTripped, isValidEmail, json, looksSpam, normalizeEmail, rateLimit, readJsonBody, preflight } from "@/lib/public-api";
+import { bad, cleanStr, cleanTitle, contentLengthExceeds, getProjectSafe, graphemeLength, isJsonContentType, isRecord, isHoneypotTripped, json, looksSpam, parseOptionalEmail, rateLimit, readJsonBody, preflight } from "@/lib/public-api";
 
 export async function GET(req: NextRequest) {
   const limited = rateLimit(req, "sugg_read", 120, 60_000);
@@ -63,11 +63,13 @@ export async function POST(req: NextRequest) {
 
   const title = cleanTitle(body.title, 140);
   const description = cleanStr(body.description, 2000);
-  // Never truncate an email into a different address: validate the
+  // Never truncate an email into a different address, and never
+  // silently drop a present-but-malformed one: validate the
   // full value or reject it.
-  const email = normalizeEmail(body.email);
+  const parsedEmail = parseOptionalEmail(body.email);
+  if (!parsedEmail.ok) return bad("bad_email");
+  const email = parsedEmail.email;
   if (graphemeLength(title) < 3) return bad("title_too_short");
-  if (email && !isValidEmail(email)) return bad("bad_email");
   if (looksSpam(title + " " + description)) return bad("spam_detected");
 
   const db = adminDb();

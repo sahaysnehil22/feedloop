@@ -784,6 +784,23 @@ export function normalizeEmail(v: unknown): string {
 }
 
 /**
+ * Optional voter email from a request body. Absent/null/blank is
+ * fine (the field is optional), but a present non-string value
+ * (number, object) must reject: normalizeEmail returned "" for
+ * it, so the suggestion was accepted with the email silently
+ * dropped and the voter believed they would be notified.
+ */
+export function parseOptionalEmail(
+  v: unknown
+): { ok: true; email: string } | { ok: false; email: "" } {
+  if (v === undefined || v === null) return { ok: true, email: "" };
+  if (typeof v !== "string") return { ok: false, email: "" };
+  const email = normalizeEmail(v);
+  if (!email) return { ok: true, email: "" };
+  return isValidEmail(email) ? { ok: true, email } : { ok: false, email: "" };
+}
+
+/**
  * Canonical project public key, or null when malformed. Keys are
  * generated as pk_ + lowercase hex, but a key copied with
  * surrounding space (snippet attribute, iframe URL) or uppercased

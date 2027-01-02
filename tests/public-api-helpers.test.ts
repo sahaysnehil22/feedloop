@@ -951,3 +951,23 @@ test("capGraphemes caps form input by visible characters, preserving typing", ()
   assert.equal(capGraphemes("abc", 0), "");
 });
 import { capGraphemes } from "../src/lib/public-api-helpers.ts";
+
+test("parseOptionalEmail rejects a present-but-non-string email", () => {
+  // normalizeEmail(123) returned "", so the suggestion was
+  // accepted with the email silently dropped and the voter
+  // believed they would be notified when it shipped.
+  assert.deepEqual(parseOptionalEmail(undefined), { ok: true, email: "" });
+  assert.deepEqual(parseOptionalEmail(null), { ok: true, email: "" });
+  assert.deepEqual(parseOptionalEmail("  "), { ok: true, email: "" });
+  assert.deepEqual(parseOptionalEmail(" User@Example.com "), {
+    ok: true,
+    email: "user@example.com",
+  });
+  assert.deepEqual(parseOptionalEmail(123), { ok: false, email: "" });
+  assert.deepEqual(parseOptionalEmail({ address: "a@b.com" }), {
+    ok: false,
+    email: "",
+  });
+  assert.deepEqual(parseOptionalEmail("not-an-email"), { ok: false, email: "" });
+});
+import { parseOptionalEmail } from "../src/lib/public-api-helpers.ts";
