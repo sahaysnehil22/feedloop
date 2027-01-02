@@ -495,7 +495,10 @@ export async function readJsonBody(
   max: number = MAX_JSON_BODY_BYTES
 ): Promise<JsonBodyResult> {
   if (!body) return { ok: false, error: "bad_json" };
-  const decoder = new TextDecoder();
+  // fatal: the default decoder replaces undecodable bytes with
+  // U+FFFD, so a raw 0xFF inside a title parsed "fine" and the
+  // corrupted text was stored instead of rejected as bad_json.
+  const decoder = new TextDecoder("utf-8", { fatal: true });
   let text = "";
   let bytes = 0;
   const take = (chunk: Uint8Array): boolean => {
@@ -525,7 +528,13 @@ export async function readJsonBody(
   } catch {
     return { ok: false, error: "bad_json" };
   }
-  text += decoder.decode();
+  try {
+    // Flush: a truncated multi-byte sequence at the end throws
+    // here under the fatal decoder, outside the read loop above.
+    text += decoder.decode();
+  } catch {
+    return { ok: false, error: "bad_json" };
+  }
   try {
     return { ok: true, value: JSON.parse(text) as unknown };
   } catch {

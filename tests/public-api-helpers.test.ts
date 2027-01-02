@@ -810,3 +810,29 @@ test("similar matching handles short-stem Spanish -er/-ir verbs", () => {
   assert.equal(titleMatchesSimilar("Salir temprano", similarWords("salado")), false);
   assert.equal(titleMatchesSimilar("Comer sano", similarWords("bebiendo")), false);
 });
+
+test("readJsonBody rejects invalid UTF-8 instead of storing replacement characters", async () => {
+  // TextDecoder's default replaces undecodable bytes with U+FFFD,
+  // so a body with a raw 0xFF inside a title parsed "fine" and the
+  // corrupted text was stored. A truncated multi-byte sequence at
+  // the end must be bad_json too, not an uncaught throw.
+  async function* raw(parts: Uint8Array[]) {
+    for (const p of parts) yield p;
+  }
+  const enc = new TextEncoder();
+  assert.deepEqual(
+    await readJsonBody(raw([new Uint8Array([123, 34, 97, 34, 58, 34, 255, 34, 125])])),
+    { ok: false, error: "bad_json" }
+  );
+  const truncated = enc.encode('{"a":"é"}').slice(0, 7); // cuts the é in half
+  assert.deepEqual(await readJsonBody(raw([truncated])), {
+    ok: false,
+    error: "bad_json",
+  });
+  // Valid UTF-8, including a split multi-byte character, still parses.
+  const bytes = enc.encode('{"a":"café"}');
+  assert.deepEqual(await readJsonBody(raw([bytes.slice(0, 8), bytes.slice(8)])), {
+    ok: true,
+    value: { a: "café" },
+  });
+});
