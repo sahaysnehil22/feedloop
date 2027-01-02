@@ -122,6 +122,18 @@
       // reverting a real brand colour to black helps nobody.
       var hex = accent.replace(/^#/, "");
       cfg.accent_color = "#" + (hex.length === 4 ? hex.slice(0, 3) : hex.slice(0, 6));
+    } else {
+      // rgb()/rgba() accents canonicalise like the server does.
+      var rgb = /^rgba?\(\s*(-?[\d.]+%?)\s*[, ]\s*(-?[\d.]+%?)\s*[, ]\s*(-?[\d.]+%?)(?:\s*[,/]\s*-?[\d.]+%?)?\s*\)$/i.exec(accent);
+      if (rgb) {
+        var channel = function (raw) {
+          var n = raw.endsWith("%") ? (parseFloat(raw) / 100) * 255 : parseFloat(raw);
+          return Math.min(255, Math.max(0, Math.round(n)));
+        };
+        cfg.accent_color = "#" + [rgb[1], rgb[2], rgb[3]].map(function (c) {
+          return channel(c).toString(16).padStart(2, "0");
+        }).join("");
+      }
     }
     var position = canonicalPosition(raw.widget_position);
     if (position) cfg.widget_position = position;

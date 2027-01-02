@@ -466,3 +466,13 @@ test("loader canonicalises an uppercased or quoted key before use", () => {
     "pk_0123456789abcdef"
   );
 });
+
+test("loader canonicalises an rgb() accent from cached config", () => {
+  const cache = JSON.stringify({
+    at: Date.now(),
+    cfg: { accent_color: "rgb(255, 0, 0)" },
+  });
+  const { appended } = runLoader({ cache });
+  assert.equal(appended.length, 1);
+  assert.match(appended[0].style.cssText, /background:#ff0000;/);
+});

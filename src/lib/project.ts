@@ -15,9 +15,31 @@ export const DEFAULT_ACCENT = "#111111";
 // commonly copied without the hash.
 const ACCENT_RE = /^#?(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
+/** rgb()/rgba() accent (design-tool copy) as #rrggbb, or null. */
+function rgbAccentToHex(accent: string): string | null {
+  const m =
+    /^rgba?\(\s*(-?[\d.]+%?)\s*[, ]\s*(-?[\d.]+%?)\s*[, ]\s*(-?[\d.]+%?)(?:\s*[,/]\s*-?[\d.]+%?)?\s*\)$/i.exec(
+      accent
+    );
+  if (!m) return null;
+  const channel = (raw: string): number => {
+    const n = raw.endsWith("%")
+      ? (parseFloat(raw) / 100) * 255
+      : parseFloat(raw);
+    return Math.min(255, Math.max(0, Math.round(n)));
+  };
+  return `#${[m[1], m[2], m[3]]
+    .map((c) => channel(c).toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
 export function normalizeAccent(v: unknown): string {
   const accent = typeof v === "string" ? v.trim() : "";
-  if (!ACCENT_RE.test(accent)) return DEFAULT_ACCENT;
+  if (!ACCENT_RE.test(accent)) {
+    // rgb() brand colours copied from design tools reverted to
+    // near-black, and saving settings overwrote them for good.
+    return rgbAccentToHex(accent) ?? DEFAULT_ACCENT;
+  }
   // Expand #rgb to #rrggbb: the dashboard colour input only accepts
   // the long form, so a stored #0af rendered as black there and
   // saving settings silently overwrote the accent with #000000.

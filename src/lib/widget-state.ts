@@ -474,7 +474,19 @@ function capGraphemes(text: string, max: number): string {
 function normalizeAccentColor(accent: string): string | null {
   // Bare hex ("0af") counts too, like the server.
   if (!/^#?(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(accent)) {
-    return null;
+    // rgb()/rgba() accents canonicalise like the server does.
+    const m =
+      /^rgba?\(\s*(-?[\d.]+%?)\s*[, ]\s*(-?[\d.]+%?)\s*[, ]\s*(-?[\d.]+%?)(?:\s*[,/]\s*-?[\d.]+%?)?\s*\)$/i.exec(
+        accent
+      );
+    if (!m) return null;
+    const channel = (raw: string): number => {
+      const n = raw.endsWith("%") ? (parseFloat(raw) / 100) * 255 : parseFloat(raw);
+      return Math.min(255, Math.max(0, Math.round(n)));
+    };
+    return `#${[m[1], m[2], m[3]]
+      .map((c) => channel(c).toString(16).padStart(2, "0"))
+      .join("")}`;
   }
   const hex = accent.replace(/^#/, "");
   // Keep the short form the widget already rendered; only alpha goes.

@@ -232,3 +232,16 @@ test("normalizeProject accepts separator-less widget_position spellings", () => 
     "bottom-right"
   );
 });
+
+test("normalizeAccent canonicalises rgb() accents to hex", () => {
+  // Brand colours copied from design tools arrive as rgb(); only
+  // hex counted, so the accent silently reverted to near-black
+  // and saving settings overwrote it for good.
+  assert.equal(normalizeAccent("rgb(255, 0, 0)"), "#ff0000");
+  assert.equal(normalizeAccent("rgba(255, 0, 0, 0.5)"), "#ff0000");
+  assert.equal(normalizeAccent("rgb(255 128 0 / 50%)"), "#ff8000");
+  assert.equal(normalizeAccent("rgb(100%, 0%, 0%)"), "#ff0000");
+  assert.equal(normalizeAccent("rgb(300, -5, 0)"), "#ff0000");
+  assert.equal(normalizeAccent("rgb(1, 2)"), "#111111");
+  assert.equal(normalizeAccent("rgb(a, b, c)"), "#111111");
+});

@@ -728,3 +728,17 @@ test("formatEntryDate rejects impossible calendar dates instead of rolling over"
   assert.equal(formatEntryDate("2026-02-30T00:00:00.000Z", "en"), "");
   assert.notEqual(formatEntryDate("2024-02-29T00:00:00.000Z", "en"), "");
 });
+
+test("widget config canonicalises rgb() accents like the server", () => {
+  assert.equal(
+    normalizeWidgetCfg({ accent_color: "rgb(255, 0, 0)" }).accent_color,
+    "#ff0000"
+  );
+  assert.equal(
+    mergeWidgetCfg(
+      { accent_color: "#111111" },
+      { accent_color: "rgba(0, 128, 255, 0.5)" }
+    ).accent_color,
+    "#0080ff"
+  );
+});
