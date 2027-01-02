@@ -395,7 +395,7 @@ export function mergeWidgetCfg(
   const accentColor = normalizeAccentColor(accent);
   if (accentColor) cfg.accent_color = accentColor;
   if (typeof overrides.language === "string") {
-    const primary = overrides.language.trim().toLowerCase().split(/[-_]/)[0];
+    const primary = overrides.language.trim().toLowerCase().split(/[-_\s(]/)[0];
     if (
       primary === "en" || primary === "eng" || primary === "english" ||
       primary === "ingles" || primary === "inglés"

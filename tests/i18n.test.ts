@@ -116,3 +116,12 @@ test("getStrings and t resolve raw language tags, not just en/es", () => {
   assert.equal(getStrings("en-US" as never)["widget.vote"], "Vote");
   assert.equal(getStrings("fr" as never)["widget.vote"], "Vote");
 });
+
+test("normalizeLang accepts qualified language names", () => {
+  // Embedders and hand-edited settings write the full name with
+  // a qualifier; only the bare name counted, so the board fell
+  // back to English.
+  assert.equal(normalizeLang("Spanish (Latin America)"), "es");
+  assert.equal(normalizeLang("español (latinoamérica)"), "es");
+  assert.equal(normalizeLang("English (US)"), "en");
+});

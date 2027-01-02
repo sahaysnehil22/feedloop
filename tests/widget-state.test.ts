@@ -742,3 +742,15 @@ test("widget config canonicalises rgb() accents like the server", () => {
     "#0080ff"
   );
 });
+
+test("mergeWidgetCfg honours qualified language name overrides", () => {
+  assert.equal(
+    mergeWidgetCfg({ language: "en" }, { language: "Spanish (Latin America)" })
+      .language,
+    "es"
+  );
+  assert.equal(
+    mergeWidgetCfg({ language: "es" }, { language: "English (US)" }).language,
+    "en"
+  );
+});

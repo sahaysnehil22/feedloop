@@ -75,7 +75,7 @@
 
   function normalizeLang(v) {
     if (typeof v !== "string") return null;
-    var primary = v.trim().toLowerCase().split(/[-_]/)[0];
+    var primary = v.trim().toLowerCase().split(/[-_\s(]/)[0];
     // Language names too ("spanish" / "español"), mirroring types.ts.
     // The ASCII/ISO spellings ("espanol", "esp") and "ingles" for
     // forcing English were missing here, so the pill stayed English

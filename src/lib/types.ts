@@ -54,7 +54,7 @@ export function normalizeLang(v: unknown): Lang {
   // Unknown, not just string: Next.js delivers a repeated query
   // param (?lang=es&lang=en) as an array, and v.trim threw on it.
   const primary =
-    typeof v === "string" ? v.trim().toLowerCase().split(/[-_]/)[0] : "";
+    typeof v === "string" ? v.trim().toLowerCase().split(/[-_\s(]/)[0] : "";
   // Language names too: embedders write data-feedloop-lang="spanish"
   // and hand-edited settings hold "español"; both fell back to English.
   if (

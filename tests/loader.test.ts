@@ -476,3 +476,11 @@ test("loader canonicalises an rgb() accent from cached config", () => {
   assert.equal(appended.length, 1);
   assert.match(appended[0].style.cssText, /background:#ff0000;/);
 });
+
+test("loader honours a qualified language name attribute", () => {
+  const { appended } = runLoader({
+    attrs: { "data-feedloop-lang": "Spanish (Latin America)" },
+  });
+  assert.equal(appended.length, 1);
+  assert.match(appended[0].innerHTML ?? "", /Comentarios/);
+});
